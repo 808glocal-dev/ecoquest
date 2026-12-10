@@ -17,7 +17,7 @@ export default async function handler(req,res){
  const [usr,claimed]=await Promise.all([userRef.get(),claimRef.get()]);if(!usr.exists)return error(res,403,'기존 회원 등록이 먼저 필요해요');if(claimed.exists)return error(res,409,'오늘 이 미션은 이미 인증했어요');
  const attempts=userRef.collection('verificationAttempts').doc(day);await db.runTransaction(async tx=>{const doc=await tx.get(attempts),n=doc.exists?Number(doc.get('count')||0):0;if(n>=12)throw Object.assign(new Error('오늘의 인증 요청 횟수를 초과했어요'),{status:429});tx.set(attempts,{count:n+1,updatedAt:F.serverTimestamp()},{merge:true})});
  }catch(e){console.error('auth/quota error',e.code||e.message);if(e.code==='config')return error(res,503,'인증 서버 설정을 읽지 못했어요. FIREBASE_SERVICE_ACCOUNT_JSON 값을 확인해 주세요');return error(res,e.status||401,e.status?e.message:'인증 상태 또는 서버 설정을 확인해 주세요')}
- const prompt=`당신은 실생활 환경 행동 사진을 엄격히 확인합니다. 사용자가 ${mission.name} 실천을 했다고 합니다. 관련 단서: ${mission.keywords}. 사진에서 실제 핵심 대상이 명백하게 보여야만 passed true. 무관한 이미지, 흐릿한 이미지, 빈 화면은 반드시 false. 사진만으로 행동을 보장할 수 없을 경우 보수적으로 판정. 출력은 JSON 객체만: {"passed":false,"comment":"간결한 한국어 판정 이유"}`;
+ const prompt=`당신은 실생활 환경 행동 사진을 엄격히 확인합니다. 사용자가 ${mission.name} 실천을 했다고 합니다. 관련 단서: ${mission.keywords}. 사진에서 실제 핵심 대상이 명백하게 보여야만 passed true. 무관한 이미지, 흐릿한 이미지, 빈 화면은 반드시 false. 사진만으로 행동을 보장할 수 없을 경우 보수적으로 판정. passed와 별개로, 사진에서 실제로 보이는 행동을 12자 이내 한국어 한 문장으로 action에 적습니다(예: "텀블러를 챙겼어요", "쓰레기를 주웠어요", "걸었어요"). 확실하지 않으면 action은 빈 문자열. 출력은 JSON 객체만: {"passed":false,"comment":"간결한 한국어 판정 이유","action":""}`;
  let result;try{const resp=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(process.env.GEMINI_API_KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:imageBase64}}]}],generationConfig:{temperature:0.1,responseMimeType:'application/json'}})});if(!resp.ok)throw Error('AI verification '+resp.status);result=parseReply(await resp.json());if(result?.passed!==true)return error(res,422,result?.comment||'사진에서 미션 내용을 확인하지 못했어요')}catch(e){console.error(e);return error(res,502,'AI 분석 연결을 확인해 주세요. 기록은 저장되지 않았어요')}
  try{
   const logRef=db.collection('missionLogs').doc(),verifyRef=db.collection('verifications').doc(),globalRef=db.collection('stats').doc('global');
@@ -32,6 +32,6 @@ export default async function handler(req,res){
    tx.set(verifyRef,{uid,missionId:mission.id,missionName:mission.name,missionEmoji:mission.emoji,isPublic:false,comment:'뽀송별에서 인증',thumb:'data:image/jpeg;base64,'+imageBase64,createdAt:F.serverTimestamp()});
    tx.set(globalRef,{totalCo2:F.increment(mission.estimatedCo2)},{merge:true});
   });
-  res.status(200).json({ok:true,missionId:mission.id,estimatedCo2:mission.estimatedCo2,description:'기존 회원 기록에 저장했어요'});
+  res.status(200).json({ok:true,missionId:mission.id,estimatedCo2:mission.estimatedCo2,action:typeof result?.action==='string'?result.action.trim().slice(0,40):'',description:'기존 회원 기록에 저장했어요'});
  }catch(e){console.error('commit rejected',e.message);error(res,e.status||500,e.status?e.message:'저장이 완료되지 않았어요. 다시 확인해 주세요')}
 }

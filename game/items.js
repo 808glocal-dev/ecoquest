@@ -17,7 +17,9 @@ export const DECOR=[
  {id:'mission-lamp',name:'맑은별 등불',emoji:'💡',kind:'mission',desc:'환경 인증을 성공하면 받는 장식'}
 ];
 function key(uid){return 'pposong-items-v4:'+String(uid||'guest')}
-export function loadBag(uid){try{const raw=JSON.parse(localStorage.getItem(key(uid))||'{}');return {materials:raw.materials||{},collected:Array.isArray(raw.collected)?raw.collected:[],owned:Array.isArray(raw.owned)?raw.owned:[],placed:Array.isArray(raw.placed)?raw.placed:[],awards:Array.isArray(raw.awards)?raw.awards:[]}}catch{return {materials:{},collected:[],owned:[],placed:[],awards:[]}}}
+/* dex(요정 도감)·stars(내 별자리)는 기존 가방에 합친 필드입니다. 예전 저장값에는 없어서 빈 객체로 채웁니다. */
+export function loadBag(uid){try{const raw=JSON.parse(localStorage.getItem(key(uid))||'{}');return {materials:raw.materials||{},collected:Array.isArray(raw.collected)?raw.collected:[],owned:Array.isArray(raw.owned)?raw.owned:[],placed:Array.isArray(raw.placed)?raw.placed:[],awards:Array.isArray(raw.awards)?raw.awards:[],dex:raw.dex&&typeof raw.dex==='object'?raw.dex:{},stars:raw.stars&&typeof raw.stars==='object'?raw.stars:{}}}catch{return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}}
+export function emptyBag(){return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
 export function findDecor(id){return DECOR.find(x=>x.id===id)}
 export function canCraft(bag,item){return item.kind==='explore'&&Object.entries(item.cost||{}).every(([k,n])=>(bag.materials[k]||0)>=n)}

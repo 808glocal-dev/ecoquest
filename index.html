@@ -52,7 +52,8 @@
 #site-footer strong{color:#eaf2ff;font-weight:600}
 #site-footer a{color:#9fc3e8;text-decoration:none;border-bottom:1px solid rgba(159,195,232,.45)}
 #leftTips{bottom:56px}
-@media(max-width:650px){#site-footer{left:8px;bottom:8px;max-width:calc(100vw - 16px);font-size:10px}#site-footer summary{font-size:10px}#leftTips{bottom:56px}}
+body:has(#site-footer details[open]) #leftTips{opacity:0}
+@media(max-width:650px){#site-footer{left:8px;bottom:8px;max-width:calc(100vw - 16px);font-size:10px}#site-footer summary{font-size:10px}#site-footer .biz{max-height:30vh}#leftTips{bottom:56px}}
 </style>
 </head><body>
 <main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div>

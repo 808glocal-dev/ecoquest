@@ -48,6 +48,7 @@ function terrainGeo(cx,cz,w){const v=[],n=[],id=[],seg=12,step=CHUNK/seg,baseX=c
 }
 function colorMix(a,b,t){t=clamp(t,0,1);return Math.round((a>>16&255)*(1-t)+(b>>16&255)*t)<<16|Math.round((a>>8&255)*(1-t)+(b>>8&255)*t)<<8|Math.round((a&255)*(1-t)+(b&255)*t)}
 import {MISSIONS} from './missions.js';
+import {faerieForMission} from './faeries.js';
 export {WORLDS};
 export class WorldEngine {
  constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.init();}
@@ -67,6 +68,8 @@ export class WorldEngine {
   this.cb.onMode?.('land',this.world);
  }
  ground(x,z){return landscapeHeight(x,z,this.world.id)}
+ /* 사진 인증에 성공한 장소의 요정이 잠깐 신나게 반짝입니다. */
+ cheerFaerie(missionId){this.faerieCheer={missionId,until:this.now+2.4}}
  spawn(kind,x,z,scale,seed){
   const y=this.ground(x,z),w=this.world.id,scene=this.world;
   const add=(shape,offset,size,color,extra={})=>this.add(shape,[x+offset[0],y+offset[1],z+offset[2]],size,color,extra);
@@ -182,6 +185,16 @@ export class WorldEngine {
    this.addSphere([x+.4,y+2.5,z+.22],.075,0xf4a8a8);
    this.add('cone',[x,y+3.12,z],[.5,.4,.5],0xfff5d6);
    const glow=this.addSphere([x,y+3.74,z],.34,0xfff0bd,{pulse:1});glow.baseY=y+3.74;
+   // 이 장소에 붙어 사는 요정: 몸통·두 날개·반짝임. 사진 인증에 성공하면 잡힙니다.
+   const f=faerieForMission(mission?.id);
+   if(f){
+    const fx=x+.95,fz=z+.55,fy=y+2.02,phase=i*.73;
+    const tint=parseInt(String(f.color).replace('#',''),16)||0xf2e6f4;
+    this.add('sphere',[fx,fy,fz],[.23,.26,.21],tint,{faerie:f.id,faerieMission:mission.id,faerieBase:fy,faeriePhase:phase});
+    this.add('sphere',[fx-.21,fy+.15,fz-.02],[.25,.15,.05],0xffffff,{faerie:f.id,faerieMission:mission.id,faerieBase:fy+.15,faeriePhase:phase+.3});
+    this.add('sphere',[fx+.21,fy+.15,fz-.02],[.25,.15,.05],0xffffff,{faerie:f.id,faerieMission:mission.id,faerieBase:fy+.15,faeriePhase:phase+.3});
+    this.add('sphere',[fx,fy-.21,fz],[.13,.13,.13],0xfbf4e2,{faerie:f.id,faerieMission:mission.id,faerieBase:fy-.21,faeriePhase:phase});
+   }
   }else{
    this.addSphere([x,y+2.27,z],.47,color);
    this.add('cone',[x,y+2.84,z],[.4,.5,.4],0xfff5d6);
@@ -236,6 +249,9 @@ export class WorldEngine {
  update(dt){
   this.now+=dt;
   for(const o of this.objects)if(o.pulse)o.pos[1]=o.baseY+Math.sin(this.now*1.7+o.pos[0]*.3)*.13;
+  // 요정은 천천히 떠다니고, 잡힌 직후에는 잠깐 더 신나게 반짝입니다.
+  const cheer=this.faerieCheer&&this.now<this.faerieCheer.until?this.faerieCheer:null;
+  for(const o of this.objects)if(o.faerie){const fast=cheer&&cheer.missionId===o.faerieMission;o.pos[1]=o.faerieBase+Math.sin(this.now*(fast?4.2:1.55)+(o.faeriePhase||0))*(fast?.26:.1);o.spin=Math.sin(this.now*.9+(o.faeriePhase||0))*.45}
   if(this.mode==='orbit')for(const p of this.planets)p.spin=(p.spin||0)+dt*.055;
   if(this.mode!=='land')return;
   const a=this.avatar;

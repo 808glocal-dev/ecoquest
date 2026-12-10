@@ -173,8 +173,19 @@ export class WorldEngine {
   const color=kind==='play'?0x85e0a7:kind==='record'?0x9bbaea:kind==='shop'?0xe9b9d7:0xf4d4a2;
   this.add('cylinder',[x,y+.25,z],[.91,.5,.91],0xd6c8b9);
   this.add('cylinder',[x,y+1.22,z],[.17,1.9,.17],0xa78f82);
-  this.addSphere([x,y+2.27,z],.47,color);
-  this.add('cone',[x,y+2.84,z],[.4,.5,.4],0xfff5d6);
+  if(kind==='mission'){
+   // 사진 인증 장소: 기둥 위 작은 카메라(몸통·렌즈·표시등) + 떠 있는 빛
+   this.add('box',[x,y+2.26,z],[1.06,.66,.74],0x5a6a80);
+   this.add('box',[x,y+2.68,z],[.5,.18,.34],0x8e9db1);
+   this.addSphere([x,y+2.26,z+.4],.27,0x2c3746);
+   this.addSphere([x,y+2.24,z+.66],.12,0x9fd8ff);
+   this.addSphere([x+.4,y+2.5,z+.22],.075,0xf4a8a8);
+   this.add('cone',[x,y+3.12,z],[.5,.4,.5],0xfff5d6);
+   const glow=this.addSphere([x,y+3.74,z],.34,0xfff0bd,{pulse:1});glow.baseY=y+3.74;
+  }else{
+   this.addSphere([x,y+2.27,z],.47,color);
+   this.add('cone',[x,y+2.84,z],[.4,.5,.4],0xfff5d6);
+  }
  }
  buildAvatar(){this.rabbit=[];const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);}
  collectNearby(key){
@@ -224,6 +235,7 @@ export class WorldEngine {
  sit(){if(this.mode==='land'){this.avatar.sit=!this.avatar.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onStatus?.(this.avatar.sit?'잠시 쉬어 가요.':'다시 산책해요.')}}
  update(dt){
   this.now+=dt;
+  for(const o of this.objects)if(o.pulse)o.pos[1]=o.baseY+Math.sin(this.now*1.7+o.pos[0]*.3)*.13;
   if(this.mode==='orbit')for(const p of this.planets)p.spin=(p.spin||0)+dt*.055;
   if(this.mode!=='land')return;
   const a=this.avatar;

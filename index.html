@@ -12,7 +12,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/game/style.css?v=5">
+<link rel="stylesheet" href="/game/style.css?v=6">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,18 +43,19 @@
 }
 </script>
 <style>
-#site-footer{position:fixed;left:12px;bottom:10px;z-index:6;max-width:min(430px,calc(100vw - 24px));font-size:11px;line-height:1.65;color:#b9cadf;text-align:left;pointer-events:none}
-#site-footer details{background:rgba(7,16,36,.62);border:1px solid rgba(190,215,255,.22);border-radius:12px;padding:5px 10px;pointer-events:auto;backdrop-filter:blur(6px)}
-#site-footer summary{cursor:pointer;font-size:11px;color:#cfdcee;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#site-footer summary::-webkit-details-marker{display:none}
-#site-footer summary::before{content:"ⓘ ";color:#9fc3e8}
-#site-footer .biz{margin-top:6px;max-height:44vh;overflow:auto}
-#site-footer p{margin:2px 0}
-#site-footer strong{color:#eaf2ff;font-weight:600}
-#site-footer a{color:#9fc3e8;text-decoration:none;border-bottom:1px solid rgba(159,195,232,.45)}
+#site-footer{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;pointer-events:none;font-family:inherit}
+#bizBtn{pointer-events:auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(190,215,255,.28);background:rgba(7,16,36,.62);color:#cfdcee;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;font:inherit;padding:0}
+#bizBtn[aria-expanded="true"]{background:rgba(20,40,72,.92);color:#eaf2ff}
+#bizWrap{pointer-events:auto;position:fixed;inset:0;z-index:11;background:rgba(4,10,22,.55);display:flex;align-items:center;justify-content:center;padding:22px 16px calc(22px + env(safe-area-inset-bottom,0px))}
+#bizWrap[hidden]{display:none}
+#bizPanel{width:min(340px,100%);max-height:min(72vh,440px);overflow:auto;background:rgba(10,21,42,.97);border:1px solid rgba(190,215,255,.24);border-radius:18px;padding:16px 17px;box-shadow:0 22px 50px rgba(2,7,20,.5);font-size:12px;line-height:1.75;color:#b9cadf;text-align:left}
+#bizPanel p{margin:3px 0}
+#bizPanel strong{color:#eaf2ff;font-weight:600}
+#bizPanel a{color:#9fc3e8;text-decoration:none;border-bottom:1px solid rgba(159,195,232,.45)}
+#bizClose{pointer-events:auto;margin-top:11px;width:100%;border:1px solid rgba(190,215,255,.25);background:rgba(255,255,255,.08);color:#eaf2ff;border-radius:12px;padding:9px;font:inherit;font-size:12.5px;cursor:pointer}
 #leftTips{bottom:56px}
-body:has(#site-footer details[open]) #leftTips{opacity:0}
-@media(max-width:650px){#site-footer{left:8px;bottom:8px;max-width:calc(100vw - 16px);font-size:10px}#site-footer summary{font-size:10px}#site-footer .biz{max-height:30vh}#leftTips{bottom:56px}}
+body.biz-open #leftTips{opacity:0}
+@media(max-width:650px){#bizBtn{width:34px;height:34px;font-size:15px}#bizPanel{font-size:11.5px;padding:14px}#leftTips{bottom:56px}}
 </style>
 </head><body>
 <main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div>
@@ -69,17 +70,29 @@ body:has(#site-footer details[open]) #leftTips{opacity:0}
 <section id="panel" aria-label="게임 메뉴" hidden><div class="panel-heading"><div><small id="panelSubtitle">뽀송별</small><h2 id="panelTitle">메뉴</h2></div><button id="panelClose" aria-label="닫기">✕</button></div><div id="panelBody"></div></section>
 </main>
 <footer id="site-footer" aria-label="사업자 정보">
-<details>
-<summary>에코퀘스트코리아 유한회사 · 사업자 정보 · ☎ +82 10-4923-7739</summary>
-<div class="biz">
+<button id="bizBtn" type="button" aria-expanded="false" aria-controls="bizPanel" aria-label="에코퀘스트코리아 사업자 정보와 약관 보기">ⓘ</button>
+<div id="bizWrap" hidden>
+<div id="bizPanel" role="dialog" aria-modal="true" aria-label="에코퀘스트코리아 사업자 정보">
 <p><strong>에코퀘스트코리아 유한회사</strong> (Eco Quest Korea LC.)</p>
 <p>대표 오현지 · 사업자등록번호 773-87-03988</p>
 <p>서울특별시 강남구 영동대로 602, 미켈란 107 6층 152호</p>
 <p>대표전화 <a href="tel:+821049237739">+82 10-4923-7739</a></p>
-<p>문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a> · <a href="/company.html">회사 소개</a></p>
-<p><a href="/privacy">개인정보처리방침</a> · <a href="/terms">이용약관</a> · <a href="/account-delete">계정 및 데이터 삭제</a></p>
+<p>문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a></p>
+<p><a href="/company">회사 소개</a> · <a href="/privacy">개인정보처리방침</a></p>
+<p><a href="/terms">이용약관</a> · <a href="/account-delete">계정 및 데이터 삭제</a></p>
 <p>© 2026 Eco Quest Korea LC.</p>
+<button id="bizClose" type="button">닫기</button>
 </div>
-</details>
+</div>
 </footer>
-<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script type="module" src="/game/main.js?v=5"></script></body></html>
+<script>
+(function(){
+ var b=document.getElementById('bizBtn'),w=document.getElementById('bizWrap');
+ function set(open){w.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');document.body.classList.toggle('biz-open',open)}
+ b.addEventListener('click',function(e){e.stopPropagation();set(w.hidden)});
+ document.getElementById('bizClose').addEventListener('click',function(){set(false);b.focus()});
+ w.addEventListener('click',function(e){if(e.target===w)set(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
+})();
+</script>
+<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script type="module" src="/game/main.js?v=6"></script></body></html>

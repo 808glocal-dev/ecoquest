@@ -1,9 +1,9 @@
-import {showEcoGames,loadEcoProgress} from './play.js';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js';
-import {WorldEngine,WORLDS} from './engine.js';
-import {MISSIONS} from './missions.js';
-import {openCameraCapture,cameraSupported} from './camera.js';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition} from './data.js';
+import {showEcoGames,loadEcoProgress} from './play.js?v=6';
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=6';
+import {WorldEngine,WORLDS} from './engine.js?v=6';
+import {MISSIONS} from './missions.js?v=6';
+import {openCameraCapture,cameraSupported} from './camera.js?v=6';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition} from './data.js?v=6';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}

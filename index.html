@@ -1,7 +1,63 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090f24"><meta name="description" content="포근한 별을 천천히 여행해요. 걸어도 좋고, 쉬어도 좋아요."><title>뽀송별 ☁️ — 작은 하루가 포근해지는 별</title><link rel="stylesheet" href="/game/style.css?v=5"></head><body>
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090f24"><meta name="description" content="에코퀘스트코리아 유한회사가 만드는 3D 환경 미션 게임 뽀송별. 별을 여행하며 환경 미션을 기록하고 탄소 감축을 확인해요.">
+<title>에코퀘스트코리아 | 뽀송별 — 작은 하루가 포근해지는 별</title>
+<link rel="canonical" href="https://eco-quest.kr/">
+<link rel="icon" href="/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="에코퀘스트코리아">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="에코퀘스트코리아 | 뽀송별 — 작은 하루가 포근해지는 별">
+<meta property="og:description" content="환경 미션을 게임으로 기록하는 뽀송별. 에코퀘스트코리아 유한회사가 만듭니다.">
+<meta property="og:url" content="https://eco-quest.kr/">
+<meta property="og:image" content="https://eco-quest.kr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/game/style.css?v=5">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://eco-quest.kr/#organization",
+  "name": "에코퀘스트코리아 유한회사",
+  "alternateName": ["에코퀘스트코리아", "EcoQuest Korea", "EcoQuest Korea Co., Ltd."],
+  "url": "https://eco-quest.kr/",
+  "logo": "https://eco-quest.kr/icons/icon-512.png",
+  "image": "https://eco-quest.kr/og-image.png",
+  "description": "환경 미션 인증 플랫폼 에코퀘스트와 3D 환경 미션 게임 뽀송별을 운영하는 서울 소재 기업입니다. 해외 기업 대상 한국 인재 소싱도 함께 합니다.",
+  "email": "info@eco-quest.kr",
+  "foundingDate": "2026-04",
+  "founder": { "@type": "Person", "name": "오현지" },
+  "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "사업자등록번호",
+    "value": "773-87-03988"
+  },
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "영동대로 602, 미켈란 107 6층 152호",
+    "addressLocality": "서울특별시 강남구",
+    "addressRegion": "서울특별시",
+    "addressCountry": "KR"
+  }
+}
+</script>
+<style>
+#site-footer{position:fixed;left:12px;bottom:10px;z-index:6;max-width:min(430px,calc(100vw - 24px));font-size:11px;line-height:1.65;color:#b9cadf;text-align:left;pointer-events:none}
+#site-footer details{background:rgba(7,16,36,.62);border:1px solid rgba(190,215,255,.22);border-radius:12px;padding:5px 10px;pointer-events:auto;backdrop-filter:blur(6px)}
+#site-footer summary{cursor:pointer;font-size:11px;color:#cfdcee;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#site-footer summary::-webkit-details-marker{display:none}
+#site-footer summary::before{content:"ⓘ ";color:#9fc3e8}
+#site-footer .biz{margin-top:6px;max-height:44vh;overflow:auto}
+#site-footer p{margin:2px 0}
+#site-footer strong{color:#eaf2ff;font-weight:600}
+#site-footer a{color:#9fc3e8;text-decoration:none;border-bottom:1px solid rgba(159,195,232,.45)}
+#leftTips{bottom:56px}
+@media(max-width:650px){#site-footer{left:8px;bottom:8px;max-width:calc(100vw - 16px);font-size:10px}#site-footer summary{font-size:10px}#leftTips{bottom:56px}}
+</style>
+</head><body>
 <main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div>
 <header id="topbar"><div class="brand"><span class="emblem">☁️</span><div><strong>뽀송별</strong><small id="location">말없이 떠다니는 우주</small></div></div><div class="topright"><div class="impact"><span id="missionNumber">🌱 —회</span><span id="co2Number">약 —kg CO₂</span></div><button class="chip" id="loginBtn">로그인</button></div></header>
-<div id="welcome"><div class="hero">서두르지 않아도 괜찮아</div><p>별을 만나러 천천히 떠나볼까요?</p><button id="start" class="primary">조용한 우주 여행 시작</button><small>미션을 하지 않아도 언제든 쉬어갈 수 있어요.</small></div>
+<div id="welcome"><div class="hero">서두르지 않아도 괜찮아</div><p>별을 만나러 천천히 떠나볼까요?</p><button id="start" class="primary">조용한 우주 여행 시작</button><small>미션을 하지 않아도 언제든 쉬어갈 수 있어요.</small><a id="talentPartnerLink" href="/talent.html" aria-label="EcoQuest Korea Korean Talent Partner page for businesses" style="display:inline-block;margin-top:18px;padding:10px 16px;min-height:44px;line-height:24px;font-size:13px;color:#cfd8ff;text-decoration:none;border:1px solid rgba(207,216,255,0.35);border-radius:999px;pointer-events:auto">For business · Korean Talent Partner →</a></div>
 <div id="approach" hidden><div class="planet-info"><small>조금 더 가까이</small><h1 id="planetName">초록숨별</h1><p id="planetInfo"></p><button class="primary" id="landBtn">이 별에 착륙하기</button><button class="quiet" id="backOrbit">다른 별 둘러보기</button></div></div>
 <div id="leftTips" class="hint">마우스 드래그 · 우주 둘러보기<br>휠 · 확대/축소　행성 클릭 · 접근</div>
 <div id="actions"><button class="pill" id="orbitBtn" hidden>🪐 우주로</button><button class="pill" id="sitBtn" hidden>🪑 앉기</button><button class="pill" id="nearBtn" hidden>📷 미션 장소</button><button class="pill" id="musicBtn">♫ 음악 켜기</button></div>
@@ -9,4 +65,17 @@
 <div id="touchPad" aria-label="이동 버튼"><button data-dir="w">↑</button><div><button data-dir="a">←</button><button data-dir="s">↓</button><button data-dir="d">→</button></div></div>
 <div id="landingFX" aria-hidden="true"><span>☁️<small>별에 착륙하고 있어요…</small></span></div><div id="toast" role="status" aria-live="polite"></div>
 <section id="panel" aria-label="게임 메뉴" hidden><div class="panel-heading"><div><small id="panelSubtitle">뽀송별</small><h2 id="panelTitle">메뉴</h2></div><button id="panelClose" aria-label="닫기">✕</button></div><div id="panelBody"></div></section>
-</main><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script src="/talent_link_patch.js" defer></script><script type="module" src="/game/main.js?v=5"></script></body></html>
+</main>
+<footer id="site-footer" aria-label="사업자 정보">
+<details>
+<summary>에코퀘스트코리아 유한회사 · 사업자 정보</summary>
+<div class="biz">
+<p><strong>에코퀘스트코리아 유한회사</strong> (EcoQuest Korea Co., Ltd.)</p>
+<p>대표 오현지 · 사업자등록번호 773-87-03988</p>
+<p>서울특별시 강남구 영동대로 602, 미켈란 107 6층 152호</p>
+<p>문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a> · <a href="/company.html">회사 소개</a> · <a href="/talent.html">기업 인재 파트너</a></p>
+<p>© 2026 EcoQuest Korea Co., Ltd.</p>
+</div>
+</details>
+</footer>
+<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script src="/talent_link_patch.js" defer></script><script type="module" src="/game/main.js?v=5"></script></body></html>

@@ -1,10 +1,44 @@
 {
   "rewrites": [
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/privacy/", "destination": "/privacy.html" },
-    { "source": "/terms", "destination": "/terms.html" },
-    { "source": "/terms/", "destination": "/terms.html" },
-    { "source": "/account-delete", "destination": "/account-delete.html" },
-    { "source": "/account-delete/", "destination": "/account-delete.html" }
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/terms/",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/account-delete",
+      "destination": "/account-delete.html"
+    },
+    {
+      "source": "/account-delete/",
+      "destination": "/account-delete.html"
+    },
+    {
+      "source": "/company",
+      "destination": "/company.html"
+    },
+    {
+      "source": "/company/",
+      "destination": "/company.html"
+    },
+    {
+      "source": "/talent",
+      "destination": "/talent.html"
+    },
+    {
+      "source": "/talent/",
+      "destination": "/talent.html"
+    }
   ]
 }

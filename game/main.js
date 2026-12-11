@@ -4,7 +4,7 @@ import {WorldEngine,WORLDS} from './engine.js?v=7';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=7';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,sendGreeting,watchGreetings,stopGreetings} from './data.js?v=10';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings} from './data.js?v=11';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel} from './travelers.js?v=2';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
@@ -28,7 +28,7 @@ let activeMission=null,nearStation=null,pendingWalk=null,share=false,publishStat
 const SHARE_PREF_KEY='pposong.travelers.show';
 const STATS_PREF_KEY='pposong.travelers.stats';
 const introKey=uid=>'pposong.travelers.intro.'+uid;
-let received=[],shareDenied=false,travelerPanel=null,nearTraveler=null,nearTravelerFocus=null;
+let received=[],shareDenied=false,shareError='',travelerPanel=null,nearTraveler=null,nearTravelerFocus=null;
 const travelerClock=createServerClock(),travelerKnown=new Set(),greetingSeen=new Set();
 let greetingPrimed=false,greetingUid=null;
 function currentUserName(){const s=getSession();return String(s.profile?.nickname||s.user?.displayName||'여행자').slice(0,20)}
@@ -265,18 +265,18 @@ function renderShop(){showPanel('shop','작은 별상점','기존 포인트를 �
 /* ── 여행자 만나기 화면과 흐름 ─────────────────────────────────────────── */
 function updateTravelerChip(){
  const chip=el('travelerChip');if(!chip)return;
- if(worldMode!=='land'){chip.hidden=true;return}
- chip.hidden=false;
  const s=getSession();
- if(!s.user){chip.textContent='🐰 로그인하고 여행자 만나기';chip.classList.remove('accent');return}
- if(!share){chip.textContent=shareDenied?'🐰 여행자 만나기 (설정 필요)':'🐰 여행자 만나기';chip.classList.remove('accent');return}
- chip.textContent=travelers.length?`🐰 함께 ${travelers.length}명`:'🐰 이 별에 나 혼자';
+ if(worldMode!=='land'){chip.hidden=false;chip.textContent='🐰 별에 착륙하면 여행자를 만나요';chip.classList.remove('accent');return}
+ chip.hidden=false;
+ if(shareDenied){chip.textContent='🐰 여행자 연결에 문제가 있어요';chip.classList.remove('accent');return}
+ if(!share){chip.textContent='🐰 이 별에서 숨겨져 있어요';chip.classList.remove('accent');return}
+ chip.textContent=travelers.length?`🐰 함께 ${travelers.length}명 · 나도 보이는 중`:'🐰 나 혼자 · 나도 보이는 중';
  chip.classList.toggle('accent',travelers.length>0);
 }
 function refreshTravelerViews(){
  updateTravelerChip();
  const s=getSession();
- travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:worldMode==='land',denied:shareDenied,now:travelerClock.now()});
+ travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
 }
 function resetTravelerList(){
  travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);
@@ -306,26 +306,38 @@ function onTravelerDocs(docs,err,selfUpdatedAt){
  refreshTravelerViews();
 }
 let travelerStart=null;
+/* 접속이 실패했을 때, 이유를 화면에 짧게 보여 줍니다(조용히 묻히지 않게). */
+function shareErrorMessage(err){
+ const code=String(err?.code||err?.message||'');
+ if(code.includes('permission-denied'))return '여행자 접속 저장이 거부됐어요. 관리자가 보안 규칙을 확인해야 해요.';
+ if(code.includes('unavailable')||code.includes('offline')||code.includes('network'))return '인터넷 연결이 잠시 끊겨 여행자 목록을 받지 못했어요.';
+ if(code.includes('auth'))return '로그인이 풀렸어요. 다시 로그인해 주세요.';
+ return '여행자 연결에 실패했어요. 잠시 뒤 다시 착륙해 보세요.';
+}
 function startTravelers(force=false){
  /* 착륙·화면 복귀가 겹쳐도 접속 구독이 두 개 생기지 않게 한 번만 시작합니다. */
  if(travelerStart)return travelerStart;
  travelerStart=(async()=>{
- const s=getSession();
- if(!s.user||worldMode!=='land'){share=false;refreshTravelerViews();return false}
+ if(worldMode!=='land'){share=false;refreshTravelerViews();return false}
  if(!force&&!sharePrefOn()){share=false;refreshTravelerViews();return false}
+ let s=getSession();
+ /* 로그인하지 않은 방문자도 아무것도 누르지 않고 보이게: 착륙할 때 익명 세션을 만들어 붙입니다.
+    (익명 계정은 회원 문서가 없어 미션 인증은 되지 않습니다.) */
+ if(!s.user){
+  const guest=await ensureGuestSession().catch(()=>null);
+  if(!guest){share=false;shareDenied=true;shareError='로그인 연결을 만들지 못했어요.';refreshTravelerViews();return false}
+  s=getSession();
+ }
  const planet=engine?.world?.id;
- if(!planet)return false;
+ if(!planet){share=false;refreshTravelerViews();return false}
  try{
   resetTravelerList();
-  await enterSharedPlanet(planet,onTravelerDocs,{publishStats,intro:readIntro(s.user.uid)});
-  share=true;shareDenied=false;
+  await enterSharedPlanet(planet,onTravelerDocs,{publishStats,intro:readIntro(s.user?.uid||'')});
+  share=true;shareDenied=false;shareError='';
  }catch(e){
-  share=false;shareDenied=true;
+  share=false;shareDenied=true;shareError=shareErrorMessage(e);
   console.warn('[travelers] 여행자 만나기를 시작하지 못했어요',e?.code||e);
-  if(!startTravelers.warned){
-   startTravelers.warned=true;
-   notify('다른 여행자를 만나려면 관리자 설정(보안 규칙)이 남아 있어요. 혼자 산책은 그대로 즐길 수 있어요.');
-  }
+  if(!startTravelers.warned){startTravelers.warned=true;notify(shareError)}
  }
  refreshTravelerViews();
  return share;
@@ -366,7 +378,7 @@ function renderFriends(){
  const landed=worldMode==='land',s=getSession();
  showPanel('friends',landed?'함께 머무는 별':'여행자 만나기',landed?`${engine.world.name} · 지금 이 별에 있는 사람`:'한 별에 착륙하면 만날 수 있어요');
  travelerPanel=mountTravelerPanel(el('panelBody'),{
-  state:{loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:landed,denied:shareDenied,focusUid:nearTravelerFocus,now:travelerClock.now()},
+  state:{loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
   onToggleShare:async next=>{
    const session=getSession();
    if(!session.user){renderFriends();return}
@@ -466,10 +478,12 @@ el('photo').addEventListener('change',e=>{const file=e.target.files?.[0];e.targe
 el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();notify('가까이 가고 싶은 행성을 눌러 보세요')};el('landBtn').onclick=()=>{el('landBtn').disabled=true;el('landingFX').classList.add('show');setTimeout(()=>{engine.land();closePanel();el('landingFX').classList.remove('show');el('landBtn').disabled=false;notify('도착했어요. 천천히 둘러봐요.')},680)};el('backOrbit').onclick=()=>engine.setOrbit();el('orbitBtn').onclick=()=>{engine.setOrbit();closePanel()};el('sitBtn').onclick=()=>{engine.sit();el('sitBtn').textContent=engine.avatar.sit?'🌱 일어나기':'🪑 앉기'};el('nearBtn').onclick=openStation;el('nearTravelerBtn').onclick=()=>{nearTravelerFocus=nearTraveler?.uid||null;renderFriends()};el('travelerChip').onclick=()=>renderFriends();el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;el('loginBtn').onclick=()=>getSession().user?renderRecords():login().catch(e=>notify('로그인 실패: '+e.message));
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const v=k==='w'?[0,-1]:k==='s'?[0,1]:k==='a'?[-1,0]:[1,0];engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
-observeSession(({user,profile,ready})=>{syncBag();el('loginBtn').textContent=user?(profile?.nickname||user.displayName||'내 기록'):'로그인';stats();if(user&&panelKind==='mission'&&activeMission)selectMission(activeMission);
+observeSession(({user,profile,ready})=>{syncBag();el('loginBtn').textContent=(user&&!user.isAnonymous)?(profile?.nickname||user.displayName||'내 기록'):'로그인';stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
  /* 로그인한 회원이면 받은 인사함을 실시간으로 봐요. 로그아웃하면 닫습니다. */
  if(user&&user.uid!==greetingUid){greetingUid=user.uid;greetingPrimed=false;greetingSeen.clear();received=[];startGreetings()}
  if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout()}
+ /* 별에 착륙한 뒤 로그인한 경우에도 바로 보이게: 공개 접속을 이어서 시작합니다. */
+ if(user&&worldMode==='land'&&!share&&sharePrefOn()&&!travelerStart)startTravelers();
  refreshTravelerViews()});
 function stopTravelersOnLogout(){if(worldMode==='land'&&share)stopTravelers()}
 /* 접속이 12초마다 갱신되므로 4초마다 화면의 ‘몇 초 전’과 가까운 여행자를 다시 셉니다. */

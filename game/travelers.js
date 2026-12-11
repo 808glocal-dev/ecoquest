@@ -254,10 +254,11 @@ export function mountTravelerPanel(host,opts={}){
   note.textContent=s.loggedIn
    ? (s.planetReady
       ? (s.denied
-         ? '지금은 다른 여행자를 불러오지 못했어요. 관리자가 보안 규칙을 배포하면 켜집니다.'
+         ? (s.error||'지금은 다른 여행자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.')
          : '같은 별에 있는 여행자끼리 자동으로 서로 보여요. 숨기고 싶을 때만 아래 버튼을 누르세요.')
       : '먼저 한 별에 착륙하면 그 별의 여행자와 자동으로 서로 보여요.')
    : '여행자를 만나려면 먼저 로그인해 주세요. 보이는 것은 닉네임·한 줄 소개·머무는 별뿐이에요.';
+  heading.textContent=s.planetReady&&s.sharing?`이 별의 여행자 ${s.travelers.length+1}명(나 포함)`:'이 별의 여행자';
   shareRow.hidden=!s.loggedIn;
   shareText.textContent=!s.planetReady
    ? '착륙하면 이 별의 여행자에게 자동으로 보여요.'
@@ -326,6 +327,7 @@ export function mountTravelerPanel(host,opts={}){
   if(!s.loggedIn){listBox.append(p('로그인하면 이 별에 있는 여행자를 볼 수 있어요.'));return}
   if(!s.planetReady){listBox.append(p('착륙한 별에서 여행자를 만날 수 있어요.'));return}
   if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. 위의 ‘다시 보이기’를 누르면 이 별의 여행자가 나타나요.'));return}
+  if(s.denied&&!s.travelers.length){listBox.append(p(s.error||'여행자 목록을 받지 못했어요. 잠시 뒤 다시 열어 보세요.','status'));return}
   if(flash)listBox.append(p(flash,'status'));
   if(!s.travelers.length){listBox.append(p('지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.'));return}
   s.travelers.forEach(traveler=>{

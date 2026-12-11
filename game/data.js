@@ -169,6 +169,15 @@ export function watchGreetings(onList,onError){
  return greetingUnsub;
 }
 export function stopGreetings(){if(greetingUnsub){try{greetingUnsub()}catch(e){}greetingUnsub=null}}
+/* 로그인하지 않은 방문자도 여행자를 만날 수 있게, 착륙할 때만 익명 세션을 만듭니다.
+   익명 계정은 회원 문서(users/{uid})가 없어 미션 인증은 되지 않습니다. */
+export async function ensureGuestSession(){
+ if(user)return user;
+ if(!auth){await initializeSession()}
+ if(!auth)return null;
+ try{const cred=await A.signInAnonymously(auth);user=cred.user;ready=true;emit();return user}
+ catch(e){console.warn('익명 세션을 만들지 못했어요',e?.code||e);return null}
+}
 /* 패널을 열 때 구독과 별개로 목록을 한 번 즉시 읽습니다(구독이 끊겼거나 기기가 잠들었던 경우 대비). */
 export async function readSharedPlanet(planet){
  if(!user||!db||!planet)return null;

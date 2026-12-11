@@ -66,7 +66,14 @@ export function ageLabel(updatedAt,now=Date.now()){
  return `${minutes}분 전`;
 }
 
-function docData(raw){return typeof raw?.data==='function'?raw.data():raw}
+/* 접속 문서에서 실제 필드를 꺼냅니다.
+   Firestore 스냅샷(data() 함수)·data.js가 넘기는 {id,data} 묶음·평평한 객체 셋 다 받아 줍니다. */
+function docData(raw){
+ const inner=raw?.data;
+ if(typeof inner==='function')return inner();
+ if(inner&&typeof inner==='object')return inner;
+ return raw;
+}
 function docId(raw,data){return String(raw?.id??raw?.uid??data?.uid??'')}
 function optionalNumber(value){
  if(value==null||value==='')return null;

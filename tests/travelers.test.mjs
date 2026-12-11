@@ -145,3 +145,25 @@ test('기기 시계가 서버보다 늦어도 여행자가 사라지지 않는�
  clock.note(local+3600e3,local);
  assert(Math.abs(clock.now()-(local+9000))<50);
 });
+
+/* data.js는 Firestore 문서를 {id, data:{...}} 묶음으로 넘깁니다.
+   (예전에는 이 묶음을 평평한 문서로 읽어 다른 여행자·인사를 모두 걸러 버렸습니다.) */
+test('data.js가 넘기는 {id,data} 묶음에서도 다른 여행자를 읽는다', () => {
+ const wrapped=(uid,data)=>({id:uid,data});
+ const docs=[
+  wrapped('u1',{visible:true,planet:'forest',displayName:'가을',avatar:'bunny',intro:'산책 중',x:1,z:2,missionCount:null,estimatedCo2:null,updatedAt:NOW-4000}),
+  wrapped('u2',{visible:true,planet:'forest',displayName:'유스리더',avatar:'bunny',intro:'',x:0,z:7,missionCount:null,estimatedCo2:null,updatedAt:NOW-9000}),
+ ];
+ const list=travelersFromDocs(docs,{selfUid:'me',planet:'forest',now:NOW});
+ assert.equal(list.length,2);
+ assert.deepEqual(list.map(t=>t.name).sort(),['가을','유스리더']);
+ assert.equal(list.find(t=>t.uid==='u2').z,7);
+});
+
+test('받은 인사도 {id,data} 묶음에서 읽는다', () => {
+ const docs=[{id:'u1',data:{fromName:'가을',text:'반가워요',planet:'forest',createdAt:NOW-2000}}];
+ const list=greetingsFromDocs(docs,{now:NOW});
+ assert.equal(list.length,1);
+ assert.equal(list[0].fromUid,'u1');
+ assert.equal(list[0].text,'반가워요');
+});

@@ -1,4 +1,6 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
+/* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
+import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS} from './travelers.js?v=1';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'ecoquest-c6380.firebaseapp.com',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
@@ -8,7 +10,10 @@ export async function initializeSession(){if(initPromise)return initPromise;init
  A=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js');
  F=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js');
  const app=fa.getApps().length?fa.getApps()[0]:fa.initializeApp(CONFIG);auth=A.getAuth(app);db=F.getFirestore(app);
- A.onAuthStateChanged(auth,async next=>{user=next;profile=null;if(user){try{profile=await fetchProfile()}catch(e){console.warn('회원 읽기 실패',e);}}ready=true;emit()});
+ A.onAuthStateChanged(auth,async next=>{
+  /* 로그아웃하면 남아 있던 접속 문서를 바로 지웁니다(다른 여행자에게 보이지 않게). */
+  if(!next&&user&&db){try{await F.deleteDoc(F.doc(db,'pposongPresence',user.uid))}catch(e){console.warn('접속 문서 정리 실패',e?.code||e)}}
+  user=next;profile=null;if(user){try{profile=await fetchProfile()}catch(e){console.warn('회원 읽기 실패',e);}}ready=true;emit()});
  }catch(e){ready=true;emit();console.warn('Firebase 연결 불가: 체험 모드로 계속 진행',e)}})();return initPromise}
 /* ── 구글 로그인 ───────────────────────────────────────────────────────────
    구글은 앱 웹뷰 안의 OAuth 를 disallowed_useragent 로 막습니다. 그래서 앱(뽀송별)에서는
@@ -83,16 +88,87 @@ export function getSession(){return{user,profile,ready}}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}
 export async function getGlobal(){if(!db)return null;const d=await F.getDoc(F.doc(db,'stats','global'));return d.exists()?d.data():null}
 export async function submitVerifiedMission(missionId,imageBase64){if(!user)throw Error('로그인이 필요해요');let token=await user.getIdToken();let response=await fetch('/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
-/* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다. */
-let timer=null,unsub=null,activePlanet=null,lastPresenceUpdate=0;
-export async function enterSharedPlanet(planet,onTravelers,{publishStats=false}={}){
- if(!user||!db)throw Error('로그인이 필요해요');await exitSharedPlanet();activePlanet=planet;const me=F.doc(db,'pposongPresence',user.uid);
- const write=()=>F.setDoc(me,{visible:true,planet,displayName:(profile?.nickname||user.displayName||'여행자').slice(0,20),avatar:'bunny',x:0,z:0,missionCount:publishStats?Number(profile?.missionCount||0):null,estimatedCo2:publishStats?Number(profile?.co2||0):null,updatedAt:F.serverTimestamp()},{merge:false});
- await write();timer=setInterval(()=>write().catch(console.warn),15000);
+/* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다.
+   별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
+   목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */
+let timer=null,unsub=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
+let presenceOptions={publishStats:false,intro:''},greetingUnsub=null;
+function presenceDoc(){return F.doc(db,'pposongPresence',user.uid)}
+function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
+  name:profile?.nickname||user.displayName||'여행자',
+  intro:presenceOptions.intro,
+  planet:activePlanet,
+  x:lastPos.x,z:lastPos.z,
+  missionCount:presenceOptions.publishStats?profile?.missionCount:null,
+  estimatedCo2:presenceOptions.publishStats?profile?.co2:null,
+ }),updatedAt:F.serverTimestamp()},{merge:false})}
+export async function enterSharedPlanet(planet,onTravelers,{publishStats=false,intro=''}={}){
+ if(!user||!db)throw Error('로그인이 필요해요');
+ await exitSharedPlanet();
+ activePlanet=planet;lastPos={x:0,z:0};presenceOptions={publishStats:!!publishStats,intro:String(intro||'')};
+ await presenceWrite();
+ timer=setInterval(()=>{presenceWrite().catch(e=>console.warn('접속 갱신 실패',e?.code||e))},PRESENCE_PING_MS);
  const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
- unsub=F.onSnapshot(q,s=>{const t=Date.now()/1000;const people=s.docs.filter(d=>d.id!==user.uid).map(d=>({uid:d.id,...d.data()})).filter(x=>t-(x.updatedAt?.seconds||0)<55);onTravelers(people)},e=>onTravelers([],e));return true}
-export async function updateSharedPosition(x,z){if(!activePlanet||!user||!db||Date.now()-lastPresenceUpdate<4500)return;lastPresenceUpdate=Date.now();try{await F.updateDoc(F.doc(db,'pposongPresence',user.uid),{x:Math.max(-100000,Math.min(100000,Number(x)||0)),z:Math.max(-100000,Math.min(100000,Number(z)||0)),updatedAt:F.serverTimestamp()})}catch(e){console.warn('위치 전송 실패',e)}}
-export async function exitSharedPlanet(){activePlanet=null;if(timer){clearInterval(timer);timer=null}if(unsub){unsub();unsub=null}if(user&&db){try{await F.deleteDoc(F.doc(db,'pposongPresence',user.uid))}catch(e){console.warn('여행자 공개 해제 실패',e)}}}
+ unsub=F.onSnapshot(q,s=>{
+  let selfUpdatedAt=0;const docs=[];
+  s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
+  onTravelers(docs,null,selfUpdatedAt);
+ },e=>onTravelers([],e,0));
+ return true;
+}
+/* 접속을 지금 바로 한 번 더 남깁니다(화면으로 돌아왔을 때 등). */
+export async function refreshPresence(){
+ if(!activePlanet||!user||!db)return false;
+ try{await presenceWrite();return true}catch(e){console.warn('접속 갱신 실패',e?.code||e);return false}
+}
+/* 한 줄 소개나 실천 수치 공개 여부를 바꿀 때, 별을 다시 들어가지 않고 접속 문서만 고칩니다. */
+export async function updateSharedProfile({intro,publishStats}={}){
+ if(intro!==undefined)presenceOptions.intro=String(intro||'');
+ if(publishStats!==undefined)presenceOptions.publishStats=!!publishStats;
+ if(!activePlanet||!user||!db)return false;
+ try{await presenceWrite();return true}catch(e){console.warn('공개 설정 저장 실패',e?.code||e);return false}
+}
+export async function updateSharedPosition(x,z){
+ if(!activePlanet||!user||!db||Date.now()-lastPresenceUpdate<4500)return;
+ lastPresenceUpdate=Date.now();
+ lastPos={x:Math.max(-100000,Math.min(100000,Number(x)||0)),z:Math.max(-100000,Math.min(100000,Number(z)||0))};
+ /* 접속 갱신이 위치까지 함께 보내므로, 여기서는 위치만 조용히 담아 둡니다. */
+ try{await F.updateDoc(presenceDoc(),{x:lastPos.x,z:lastPos.z,updatedAt:F.serverTimestamp()})}catch(e){console.warn('위치 전송 실패',e?.code||e)}
+}
+export async function exitSharedPlanet(){
+ activePlanet=null;lastPos={x:0,z:0};
+ if(timer){clearInterval(timer);timer=null}
+ if(unsub){unsub();unsub=null}
+ if(user&&db){try{await F.deleteDoc(presenceDoc())}catch(e){console.warn('여행자 공개 해제 실패',e?.code||e)}}
+}
+/* ── 짧은 인사(방명록) ─────────────────────────────────────────────────────
+   상대의 인사함(pposongGreetings/{받는사람uid}/inbox/{보낸사람uid})에 한 줄을 남깁니다.
+   보낸 사람 한 명당 마지막 인사 하나만 남고, 받는 사람만 자기 인사함을 읽을 수 있어요. */
+export async function sendGreeting(toUid,{planet,fromName,text}={}){
+ if(!user||!db)throw Error('로그인이 필요해요');
+ const target=String(toUid||'');
+ if(!target||target===user.uid)throw Error('자기 자신에게는 인사를 보낼 수 없어요');
+ const message=cleanGreeting(text);
+ if(!message)throw Error('인사말을 한 글자라도 적어 주세요');
+ await F.setDoc(F.doc(db,'pposongGreetings',target,'inbox',user.uid),{
+  fromName:cleanName(fromName||profile?.nickname||user.displayName||'여행자'),
+  text:message,
+  planet:activePlanet||planet||'',
+  createdAt:F.serverTimestamp(),
+ },{merge:false});
+ return message;
+}
+/* 내 인사함을 실시간으로 봅니다. 문서 규칙이 아직 배포되지 않았으면 조용히 실패합니다. */
+export function watchGreetings(onList,onError){
+ if(!user||!db)return null;
+ if(greetingUnsub){greetingUnsub();greetingUnsub=null}
+ const q=F.query(F.collection(db,'pposongGreetings',user.uid,'inbox'),F.limit(30));
+ greetingUnsub=F.onSnapshot(q,s=>{
+  const docs=[];s.forEach(d=>docs.push({id:d.id,data:d.data()||{}}));onList(docs);
+ },e=>{console.warn('받은 인사를 읽지 못했어요',e?.code||e);onError?.(e)});
+ return greetingUnsub;
+}
+export function stopGreetings(){if(greetingUnsub){try{greetingUnsub()}catch(e){}greetingUnsub=null}}
 
 /* 앱 네이티브가 페이지 로드 전에 넣어 둔 로그인 결과가 있으면 바로 처리합니다. */
 try{initAppAuth()}catch(e){console.warn("앱 로그인 초기화 실패",e)}

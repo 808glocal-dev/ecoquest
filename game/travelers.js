@@ -1,0 +1,361 @@
+/* 뽀송별 — 같은 별에서 다른 여행자를 만나는 기능의 순수 로직과 화면 조각.
+   Firebase 없이 Node에서도 돌아가게 두어 tests/travelers.test.mjs가 그대로 검사합니다.
+   공개하는 것: 표시 이름, 한 줄 소개, 머무는 별, 게임 속 좌표, 최근 접속 시각, 짧은 인사뿐입니다.
+   이메일·전화번호·UID 원본은 다른 사람의 화면이나 목록으로 내보내지 않습니다. */
+
+export const PLANETS=['forest','ocean','wind','home','food','sharing','quiet'];
+
+/* 접속이 45초 넘게 갱신되지 않은 여행자는 목록에서 사라집니다.
+   12초마다 내 접속을 다시 남기므로 두 번쯤 놓쳐도 45초까지는 남아 있어요. */
+export const PRESENCE_TTL_MS=45000;
+export const PRESENCE_PING_MS=12000;
+export const MIN_PING_GAP_MS=3500;
+export const MAX_TRAVELERS=24;
+export const MAX_RECEIVED=20;
+export const MAX_NAME=20;
+export const MAX_INTRO=40;
+export const MAX_GREETING=40;
+export const NEAR_DISTANCE=5;
+export const GREETING_CHOICES=['👋 안녕하세요!','🌿 같이 걸어요','✨ 반가워요','🐰 조용히 산책 중이에요'];
+
+/* 보안 규칙(firestore.rules.여행자만남)의 hasOnly 목록과 같아야 합니다. */
+export const PRESENCE_KEYS=['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','updatedAt'];
+export const GREETING_KEYS=['fromName','text','planet','createdAt'];
+
+const CONTROL=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u2060\ufeff]/g;
+
+/* 글자 수는 이모지를 한 글자로 세고, 줄바꿈·제어문자는 공백 한 칸으로 줄입니다. */
+function cut(text,max){
+ const chars=Array.from(text);
+ return chars.length>max?chars.slice(0,max).join('').trim():text;
+}
+export function cleanText(raw,max=MAX_INTRO){
+ const text=String(raw??'').replace(CONTROL,' ').replace(/\s+/g,' ').trim();
+ return cut(text,max);
+}
+export function cleanName(raw){return cleanText(raw,MAX_NAME)||'여행자'}
+export function cleanIntro(raw){return cleanText(raw,MAX_INTRO)}
+export function cleanGreeting(raw){return cleanText(raw,MAX_GREETING)}
+export function validPlanet(id){return PLANETS.includes(id)}
+
+/* Firestore Timestamp·Date·숫자·{seconds} 모두 밀리초로. 알 수 없으면 0. */
+export function toMillis(value){
+ if(value==null)return 0;
+ if(typeof value==='number')return Number.isFinite(value)?value:0;
+ if(typeof value==='string'){const t=Date.parse(value);return Number.isFinite(t)?t:0}
+ if(value instanceof Date)return Number.isFinite(value.getTime())?value.getTime():0;
+ if(typeof value.toMillis==='function'){const t=Number(value.toMillis());return Number.isFinite(t)?t:0}
+ if(typeof value.seconds==='number')return value.seconds*1000+Math.round((Number(value.nanoseconds)||0)/1e6);
+ return 0;
+}
+export function ageOf(updatedAt,now=Date.now()){
+ const t=toMillis(updatedAt);
+ if(!t)return null;
+ return Math.max(0,Number(now)-t);   // 기기 시계가 서버보다 느리면 음수가 나오므로 0으로
+}
+export function isFresh(updatedAt,now=Date.now(),ttl=PRESENCE_TTL_MS){
+ const age=ageOf(updatedAt,now);
+ return age!=null&&age<=ttl;
+}
+export function ageLabel(updatedAt,now=Date.now()){
+ const age=ageOf(updatedAt,now);
+ if(age==null)return '접속 시각을 알 수 없어요';
+ if(age<20000)return '지금 이 별에 있어요';
+ if(age<60000)return `${Math.max(5,Math.round(age/5000)*5)}초 전`;
+ const minutes=Math.round(age/60000);
+ return `${minutes}분 전`;
+}
+
+function docData(raw){return typeof raw?.data==='function'?raw.data():raw}
+function docId(raw,data){return String(raw?.id??raw?.uid??data?.uid??'')}
+function optionalNumber(value){
+ if(value==null||value==='')return null;
+ const n=Number(value);
+ return Number.isFinite(n)&&n>=0?n:null;
+}
+
+/* 접속 문서들 → 지금 이 별에 있는 다른 여행자 목록(이름순으로 고정해 화면이 덜 흔들리게). */
+export function travelersFromDocs(docs,{selfUid=null,planet=null,now=Date.now(),ttl=PRESENCE_TTL_MS,max=MAX_TRAVELERS}={}){
+ const out=[];
+ for(const raw of docs||[]){
+  const data=docData(raw);
+  if(!data)continue;
+  const uid=docId(raw,data);
+  if(!uid||uid===selfUid)continue;
+  if(data.visible!==true)continue;
+  if(!validPlanet(data.planet))continue;
+  if(planet&&data.planet!==planet)continue;
+  if(!isFresh(data.updatedAt,now,ttl))continue;
+  const name=cleanName(data.displayName);
+  out.push({
+   uid,
+   name,
+   intro:cleanIntro(data.intro),
+   planet:data.planet,
+   x:Number(data.x)||0,
+   z:Number(data.z)||0,
+   missionCount:optionalNumber(data.missionCount),
+   estimatedCo2:optionalNumber(data.estimatedCo2),
+   updatedAt:toMillis(data.updatedAt),
+  });
+ }
+ out.sort((a,b)=>a.name.localeCompare(b.name,'ko')||a.uid.localeCompare(b.uid));
+ return out.slice(0,max);
+}
+
+/* 내 토끼에게 가장 가까이 있는 여행자. 가까이 있으면 3D 화면에서 바로 인사할 수 있어요. */
+export function nearestTraveler(list,pos,{max=NEAR_DISTANCE}={}){
+ const x=Number(pos?.x)||0,z=Number(pos?.z)||0;
+ let best=null;
+ for(const traveler of list||[]){
+  const distance=Math.hypot((Number(traveler.x)||0)-x,(Number(traveler.z)||0)-z);
+  if(distance<=max&&(!best||distance<best.distance))best={traveler,distance};
+ }
+ return best;
+}
+
+/* 받은 인사들 → 최근 것이 위로. 보낸 사람 한 명당 마지막 인사 하나(문서 하나)만 남습니다. */
+export function greetingsFromDocs(docs,{now=Date.now(),max=MAX_RECEIVED}={}){
+ const out=[];
+ for(const raw of docs||[]){
+  const data=docData(raw);
+  if(!data)continue;
+  const fromUid=docId(raw,data);
+  const text=cleanGreeting(data.text);
+  if(!fromUid||!text)continue;
+  out.push({
+   fromUid,
+   fromName:cleanName(data.fromName),
+   text,
+   planet:validPlanet(data.planet)?data.planet:null,
+   createdAt:toMillis(data.createdAt),
+   ageMs:ageOf(data.createdAt,now),
+  });
+ }
+ out.sort((a,b)=>b.createdAt-a.createdAt);
+ return out.slice(0,max);
+}
+
+/* 보내는 접속 문서. updatedAt은 부르는 쪽이 serverTimestamp()로 채웁니다. */
+export function presencePayload({name,intro='',planet,x=0,z=0,missionCount=null,estimatedCo2=null}){
+ const coord=n=>Math.max(-100000,Math.min(100000,Number(n)||0));
+ return {
+  visible:true,
+  planet:validPlanet(planet)?planet:PLANETS[0],
+  displayName:cleanName(name),
+  avatar:'bunny',
+  intro:cleanIntro(intro),
+  x:coord(x),
+  z:coord(z),
+  missionCount:estimate(missionCount),
+  estimatedCo2:estimate(estimatedCo2),
+  updatedAt:null,   // 부르는 쪽이 serverTimestamp()로 채웁니다
+ };
+}
+function estimate(value){
+ if(value==null||value==='')return null;
+ const n=Number(value);
+ if(!Number.isFinite(n)||n<0)return null;
+ return Math.round(n*100)/100;
+}
+
+/* 서버 시각과 기기 시계의 차이를 몇 개 표본의 중앙값으로 어림합니다.
+   기기 시계가 몇 초 틀어져 있어도 다른 여행자가 사라지지 않게 하려는 것입니다. */
+export function createServerClock(){
+ let offset=0;
+ const samples=[];
+ return {
+  now(){return Date.now()+offset},
+  get offset(){return offset},
+  note(serverMs,localMs=Date.now()){
+   const server=Number(serverMs);
+   if(!Number.isFinite(server)||server<=0)return offset;
+   const candidate=server-Number(localMs||Date.now());
+   if(!Number.isFinite(candidate)||Math.abs(candidate)>10*60*1000)return offset;
+   samples.push(candidate);
+   if(samples.length>7)samples.shift();
+   const sorted=[...samples].sort((a,b)=>a-b);
+   offset=Math.round(sorted[Math.floor(sorted.length/2)]);
+   return offset;
+  },
+ };
+}
+
+/* ── 화면 조각 ─────────────────────────────────────────────────────────────
+   패널을 한 번 만들고 update(state)로 목록만 다시 그립니다. 인사말을 쓰는 중이거나
+   소개를 고치는 중에 12초마다 새 접속이 들어와도 입력하던 글이 지워지지 않게 하려는 것입니다. */
+function h(tag,props={},...children){
+ const node=document.createElement(tag);
+ if(props.className)node.className=props.className;
+ if(props.text!=null)node.textContent=String(props.text);
+ if(props.type)node.type=props.type;
+ if(props.value!=null)node.value=String(props.value);
+ if(props.placeholder)node.placeholder=props.placeholder;
+ if(props.maxLength)node.maxLength=props.maxLength;
+ if(props.hidden)node.hidden=true;
+ if(props.disabled)node.disabled=true;
+ if(props.inputMode)node.inputMode=props.inputMode;
+ if(props.role)node.setAttribute('role',props.role);
+ children.forEach(child=>{if(child!=null)node.append(child)});
+ return node;
+}
+function p(text,className='subtext'){return h('p',{className,text})}
+
+export function mountTravelerPanel(host,opts={}){
+ const {
+  onToggleShare=()=>{},onToggleStats=()=>{},onSaveIntro=()=>{},onGreet=()=>{},onLogin=()=>{},
+ }=opts;
+ const state={loggedIn:false,sharing:false,publishStats:false,intro:'',travelers:[],received:[],userName:'',planetReady:false,denied:false,focusUid:null,now:Date.now()};
+ let openUid=null,draft='',greeted=new Set(),flash='',flashTimer=null;
+ function setFlash(text){
+  flash=text;drawList();
+  if(flashTimer)clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{if(flash===text){flash='';drawList()}},5000);
+ }
+
+ const wrap=h('div',{className:'travelers'});
+ const note=p('','travelers-note');
+ const shareRow=h('label',{className:'opt'});
+ const shareBox=h('input',{type:'checkbox'});
+ shareRow.append(shareBox,h('span',{text:'이 별의 여행자에게 내 모습 보이기'}));
+ const statsRow=h('label',{className:'opt'});
+ const statsBox=h('input',{type:'checkbox'});
+ statsRow.append(statsBox,h('span',{text:'내 실천 횟수·추정 CO₂도 함께 공개'}));
+ const loginBtn=h('button',{className:'primary',text:'Google로 로그인'});
+ loginBtn.type='button';
+
+ const introInput=h('input',{className:'intro-input',type:'text',maxLength:MAX_INTRO,placeholder:'예: 오늘은 초록숨별에서 천천히 걷는 중'});
+ const introCount=h('small',{className:'intro-count',text:'0/40'});
+ const introSave=h('button',{className:'pill',text:'소개 저장'});
+ const myCard=h('div',{className:'item my-traveler'},h('strong',{text:'나'}),introInput,introCount,introSave);
+ const meName=h('small',{className:'me-name',text:''});
+ myCard.insertBefore(meName,introInput);
+
+ const heading=h('strong',{className:'travelers-heading',text:'이 별의 여행자'});
+ const listBox=h('div',{className:'group'});
+ const receivedHeading=h('strong',{className:'travelers-heading',text:'받은 인사'});
+ const receivedBox=h('div',{className:'group received'});
+
+ wrap.append(note,shareRow,statsRow,loginBtn,myCard,h('div',{className:'divider'}),heading,listBox,receivedHeading,receivedBox);
+ host.append(wrap);
+
+ shareBox.addEventListener('change',()=>{onToggleShare(!!shareBox.checked)});
+ statsBox.addEventListener('change',()=>{onToggleStats(!!statsBox.checked)});
+ loginBtn.addEventListener('click',()=>onLogin());
+ introInput.addEventListener('input',()=>{introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`});
+ introInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();introSave.click()}});
+ introSave.addEventListener('click',()=>{const text=cleanIntro(introInput.value);introInput.value=text;introCount.textContent=`${Array.from(text).length}/${MAX_INTRO}`;onSaveIntro(text)});
+
+ function syncChrome(){
+  const s=state;
+  note.textContent=s.loggedIn
+   ? (s.planetReady
+      ? (s.denied
+         ? '지금은 다른 여행자를 불러오지 못했어요. 관리자가 보안 규칙을 배포하면 켜집니다.'
+         : '같은 별에 있는 여행자끼리만 서로 보여요. 별을 떠나거나 공개를 끄면 바로 사라집니다.')
+      : '먼저 한 별에 착륙하면 그 별의 여행자를 만날 수 있어요.')
+   : '여행자를 만나려면 먼저 로그인해 주세요. 보이는 것은 닉네임·한 줄 소개·머무는 별뿐이에요.';
+  shareRow.hidden=!s.loggedIn;
+  shareBox.checked=!!s.sharing;
+  statsRow.hidden=!s.loggedIn||!s.sharing;
+  statsBox.checked=!!s.publishStats;
+  loginBtn.hidden=!!s.loggedIn;
+  myCard.hidden=!s.loggedIn||!s.planetReady;
+  meName.textContent=s.userName?`${s.userName}으로 머무는 중`:'';
+  if(document.activeElement!==introInput){
+   introInput.value=s.intro||'';
+   introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`;
+  }
+ }
+
+ function sendGreetingButton(traveler){
+  const wants=openUid===traveler.uid;
+  const button=h('button',{className:'pill',text:wants?'✕ 닫기':greeted.has(traveler.uid)?'👋 다시 인사':'👋 인사하기'});
+  button.type='button';
+  button.addEventListener('click',()=>{
+   openUid=wants?null:traveler.uid;
+   if(!wants)draft='';
+   drawList();
+  });
+  return button;
+ }
+
+ function composer(traveler){
+  const box=h('div',{className:'greet-box'});
+  const pills=h('div',{className:'row'});
+  const input=h('input',{className:'greet-input',type:'text',maxLength:MAX_GREETING,placeholder:'짧은 인사를 적어 보세요'});
+  input.value=draft;
+  input.addEventListener('input',()=>{draft=input.value});
+  const send=h('button',{className:'primary',text:'보내기'});
+  send.type='button';
+  const status=p('','note');
+  const go=text=>{
+   const message=cleanGreeting(text);
+   if(!message){status.textContent='인사말을 한 글자라도 적어 주세요.';return}
+   send.disabled=true;
+   Promise.resolve(onGreet(traveler,message)).then(()=>{
+    greeted.add(traveler.uid);openUid=null;draft='';
+    setFlash(`${traveler.name}님에게 인사를 남겼어요.`);
+   }).catch(err=>{
+    send.disabled=false;
+    status.textContent=err?.code==='permission-denied'?'인사함이 아직 열리지 않았어요. 관리자 설정이 필요합니다.':`보내지 못했어요: ${err?.message||err}`;
+   });
+  };
+  GREETING_CHOICES.forEach(text=>{
+   const pill=h('button',{className:'pill',text});
+   pill.type='button';
+   pill.addEventListener('click',()=>go(text));
+   pills.append(pill);
+  });
+  send.addEventListener('click',()=>go(input.value));
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go(input.value)}});
+  box.append(p('가벼운 인사 한 줄이면 충분해요.','note'),pills,input,h('div',{className:'row'},send),status);
+  return box;
+ }
+
+ function drawList(){
+  const s=state;
+  listBox.replaceChildren();
+  if(!s.loggedIn){listBox.append(p('로그인하면 이 별에 있는 여행자를 볼 수 있어요.'));return}
+  if(!s.planetReady){listBox.append(p('착륙한 별에서 여행자를 만날 수 있어요.'));return}
+  if(!s.sharing){listBox.append(p('서로 보이기로 한 여행자만 보여요. 위의 ‘보이기’를 켜면 이 별의 여행자가 나타나요.'));return}
+  if(flash)listBox.append(p(flash,'status'));
+  if(!s.travelers.length){listBox.append(p('지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.'));return}
+  s.travelers.forEach(traveler=>{
+   const row=h('div',{className:'item traveler'});
+   const head=h('strong',{className:''},h('span',{className:'dot'}),h('span',{text:`${traveler.name}`}));
+   row.append(head,h('small',{className:'traveler-intro',text:traveler.intro||'아직 소개를 남기지 않았어요'}));
+   const meta=[ageLabel(traveler.updatedAt,s.now)];
+   if(traveler.missionCount!=null)meta.push(`공개한 실천 ${Math.round(traveler.missionCount).toLocaleString('ko-KR')}회`);
+   row.append(h('small',{text:meta.join(' · ')}));
+   row.append(sendGreetingButton(traveler));
+   if(openUid===traveler.uid)row.append(composer(traveler));
+   listBox.append(row);
+  });
+ }
+
+ function drawReceived(){
+  receivedBox.replaceChildren();
+  if(!state.loggedIn){receivedBox.append(p('로그인하면 받은 인사를 볼 수 있어요.'));return}
+  if(!state.received.length){receivedBox.append(p('아직 받은 인사가 없어요.'));return}
+  state.received.slice(0,8).forEach(item=>{
+   const row=h('div',{className:'item received-item'});
+   row.append(h('strong',{text:`💌 ${item.fromName}`}),h('small',{className:'traveler-intro',text:item.text}),h('small',{text:ageLabel(item.createdAt,state.now)}));
+   receivedBox.append(row);
+  });
+ }
+
+ function update(next={}){
+  Object.assign(state,next||{});
+  if(state.now==null)state.now=Date.now();
+  const focus=state.focusUid;
+  if(focus&&focus!==openUid){openUid=focus;draft='';state.focusUid=null}
+  syncChrome();
+  /* 인사말·소개를 쓰는 중에는 목록을 다시 그리지 않아 입력하던 글이 끊기지 않게 합니다. */
+  const typing=document.activeElement&&host.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
+  if(!typing){drawList();drawReceived()}
+ }
+
+ update(opts.state||{});
+ return {update};
+}

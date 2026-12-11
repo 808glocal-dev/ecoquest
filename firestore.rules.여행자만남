@@ -1,16 +1,44 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// 뽀송별 ‘같은 별의 여행자 만나기’ 보안 규칙 — **병합용 조각**입니다.
+// 뽀송별 ‘같은 별의 여행자 만나기 + 1:1 대화’ 보안 규칙 — **병합용 조각**입니다.
 //
 // ⚠ 이 파일은 배포용 firestore.rules 전체가 아닙니다. 그대로 firebase deploy 하지 마세요.
-//   아래 두 match 블록만 운영 중인 firestore.rules 의
+//   아래 블록들을 운영 중인 firestore.rules 의
 //   rules_version = '2'; / service cloud.firestore { match /databases/{database}/documents {
-//   안쪽에 붙여 넣은 뒤, Firebase 에뮬레이터나 콘솔 규칙 시뮬레이터로 먼저 확인하세요.
-//   기존 회원·포인트·미션·AI 기능의 규칙은 건드리지 않습니다.
+//   안쪽에 붙여 넣으세요.
 //
-// 공개되는 항목은 표시 이름, 한 줄 소개, 머무는 별, 게임 속 좌표, 최근 접속 시각, 짧은 인사뿐입니다.
-// 이메일·전화번호·UID 는 문서에 넣지 않습니다(문서 ID 는 인증 UID 이고 목록에 그대로 내보내지 않습니다).
+// 2026-12-11 운영(ecoquest-c6380)에 실제로 배포된 내용과 같습니다.
+//   · 예전의 `match /{document=**} { allow read: if request.auth != null; }`(로그인하면 모든 문서 읽기)는
+//     없앴습니다. 규칙은 여러 match 중 하나만 허용해도 통과하므로, 그 전체 허용이 남아 있으면
+//     채팅을 참여자 두 명으로 좁힐 수 없습니다.
+//   · 대신 앱이 실제로 읽는 컬렉션만 아래처럼 그대로 허용했습니다(기존 기능 읽기 유지).
+//
+// 공개되는 항목은 표시 이름, 한 줄 소개, 머무는 별, 게임 속 좌표, 최근 접속 시각, 짧은 인사,
+// 그리고 두 사람 사이의 대화 메시지뿐입니다. 이메일·전화번호는 문서에 넣지 않습니다.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ── 읽기 규칙 (예전 전체 읽기 허용을 컬렉션별로 좁힘) ────────────────────────
+match /users/{doc=**} { allow read: if request.auth != null; }
+match /verifications/{doc=**} { allow read: if request.auth != null; }
+match /missionLogs/{doc=**} { allow read: if request.auth != null; }
+match /orders/{doc=**} { allow read: if request.auth != null; }
+match /rooms/{doc=**} { allow read: if request.auth != null; }
+match /companies/{doc=**} { allow read: if request.auth != null; }
+match /stats/{doc=**} { allow read: if request.auth != null; }
+match /payments/{doc=**} { allow read: if request.auth != null; }
+match /donation_participations/{doc=**} { allow read: if request.auth != null; }
+match /coupons/{doc=**} { allow read: if request.auth != null; }
+match /couponCodes/{doc=**} { allow read: if request.auth != null; }
+match /couponRequests/{doc=**} { allow read: if request.auth != null; }
+match /comments/{doc=**} { allow read: if request.auth != null; }
+match /commentReports/{doc=**} { allow read: if request.auth != null; }
+match /harvestExchanges/{doc=**} { allow read: if request.auth != null; }
+match /planetRooms/{doc=**} { allow read: if request.auth != null; }
+match /planetPresence/{doc=**} { allow read: if request.auth != null; }
+match /posts/{doc=**} { allow read: if request.auth != null; }
+match /verificationAttempts/{doc=**} { allow read: if request.auth != null; }
+match /dailyClaims/{doc=**} { allow read: if request.auth != null; }
+
+// ── 접속 문서(같은 별의 여행자 목록) ────────────────────────────────────────
 match /pposongPresence/{uid} {
   function validPlanet(p) {
     return p in ['forest','ocean','wind','home','food','sharing','quiet'];
@@ -18,7 +46,7 @@ match /pposongPresence/{uid} {
   function validPresence() {
     let d = request.resource.data;
     return d.keys().hasOnly(['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','updatedAt'])
-      // 55초 이내 접속만 보여 주므로, 시각을 임의로 미래로 적어 남아 있지 못하게 서버 시각만 허용합니다.
+      // 45초 이내 접속만 보여 주므로, 시각을 임의로 미래로 적어 남아 있지 못하게 서버 시각만 허용합니다.
       && d.updatedAt == request.time
       && d.visible == true
       && d.planet is string && validPlanet(d.planet)
@@ -37,7 +65,8 @@ match /pposongPresence/{uid} {
   allow delete: if request.auth != null && request.auth.uid == uid;
 }
 
-// 짧은 인사(방명록). 받는 사람의 인사함 아래에 보낸 사람당 문서 하나만 남습니다.
+// ── 짧은 인사(방명록) ──────────────────────────────────────────────────────
+// 받는 사람의 인사함 아래에 보낸 사람당 문서 하나만 남습니다.
 match /pposongGreetings/{toUid}/inbox/{fromUid} {
   function validGreeting() {
     let d = request.resource.data;
@@ -47,12 +76,41 @@ match /pposongGreetings/{toUid}/inbox/{fromUid} {
       && d.text is string && d.text.size() >= 1 && d.text.size() <= 40
       && d.planet is string && d.planet.size() <= 20;
   }
-  // 자기 인사함만 읽습니다. 남의 인사함은 목록으로도 열리지 않습니다.
   allow get, list: if request.auth != null && request.auth.uid == toUid;
-  // 보낸 사람 본인만, 자기 자신에게는 보낼 수 없습니다.
   allow create, update: if request.auth != null
     && fromUid == request.auth.uid
     && toUid != request.auth.uid
     && validGreeting();
   allow delete: if request.auth != null && (request.auth.uid == toUid || request.auth.uid == fromUid);
+}
+
+// ── 같은 별 여행자의 1:1 대화 (2026-12-11 추가) ─────────────────────────────
+// 방 이름(chatId)은 두 uid를 정렬해 '_'로 이은 값입니다(uid에는 '_'가 없습니다).
+// 메시지는 그 방의 두 사람만 읽고, 보낸 사람 본인만 자기 이름으로 씁니다.
+// 길이·타입·서버 시각을 확인하고, 고치기·지우기는 허용하지 않습니다.
+match /pposongChats/{chatId}/messages/{msgId} {
+  function members() {
+    return chatId.split('_');
+  }
+  function isMember() {
+    return request.auth != null
+      && members().size() == 2
+      && request.auth.uid in members();
+  }
+  function validMessage() {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['from','to','text','createdAt','planet'])
+      && d.from == request.auth.uid
+      && d.to is string && d.to.size() >= 1 && d.to.size() <= 128
+      && d.to != request.auth.uid
+      && d.text is string && d.text.size() >= 1 && d.text.size() <= 200
+      && d.createdAt == request.time
+      && d.planet is string && d.planet.size() <= 20;
+  }
+  allow read: if isMember();
+  allow create: if isMember()
+    && msgId.size() <= 128
+    && validMessage()
+    && request.resource.data.to in members();
+  allow update, delete: if false;
 }

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#080e20">
+<title>뽀송별 · 구글 로그인</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;align-items:center;justify-content:center;padding:28px 20px;
+  background:radial-gradient(circle at 76% 16%,#344a7b 0,#142444 32%,#080e20 76%),#080e20;
+  color:#eaf2ff;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:360px;text-align:center}
+.emoji{font-size:64px;line-height:1;filter:drop-shadow(0 0 22px #95ecca);margin-bottom:14px}
+h1{margin:0 0 10px;font-size:20px;font-weight:900;letter-spacing:-.5px}
+#msg{margin:0;font-size:14px;line-height:1.75;color:#b9cadf;min-height:3.5em}
+.btn{display:block;width:100%;margin-top:14px;padding:14px 18px;border-radius:14px;border:1px solid rgba(190,215,255,.26);
+  background:rgba(255,255,255,.08);color:#eaf2ff;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.primary{background:#2ECC71;border-color:#2ECC71;color:#06220f;box-shadow:0 10px 26px rgba(46,204,113,.28)}
+.btn.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.hint{margin:18px 0 0;font-size:12px;line-height:1.7;color:#8fa4c0}
+.hint a{color:#9fc3e8}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="emoji">☁️</div>
+  <h1>뽀송별 로그인</h1>
+  <p id="msg">구글 로그인을 준비하고 있어요…</p>
+  <a id="back" class="btn primary pulse" hidden>뽀송별 앱으로 돌아가기</a>
+  <button id="retry" class="btn" hidden>다시 시도</button>
+  <p id="hint" class="hint" hidden></p>
+</main>
+
+<script type="module">
+/* 구글 로그인 '다리' 페이지.
+   구글은 앱 웹뷰 안의 OAuth 를 막기 때문에(disallowed_useragent), 뽀송별 앱은 로그인을
+   크롬 커스텀 탭으로 이 페이지에서 진행합니다. 인증이 끝나면 구글 ID 토큰을
+   kr.ecoquest.app://auth 로 앱에 돌려주고, 앱 웹뷰(Firebase JS)가 그 토큰으로 세션을 만듭니다.
+   앱의 game/data.js > login() 이 ?app=1&state=... 를 붙여 이 페이지를 엽니다. */
+
+const CONFIG = {
+  apiKey: 'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',
+  authDomain: 'ecoquest-c6380.firebaseapp.com',
+  projectId: 'ecoquest-c6380',
+  storageBucket: 'ecoquest-c6380.firebasestorage.app',
+  messagingSenderId: '403119608388',
+  appId: '1:403119608388:web:6ab39c611d0df9a81ea211'
+};
+const APP_DEEP_LINK = 'kr.ecoquest.app://auth';
+const TRIED_KEY = 'pposong_app_auth_tried';
+
+const qs = new URLSearchParams(location.search);
+const FROM_APP = qs.get('app') === '1';
+const STATE = qs.get('state') || '';
+const $ = (id) => document.getElementById(id);
+
+let auth = null;
+let authMod = null;
+
+function say(text) { $('msg').textContent = text; }
+function showBack(link, text) {
+  const a = $('back');
+  a.href = link;
+  if (text) a.textContent = text;
+  a.hidden = false;
+}
+function showRetry(text) {
+  if (text) say(text);
+  $('retry').hidden = false;
+}
+function showHint(html) {
+  $('hint').innerHTML = html;
+  $('hint').hidden = false;
+}
+
+$('retry').onclick = () => {
+  try { sessionStorage.removeItem(TRIED_KEY); } catch (e) {}
+  $('retry').hidden = true;
+  say('구글 로그인 화면으로 이동하고 있어요…');
+  setTimeout(() => run(), 300);
+};
+
+if (!FROM_APP) {
+  say('이 화면은 뽀송별 앱의 로그인 버튼으로 열어야 해요.');
+  showHint('웹브라우저에서는 <a href="https://eco-quest.kr/">eco-quest.kr</a> 에서 로그인해 주세요.');
+} else {
+  run().catch((err) => {
+    console.error('앱 로그인 실패', err);
+    const code = err && err.code ? `${err.code} — ` : '';
+    say(`로그인을 마치지 못했어요. (${code}${(err && err.message) || '알 수 없는 오류'})`);
+    showRetry();
+  });
+}
+
+async function initFirebase() {
+  if (auth) return;
+  const appMod = await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js');
+  authMod = await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js');
+  const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(CONFIG);
+  auth = authMod.getAuth(app);
+}
+
+async function run() {
+  await initFirebase();
+
+  let result = null;
+  try {
+    result = await authMod.getRedirectResult(auth);
+  } catch (err) {
+    console.warn('리디렉트 결과 확인 실패', err);
+    say(`구글 로그인 결과를 확인하지 못했어요. (${(err && err.code) || ''})`);
+    showRetry();
+    return;
+  }
+
+  if (result && result.user) {
+    await handoff(result);
+    return;
+  }
+
+  let tried = false;
+  try { tried = sessionStorage.getItem(TRIED_KEY) === '1'; } catch (e) {}
+  if (tried) {
+    showRetry('로그인이 완료되지 않았어요. 다시 시도해 주세요.');
+    return;
+  }
+
+  try { sessionStorage.setItem(TRIED_KEY, '1'); } catch (e) {}
+  say('구글 계정으로 로그인해 주세요. 잠시 뒤 구글 화면으로 이동합니다…');
+  const provider = new authMod.GoogleAuthProvider();
+  provider.addScope('openid');
+  provider.addScope('email');
+  provider.addScope('profile');
+  await authMod.signInWithRedirect(auth, provider);
+}
+
+async function handoff(result) {
+  const cred = authMod.GoogleAuthProvider.credentialFromResult(result);
+  const idToken = cred && cred.idToken ? cred.idToken : '';
+  if (!idToken) {
+    say('구글 로그인은 됐지만 앱에 넘길 인증 정보를 받지 못했어요.');
+    showRetry();
+    return;
+  }
+
+  let link = `${APP_DEEP_LINK}?id_token=${encodeURIComponent(idToken)}`;
+  if (STATE) link += `&state=${encodeURIComponent(STATE)}`;
+
+  // 먼저 버튼을 그려 둡니다. 자동 이동이 브라우저에서 막히면 이 버튼으로 넘어가면 됩니다.
+  showBack(link);
+  say('로그인됐어요. 뽀송별 앱으로 돌아가는 중이에요…');
+  try { sessionStorage.removeItem(TRIED_KEY); } catch (e) {}
+
+  // 크롬에 로그인 세션을 남기지 않습니다(토큰은 이미 받아 두었습니다).
+  try { await authMod.signOut(auth); } catch (e) {}
+
+  setTimeout(() => {
+    if (document.hidden) return;
+    say('아래 버튼을 눌러 뽀송별 앱으로 돌아가 주세요.');
+    $('back').classList.add('pulse');
+    showHint('앱으로 넘어가지 않으면 버튼을 눌러 주세요. 앱이 설치돼 있어야 해요.');
+  }, 2600);
+
+  setTimeout(() => {
+    try { location.replace(link); } catch (e) { console.warn('딥링크 이동 실패', e); }
+  }, 250);
+}
+</script>
+</body>
+</html>

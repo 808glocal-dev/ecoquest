@@ -1,0 +1,58 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// 뽀송별 ‘같은 별의 여행자 만나기’ 보안 규칙 — **병합용 조각**입니다.
+//
+// ⚠ 이 파일은 배포용 firestore.rules 전체가 아닙니다. 그대로 firebase deploy 하지 마세요.
+//   아래 두 match 블록만 운영 중인 firestore.rules 의
+//   rules_version = '2'; / service cloud.firestore { match /databases/{database}/documents {
+//   안쪽에 붙여 넣은 뒤, Firebase 에뮬레이터나 콘솔 규칙 시뮬레이터로 먼저 확인하세요.
+//   기존 회원·포인트·미션·AI 기능의 규칙은 건드리지 않습니다.
+//
+// 공개되는 항목은 표시 이름, 한 줄 소개, 머무는 별, 게임 속 좌표, 최근 접속 시각, 짧은 인사뿐입니다.
+// 이메일·전화번호·UID 는 문서에 넣지 않습니다(문서 ID 는 인증 UID 이고 목록에 그대로 내보내지 않습니다).
+// ─────────────────────────────────────────────────────────────────────────────
+
+match /pposongPresence/{uid} {
+  function validPlanet(p) {
+    return p in ['forest','ocean','wind','home','food','sharing','quiet'];
+  }
+  function validPresence() {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','updatedAt'])
+      // 55초 이내 접속만 보여 주므로, 시각을 임의로 미래로 적어 남아 있지 못하게 서버 시각만 허용합니다.
+      && d.updatedAt == request.time
+      && d.visible == true
+      && d.planet is string && validPlanet(d.planet)
+      && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 20
+      && d.avatar == 'bunny'
+      && d.intro is string && d.intro.size() <= 40
+      && d.x is number && d.x >= -100000 && d.x <= 100000
+      && d.z is number && d.z >= -100000 && d.z <= 100000
+      && (d.missionCount == null || (d.missionCount is int && d.missionCount >= 0 && d.missionCount <= 1000000))
+      && (d.estimatedCo2 == null || (d.estimatedCo2 is number && d.estimatedCo2 >= 0 && d.estimatedCo2 <= 1000000));
+  }
+  // 같은 별의 여행자 목록을 읽는 것은 로그인 회원만. 앱은 visible == true 로 걸러 조회합니다.
+  allow get: if request.auth != null && resource.data.visible == true;
+  allow list: if request.auth != null && request.query.limit <= 40 && resource.data.visible == true;
+  allow create, update: if request.auth != null && request.auth.uid == uid && validPresence();
+  allow delete: if request.auth != null && request.auth.uid == uid;
+}
+
+// 짧은 인사(방명록). 받는 사람의 인사함 아래에 보낸 사람당 문서 하나만 남습니다.
+match /pposongGreetings/{toUid}/inbox/{fromUid} {
+  function validGreeting() {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['fromName','text','planet','createdAt'])
+      && d.createdAt == request.time
+      && d.fromName is string && d.fromName.size() >= 1 && d.fromName.size() <= 20
+      && d.text is string && d.text.size() >= 1 && d.text.size() <= 40
+      && d.planet is string && d.planet.size() <= 20;
+  }
+  // 자기 인사함만 읽습니다. 남의 인사함은 목록으로도 열리지 않습니다.
+  allow get, list: if request.auth != null && request.auth.uid == toUid;
+  // 보낸 사람 본인만, 자기 자신에게는 보낼 수 없습니다.
+  allow create, update: if request.auth != null
+    && fromUid == request.auth.uid
+    && toUid != request.auth.uid
+    && validGreeting();
+  allow delete: if request.auth != null && (request.auth.uid == toUid || request.auth.uid == fromUid);
+}

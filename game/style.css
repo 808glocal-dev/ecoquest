@@ -53,3 +53,26 @@
 .dock.has-new::after{content:"";position:absolute;top:7px;right:9px;width:7px;height:7px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px #ffe9a8}
 .faerie-card.caught-pop{animation:caughtPop 1.6s ease-out}
 @keyframes caughtPop{0%{box-shadow:inset 3px 0 0 var(--fc,#e6d7f5),0 0 0 0 var(--fc,#e6d7f5)}28%{box-shadow:inset 3px 0 0 var(--fc,#e6d7f5),0 0 24px 6px var(--fc,#e6d7f5)}100%{box-shadow:inset 3px 0 0 var(--fc,#e6d7f5),0 0 0 0 transparent}}
+
+/* ── 같은 별의 여행자 만나기 ─────────────────────────────────────────── */
+#actions .pill#travelerChip.accent{background:#eaf6ff;color:#1f3c58;border-color:#cfe4f7;font-weight:800}
+#actions .pill#travelerChip::before{content:"";position:absolute;inset:-3px;border-radius:18px;border:1px solid #cfe4f799;pointer-events:none}
+#travelerChip:not([hidden]){position:relative}
+.travelers-note{margin:0 0 10px}
+.travelers-heading{display:block;margin:2px 0 2px;font-size:13px;color:#e8f6ff;letter-spacing:-.01em}
+.travelers .opt{margin:2px 0}
+.travelers .opt span{color:#d8ecf7;font-size:13px}
+.my-traveler{display:grid;gap:7px}
+.my-traveler .me-name{margin-bottom:1px}
+.intro-input,.greet-input{width:100%;border-radius:12px;border:1px solid #cfe7f552;background:#0a1c33cc;color:#f2fbff;padding:9px 11px;font-size:13px;outline:none}
+.intro-input:focus,.greet-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.intro-count{display:block;text-align:right;font-size:10.5px;color:#9fc0d3}
+.my-traveler .pill{align-self:start}
+.item.traveler{display:grid;gap:5px}
+.item.traveler strong{display:flex;align-items:center;gap:7px;font-size:14px}
+.item.traveler .dot{width:7px;height:7px;border-radius:50%;background:#8ff0c0;box-shadow:0 0 9px #8ff0c0cc;flex:0 0 auto}
+.traveler-intro{color:#dceff7!important}
+.greet-box{display:grid;gap:8px;margin-top:7px;padding:10px 11px;border-radius:14px;background:#0716286b;border:1px solid #bfe2f03d}
+.greet-box .row button{padding:7px 10px;font-size:12px}
+.received-item small:last-child{color:#9fc0d3}
+.received .received-item{background:#ffe9a80f;border-color:#ffe9a83d}

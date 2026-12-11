@@ -24,6 +24,15 @@ export const GREETING_CHOICES=['👋 안녕하세요!','🌿 같이 걸어요','
 export const MAX_CHAT=200;
 export const CHAT_LOAD=50;
 export const MAX_SHOW_NAME=10;
+/* ── 새 메시지 알림 ───────────────────────────────────────────────────────
+   패널이 닫혀 있어도 새 메시지를 알아채도록, 같은 별에 있는 사람마다 최근 몇 개만 구독합니다.
+   "읽음"은 마지막으로 본 메시지의 시각(서버가 찍은 값)을 이 기기에 저장하는 방식이라
+   서버 필드 추가나 보안 규칙 변경이 필요 없습니다. */
+export const UNREAD_LOAD=8;      // 사람마다 받아 두는 최근 메시지 수(구독 1건당 읽기)
+export const BADGE_MAX=9;        // 배지는 9까지 숫자, 그 위는 '9+'
+export const TOAST_GAP_MS=3000;  // 같은 사람 메시지가 연달아 와도 3초에 한 번만 알린다
+export const SOUND_PREF_KEY='pposong.travelers.sound';
+export const TOAST_TEXT_MAX=40;
 /* 보안 규칙(firestore.rules.여행자만남)의 hasOnly 목록과 같아야 합니다. */
 export const CHAT_KEYS=['from','to','text','createdAt','planet'];
 
@@ -115,6 +124,40 @@ export function clockLabel(value){
  return `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
 }
 export function validPlanet(id){return PLANETS.includes(id)}
+
+/* ── 새 메시지 알림 로직 ─────────────────────────────────────────────────
+   chatFromDocs가 정리한 메시지 목록에서, 마지막으로 본 시각 이후에 온 남의 말만 골라냅니다.
+   시각은 서버가 찍은 값을 그대로 비교하므로 기기 시계가 틀어져 있어도 순서가 흔들리지 않습니다. */
+export function unreadMessages(messages,lastReadAt){
+ const since=Number(lastReadAt)||0;
+ return (messages||[]).filter(m=>m&&!m.mine&&Number(m.createdAt)>since);
+}
+/* 배지에 쓸 숫자 문자열. 0이면 빈 문자열(배지 숨김). */
+export function badgeText(count){
+ const n=Math.floor(Number(count)||0);
+ if(n<=0)return '';
+ return n>BADGE_MAX?`${BADGE_MAX}+`:String(n);
+}
+/* 같은 사람의 토스트는 minGap 안에 한 번만. */
+export function toastAllowed(lastAt,now=Date.now(),minGap=TOAST_GAP_MS){
+ const prev=Number(lastAt)||0;
+ if(!prev)return true;
+ return Number(now)-prev>=minGap;
+}
+/* 알림 소리는 기본 켜짐. 기기에 'off'라고 저장했을 때만 꺼집니다. */
+export function soundOnFrom(raw){return String(raw??'')!=='off'}
+/* 읽음 시각을 저장할 열쇠. 사람(uid)마다 따로 둡니다. */
+export function readAtKey(myUid,peerUid){
+ const a=String(myUid??''),b=String(peerUid??'');
+ if(!a||!b)return '';
+ return `pposong.travelers.read.${a}.${b}`;
+}
+/* 토스트 한 줄: "💬 유스리더: 안녕하세요". 길면 줄여 씁니다. */
+export function toastText(name,text){
+ const who=shortName(name,MAX_SHOW_NAME);
+ const body=cleanText(text,TOAST_TEXT_MAX);
+ return `💬 ${who}: ${body}`;
+}
 
 /* Firestore Timestamp·Date·숫자·{seconds} 모두 밀리초로. 알 수 없으면 0. */
 export function toMillis(value){
@@ -290,10 +333,10 @@ function p(text,className='subtext'){return h('p',{className,text})}
 
 export function mountTravelerPanel(host,opts={}){
  const {
-  onToggleShare=()=>{},onToggleStats=()=>{},onSaveIntro=()=>{},onGreet=()=>{},onLogin=()=>{},
+  onToggleShare=()=>{},onToggleStats=()=>{},onToggleSound=()=>{},onSaveIntro=()=>{},onGreet=()=>{},onLogin=()=>{},
   onOpenChat=()=>{},onCloseChat=()=>{},onSendChat=()=>{},
  }=opts;
- const state={loggedIn:false,sharing:false,publishStats:false,intro:'',travelers:[],received:[],userName:'',myUid:'',planetReady:false,denied:false,focusUid:null,now:Date.now()};
+ const state={loggedIn:false,sharing:false,publishStats:false,soundOn:true,intro:'',travelers:[],received:[],unread:{},userName:'',myUid:'',planetReady:false,denied:false,focusUid:null,now:Date.now()};
  let openUid=null,draft='',greeted=new Set(),flash='',flashTimer=null;
  /* 열려 있는 대화: {uid,name,color,present,messages,error,notice}. 목록 위에 겹쳐 보입니다. */
  let chat=null,chatSig='';
@@ -314,6 +357,10 @@ export function mountTravelerPanel(host,opts={}){
  const statsRow=h('label',{className:'opt'});
  const statsBox=h('input',{type:'checkbox'});
  statsRow.append(statsBox,h('span',{text:'내 실천 횟수·추정 CO₂도 함께 공개'}));
+ /* 새 메시지 알림 소리: 기본 켜짐, 끄면 이 기기에 기억됩니다(배지·토스트는 그대로). */
+ const soundRow=h('label',{className:'opt'});
+ const soundBox=h('input',{type:'checkbox'});
+ soundRow.append(soundBox,h('span',{text:'새 메시지 알림 소리'}));
  const loginBtn=h('button',{className:'primary',text:'Google로 로그인'});
  loginBtn.type='button';
 
@@ -331,7 +378,7 @@ export function mountTravelerPanel(host,opts={}){
 
  /* 목록 전체를 한 덩어리로 묶어, 대화창이 열리면 이 덩어리만 숨깁니다. */
  const listPane=h('div',{className:'list-pane'});
- listPane.append(note,shareRow,statsRow,loginBtn,myCard,h('div',{className:'divider'}),heading,listBox,receivedHeading,receivedBox);
+ listPane.append(note,shareRow,statsRow,soundRow,loginBtn,myCard,h('div',{className:'divider'}),heading,listBox,receivedHeading,receivedBox);
 
  /* ── 1:1 대화창 ────────────────────────────────────────────────────────
     같은 별에 있는 사람과만 열립니다. 상대가 별을 떠나면 안내만 남기고 보내기는 막습니다. */
@@ -365,6 +412,7 @@ export function mountTravelerPanel(host,opts={}){
  chatSend.addEventListener('click',()=>sendChatMessage());
  shareBtn.addEventListener('click',()=>onToggleShare(!state.sharing));
  statsBox.addEventListener('change',()=>{onToggleStats(!!statsBox.checked)});
+ soundBox.addEventListener('change',()=>{state.soundOn=!!soundBox.checked;onToggleSound(state.soundOn)});
  loginBtn.addEventListener('click',()=>onLogin());
  introInput.addEventListener('input',()=>{introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`});
  introInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();introSave.click()}});
@@ -462,6 +510,8 @@ export function mountTravelerPanel(host,opts={}){
   shareBtn.hidden=!s.planetReady;
   statsRow.hidden=!s.loggedIn||!s.sharing;
   statsBox.checked=!!s.publishStats;
+  soundRow.hidden=!s.loggedIn;
+  soundBox.checked=s.soundOn!==false;
   loginBtn.hidden=!!s.loggedIn;
   myCard.hidden=!s.loggedIn||!s.planetReady;
   meName.textContent=s.userName?`${s.userName}으로 머무는 중`:'';
@@ -544,6 +594,9 @@ export function mountTravelerPanel(host,opts={}){
    const meta=[ageLabel(traveler.updatedAt,s.now)];
    if(traveler.missionCount!=null)meta.push(`공개한 실천 ${Math.round(traveler.missionCount).toLocaleString('ko-KR')}회`);
    row.append(h('small',{text:meta.join(' · ')}));
+   /* 안 읽은 메시지가 있으면 줄에도 표시합니다(배지와 같은 숫자). */
+   const unread=Number(s.unread?.[traveler.uid])||0;
+   if(unread>0){row.classList.add('has-unread');row.append(h('small',{className:'unread-line',text:`💬 새 메시지 ${unread>BADGE_MAX?`${BADGE_MAX}개 이상`:`${unread}개`}`}))}
    /* 여행자를 누르면 대화창이 열립니다. 인사 버튼은 그 위에서 따로 동작해요. */
    row.addEventListener('click',event=>{
     if(event.target.closest('button'))return;

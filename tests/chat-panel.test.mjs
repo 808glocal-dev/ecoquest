@@ -111,3 +111,48 @@ test('대화 버튼도 같은 대화를 연다(인사 버튼과 따로 동작)',
  assert.equal(greeted.uid,'u3');
  assert.equal(host.querySelector('.chat-view').hidden,true);
 });
+
+test('알림 소리 체크와 안 읽은 메시지 표시',JSDOM?{}:{skip:'jsdom 없음'},async()=>{
+ const dom=new JSDOM('<!doctype html><body><div id="host"></div></body>',{url:'https://eco-quest.test/game/'});
+ globalThis.window=dom.window;
+ globalThis.document=dom.window.document;
+ const {mountTravelerPanel}=await import('../game/travelers.js');
+ const host=document.getElementById('host');
+ let sound=null;
+ const panel=mountTravelerPanel(host,{
+  state:{loggedIn:true,sharing:true,soundOn:true,travelers:[
+   {uid:'u2',name:'가을',intro:'산책 중',x:1,z:1,updatedAt:Date.now()},
+   {uid:'u3',name:'봄',intro:'',x:2,z:2,updatedAt:Date.now()},
+  ],received:[],unread:{u2:2},planetReady:true,myUid:'u1',now:Date.now()},
+  onToggleSound:next=>{sound=next},
+ });
+ /* 안 읽은 메시지가 있는 사람 줄에 숫자가 보인다 */
+ const rows=[...host.querySelectorAll('.item.traveler')];
+ const withBadge=rows.find(r=>r.textContent.includes('가을'));
+ const without=rows.find(r=>r.textContent.includes('봄'));
+ assert(withBadge.classList.contains('has-unread'));
+ assert(withBadge.textContent.includes('새 메시지 2개'));
+ assert(!without.classList.contains('has-unread'));
+ assert(!without.textContent.includes('새 메시지'));
+
+ /* 알림 소리 체크: 기본 켜짐, 끄면 콜백이 불린다 */
+ const labels=[...host.querySelectorAll('label.opt')];
+ const soundLabel=labels.find(l=>l.textContent.includes('알림 소리'));
+ assert(soundLabel,'알림 소리 체크가 패널에 있어야 합니다');
+ const soundBox=soundLabel.querySelector('input[type="checkbox"]');
+ assert.equal(soundBox.checked,true,'소리는 기본 켜짐');
+ soundBox.checked=false;
+ soundBox.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+ assert.equal(sound,false);
+
+ /* 다시 켜면 상태와 체크가 함께 바뀐다 */
+ soundBox.checked=true;
+ soundBox.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+ assert.equal(sound,true);
+ panel.update({soundOn:false});
+ assert.equal(soundBox.checked,false,'기기에 저장된 설정을 그대로 보여 준다');
+
+ /* 로그인하지 않았으면 소리 설정은 숨긴다 */
+ panel.update({loggedIn:false});
+ assert.equal(soundLabel.hidden,true);
+});

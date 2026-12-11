@@ -12,7 +12,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/game/style.css?v=9">
+<link rel="stylesheet" href="/game/style.css?v=10">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -58,7 +58,7 @@ body.biz-open #leftTips{opacity:0}
 @media(max-width:650px){#bizBtn{width:34px;height:34px;font-size:15px}#bizPanel{font-size:11.5px;padding:14px}#leftTips{bottom:56px}}
 </style>
 </head><body>
-<main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div>
+<main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div><div id="visitorLabels" class="visitor-labels" aria-hidden="true"></div>
 <header id="topbar"><div class="brand"><span class="emblem">☁️</span><div><strong>뽀송별</strong><small id="location">말없이 떠다니는 우주</small></div></div><div class="topright"><div class="impact"><span id="missionNumber">🌱 —회</span><span id="co2Number">약 —kg CO₂</span></div><button class="chip" id="loginBtn">로그인</button></div></header>
 <div id="welcome"><div class="hero">서두르지 않아도 괜찮아</div><p>별을 만나러 천천히 떠나볼까요?</p><button id="start" class="primary">조용한 우주 여행 시작</button><small>미션을 하지 않아도 언제든 쉬어갈 수 있어요.</small></div>
 <div id="approach" hidden><div class="planet-info"><small>조금 더 가까이</small><h1 id="planetName">초록숨별</h1><p id="planetInfo"></p><button class="primary" id="landBtn">이 별에 착륙하기</button><button class="quiet" id="backOrbit">다른 별 둘러보기</button></div></div>
@@ -96,4 +96,4 @@ body.biz-open #leftTips{opacity:0}
  document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
 })();
 </script>
-<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script type="module" src="/game/main.js?v=12"></script></body></html>
+<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script type="module" src="/game/main.js?v=16"></script></body></html>

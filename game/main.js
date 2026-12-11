@@ -4,8 +4,8 @@ import {WorldEngine,WORLDS} from './engine.js?v=7';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=7';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage} from './data.js?v=14';
-import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME} from './travelers.js?v=5';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=15';
+import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}
@@ -41,6 +41,120 @@ function setSharePref(on){try{localStorage.setItem(SHARE_PREF_KEY,on?'on':'off')
 /* 실천 횟수·CO₂ 공개는 민감한 활동량이라 기본은 꺼짐. 켠 사람만 이 기기에 기억됩니다. */
 function statsPrefOn(){try{return localStorage.getItem(STATS_PREF_KEY)==='1'}catch(e){return false}}
 function setStatsPref(on){try{localStorage.setItem(STATS_PREF_KEY,on?'1':'0')}catch(e){}}
+/* ── 새 메시지 알림 ─────────────────────────────────────────────────────
+   패널이 닫혀 있어도 새 메시지를 알아채도록, 같은 별에 있는 사람마다 최근 몇 개만 구독합니다.
+   배지는 여행자 칩·여행자 메뉴에, 알림은 짧은 토스트와 소리로 보여 줍니다(탭 제목은 건드리지 않음).
+   '읽음'은 마지막으로 본 메시지 시각을 이 기기에 사람별로 저장합니다(서버 필드·규칙 변경 없음). */
+const peerChat=new Map();   // uid → {count,maxAt,lastText,primed,live,toastAt}
+let soundOn=soundOnFrom(readSoundPref());
+function readSoundPref(){try{return localStorage.getItem(SOUND_PREF_KEY)||''}catch(e){return ''}}
+function setSoundPref(on){soundOn=!!on;try{localStorage.setItem(SOUND_PREF_KEY,soundOn?'on':'off')}catch(e){}}
+function readSeenAt(myUid,peerUid){const key=readAtKey(myUid,peerUid);if(!key)return 0;try{return Number(localStorage.getItem(key))||0}catch(e){return 0}}
+function writeSeenAt(myUid,peerUid,ms){const key=readAtKey(myUid,peerUid);if(!key||!ms)return;try{localStorage.setItem(key,String(ms))}catch(e){}}
+let notifAudio=null;
+/* 짧은 두 음 비프. 외부 파일 없이 WebAudio로만 만듭니다. */
+function pingSound(){
+ if(!soundOn)return;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return;
+  notifAudio=notifAudio||new Ctx();
+  if(notifAudio.state==='suspended')notifAudio.resume().catch(()=>{});
+  const t=notifAudio.currentTime;
+  [[880,0],[1174.7,0.09]].forEach(([hz,offset])=>{
+   const o=notifAudio.createOscillator(),g=notifAudio.createGain();
+   o.type='sine';o.frequency.value=hz;
+   g.gain.setValueAtTime(0.0001,t+offset);
+   g.gain.exponentialRampToValueAtTime(0.075,t+offset+0.012);
+   g.gain.exponentialRampToValueAtTime(0.0001,t+offset+0.18);
+   o.connect(g);g.connect(notifAudio.destination);
+   o.start(t+offset);o.stop(t+offset+0.2);
+  });
+ }catch(e){console.warn('[chat] 알림음을 내지 못했어요',e&&e.message)}
+}
+/* 브라우저가 소리를 막아 두었을 때, 첫 손짓에서 소리를 열어 둡니다. */
+function unlockAudio(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;notifAudio=notifAudio||new Ctx();if(notifAudio.state==='suspended')notifAudio.resume().catch(()=>{})}catch(e){}}
+['pointerdown','keydown','touchstart'].forEach(t=>document.addEventListener(t,unlockAudio,{once:true,passive:true}));
+function unreadTotal(){let n=0;for(const [,v] of peerChat)n+=Math.max(0,v.count||0);return n}
+function unreadByPeer(){const out={};for(const [uid,v] of peerChat)if(v.count>0)out[uid]=v.count;return out}
+/* 배지: 여행자 칩과 여행자 메뉴에 같은 숫자를 붙입니다(CSS ::after가 data-badge를 그립니다). */
+function renderUnreadBadges(){
+ const text=badgeText(unreadTotal());
+ const chip=el('travelerChip');
+ if(chip){chip.classList.toggle('has-unread',!!text);if(text)chip.setAttribute('data-badge',text);else chip.removeAttribute('data-badge')}
+ const dock=document.querySelector('#side [data-panel="friends"]');
+ if(dock){dock.classList.toggle('has-unread',!!text);if(text)dock.setAttribute('data-badge',text);else dock.removeAttribute('data-badge')}
+}
+function peerName(uid){
+ const known=(travelers.find(t=>t.uid===uid)||{}).name;
+ if(known)return known;
+ if(chatPeer&&chatPeer.uid===uid)return chatPeer.name;
+ return '여행자';
+}
+/* 새 메시지가 왔을 때: 배지 갱신 + (그 대화를 보고 있지 않으면) 토스트·소리. */
+function announceChat(peerUid,text){
+ const entry=peerChat.get(peerUid);
+ const now=Date.now();
+ if(entry&&!toastAllowed(entry.toastAt,now))return;
+ if(entry)entry.toastAt=now;
+ notify(text);
+ pingSound();
+}
+/* 사람 한 명의 최근 메시지가 갱신될 때마다: 안 읽은 수를 다시 세고 배지에 반영합니다. */
+function onChatPreview(peerUid,docs){
+ const s=getSession();
+ if(!s.user)return;
+ const entry=peerChat.get(peerUid)||{count:0,maxAt:0,lastText:'',primed:false,live:true,toastAt:0};
+ const list=chatFromDocs(docs,{selfUid:s.user.uid,max:UNREAD_LOAD});
+ const newest=list.length?list[list.length-1]:null;
+ const maxAt=list.reduce((m,x)=>Math.max(m,x.createdAt||0),0);
+ const unread=unreadMessages(list,readSeenAt(s.user.uid,peerUid));
+ const newestUnread=unread.length?unread[unread.length-1]:null;
+ const prevMax=entry.maxAt||0;
+ const primed=!!entry.primed;
+ entry.count=unread.length;
+ entry.maxAt=maxAt;
+ entry.primed=true;
+ if(newest)entry.lastText=newest.text;
+ peerChat.set(peerUid,entry);
+ refreshTravelerViews();
+ /* 처음 받아 온 기록(이미 쌓여 있던 메시지)은 배지만 보여 주고 토스트는 띄우지 않습니다.
+    그리고 정말 새로 온 남의 말일 때만(이전에 본 것보다 뒤) 한 번 알립니다. */
+ if(primed&&newestUnread&&newestUnread.createdAt>prevMax&&!(chatPeer&&chatPeer.uid===peerUid))announceChat(peerUid,toastText(peerName(peerUid),newestUnread.text));
+}
+/* 같은 별에 있는 사람마다 구독을 하나씩 맞춥니다(열려 있는 대화 상대는 대화창이 대신 봅니다). */
+function syncChatPreviews(){
+ const s=getSession();
+ if(!s.user||!share){stopAllChatPreviews();return}
+ const wanted=new Set(travelers.map(t=>t.uid));
+ for(const [uid,entry] of peerChat){
+  if(entry.live&&!wanted.has(uid)&&!(chatPeer&&chatPeer.uid===uid)){stopChatPreview(uid);entry.live=false}
+ }
+ for(const uid of wanted){
+  if(chatPeer&&chatPeer.uid===uid)continue;
+  const entry=peerChat.get(uid);
+  if(entry&&entry.live)continue;
+  const next=entry||{count:0,maxAt:0,lastText:'',primed:false,live:false,toastAt:0};
+  next.live=true;
+  peerChat.set(uid,next);
+  watchChatPreview(uid,docs=>onChatPreview(uid,docs),()=>{});
+ }
+}
+function stopAllChatPreviews(){
+ try{stopChatPreviews()}catch(e){}
+ peerChat.clear();
+ renderUnreadBadges();
+}
+/* 대화창을 보고 있는 동안 받은 메시지는 읽은 것으로 기록해 배지를 지웁니다. */
+function markPeerSeen(peerUid,messages){
+ const s=getSession();
+ if(!s.user||document.visibilityState==='hidden')return;
+ const last=(messages||[]).reduce((m,x)=>Math.max(m,x.createdAt||0),0);
+ if(last)writeSeenAt(s.user.uid,peerUid,last);
+ const entry=peerChat.get(peerUid);
+ if(entry){entry.count=0;entry.maxAt=Math.max(entry.maxAt||0,last);entry.primed=true}
+ refreshTravelerViews();
+}
 /* 새로고침해도 ‘실천 횟수·CO₂ 공개’ 선택이 유지되게 복원합니다(기본 꺼짐). */
 publishStats=statsPrefOn();
 function notify(msg){const o=el('toast');o.textContent=msg;o.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>o.classList.remove('show'),3300)}
@@ -277,8 +391,9 @@ function updateTravelerChip(){
 }
 function refreshTravelerViews(){
  updateTravelerChip();
+ renderUnreadBadges();
  const s=getSession();
- travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
+ travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
  /* 대화창이 열려 있으면 상대가 아직 이 별에 있는지 함께 알려 줍니다. */
  if(chatPeer)travelerPanel?.updateChat({present:peerPresent(chatPeer.uid)});
  applyMyColor();
@@ -290,10 +405,15 @@ function applyMyColor(){try{engine?.setMyColor(avatarColor(getSession().user?.ui
 function startChatWith(peer){
  if(!peer||!peer.uid)return;
  chatPeer={uid:peer.uid,name:peer.name||'여행자'};
+ /* 대화창이 이 사람의 메시지를 직접 보므로, 미리보기 구독은 잠시 닫아 둡니다(읽기 중복 방지). */
+ stopChatPreview(peer.uid);
+ const preview=peerChat.get(peer.uid);
+ if(preview)preview.live=false;
  travelerPanel?.updateChat({present:peerPresent(peer.uid)});
  try{
   watchChat(peer.uid,docs=>{
    const messages=chatFromDocs(docs,{selfUid:getSession().user?.uid});
+   markPeerSeen(peer.uid,messages);
    travelerPanel?.updateChat({messages,present:peerPresent(peer.uid)});
   },err=>{
    travelerPanel?.updateChat({error:err?.code==='permission-denied'?'대화를 열 권한이 없어요. 관리자가 보안 규칙을 확인해야 해요.':`대화를 불러오지 못했어요: ${err?.message||err}`});
@@ -303,7 +423,7 @@ function startChatWith(peer){
   travelerPanel?.updateChat({error:'대화를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.'});
  }
 }
-function endChat(){chatPeer=null;stopChat()}
+function endChat(){chatPeer=null;stopChat();syncChatPreviews()}
 function resetTravelerList(){
  travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);syncVisitorLabels();
 }
@@ -380,6 +500,7 @@ function onTravelerDocs(docs,err,selfUpdatedAt){
  applyMyColor();
  if(!firstLoad&&arrived.length&&panelKind!=='friends')notify(`🌙 ${arrived[0].name}님이 이 별에 도착했어요`);
  refreshTravelerViews();
+ syncChatPreviews();
 }
 let travelerStart=null;
 /* 접속이 실패했을 때, 이유를 화면에 짧게 보여 줍니다(조용히 묻히지 않게). */
@@ -423,6 +544,7 @@ function startTravelers(force=false){
 async function stopTravelers(){
  share=false;
  endChat();
+ stopAllChatPreviews();
  resetTravelerList();
  try{await exitSharedPlanet()}catch(e){console.warn('[travelers] 접속 정리 실패',e?.code||e)}
  refreshTravelerViews();
@@ -455,7 +577,7 @@ function renderFriends(){
  const landed=worldMode==='land',s=getSession();
  showPanel('friends',landed?'함께 머무는 별':'여행자 만나기',landed?`${engine.world.name} · 지금 이 별에 있는 사람`:'한 별에 착륙하면 만날 수 있어요');
  travelerPanel=mountTravelerPanel(el('panelBody'),{
-  state:{loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
+  state:{loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
   onToggleShare:async next=>{
    const session=getSession();
    if(!session.user){renderFriends();return}
@@ -477,6 +599,12 @@ function renderFriends(){
    refreshTravelerViews();
    notify(publishStats?'실천 횟수와 추정 CO₂도 함께 보여요.':'실천 기록은 공개하지 않아요.');
   },
+  onToggleSound:next=>{
+   setSoundPref(next);
+   refreshTravelerViews();
+   notify(next?'새 메시지 알림 소리를 켰어요.':'새 메시지 알림 소리를 껐어요. 배지는 그대로 보여요.');
+   if(next)pingSound();
+  },
   onSaveIntro:text=>{
    const session=getSession();if(!session.user)return;
    writeIntro(session.user.uid,text);
@@ -495,7 +623,7 @@ function renderFriends(){
  if(landed&&share)readSharedPlanet(engine?.world?.id).then(r=>{if(r)onTravelerDocs(r.docs,null,r.selfUpdatedAt)}).catch(e=>console.warn('[travelers] 목록 새로고침 실패',e?.code||e));
  document.querySelector('#side [data-panel="friends"]')?.classList.remove('has-new');
 }
-function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션에서 산책하기를 누르면 토끼가 찾아가고, 도착하면 사진 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);if(getSession().user)b.append(makeButton('로그아웃',()=>logout().then(()=>notify('로그아웃 했어요')).catch(e=>notify(e.message)),{className:'quiet'}));}
+function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션에서 산책하기를 누르면 토끼가 찾아가고, 도착하면 사진 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화창을 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 여행자 패널에서 끌 수 있어요(배지는 그대로 보입니다).'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);if(getSession().user)b.append(makeButton('로그아웃',()=>logout().then(()=>notify('로그아웃 했어요')).catch(e=>notify(e.message)),{className:'quiet'}));}
 let ac=null;function musicToggle(){if(audio){audio.close();audio=null;el('musicBtn').textContent='♫ 음악 켜기';return}try{const ctx=new AudioContext(),master=ctx.createGain();master.gain.value=.026;master.connect(ctx.destination);for(const hz of [174.61,220,261.63,349.23]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=hz;g.gain.value=.16;o.connect(g);g.connect(master);o.start()}const slow=ctx.createOscillator(),l=ctx.createGain();slow.frequency.value=.08;l.gain.value=.012;slow.connect(l);l.connect(master.gain);slow.start();audio=ctx;el('musicBtn').textContent='♫ 음악 끄기'}catch(e){notify('이 브라우저는 음악 재생을 지원하지 않아요')}}
 async function decodeImage(file){if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}return await new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);res(img)};img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('사진을 읽지 못했어요. 다시 찍어 주세요'))};img.src=url})}
 async function preparePhoto(file){if(!file)return null;if(!file.type.startsWith('image/'))throw Error('사진 파일만 사용할 수 있어요');if(file.size>12e6)throw Error('12MB 이하의 사진을 선택해 주세요');const src=await decodeImage(file),sw=src.width||src.naturalWidth,sh=src.height||src.naturalHeight,max=800,scale=Math.min(1,max/Math.max(sw,sh));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);src.close?.();return canvas.toDataURL('image/jpeg',.77).split(',')[1]}
@@ -565,7 +693,7 @@ document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.d
 observeSession(({user,profile,ready})=>{syncBag();el('loginBtn').textContent=(user&&!user.isAnonymous)?(profile?.nickname||user.displayName||'내 기록'):'로그인';stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
  /* 로그인한 회원이면 받은 인사함을 실시간으로 봐요. 로그아웃하면 닫습니다. */
  if(user&&user.uid!==greetingUid){greetingUid=user.uid;greetingPrimed=false;greetingSeen.clear();received=[];startGreetings()}
- if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout()}
+ if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout();peerChat.clear();stopAllChatPreviews()}
  /* 별에 착륙한 뒤 로그인한 경우에도 바로 보이게: 공개 접속을 이어서 시작합니다. */
  if(user&&worldMode==='land'&&!share&&sharePrefOn()&&!travelerStart)startTravelers();
  refreshTravelerViews()});

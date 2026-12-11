@@ -1,6 +1,6 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
-import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat} from './travelers.js?v=5';
+import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'ecoquest-c6380.firebaseapp.com',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
@@ -191,6 +191,36 @@ export function watchChat(peerUid,onMessages,onError){
  return chatUnsub;
 }
 export function stopChat(){if(chatUnsub){try{chatUnsub()}catch(e){}chatUnsub=null}}
+/* ── 새 메시지 미리보기 ───────────────────────────────────────────────────
+   패널이 닫혀 있을 때도 새 메시지를 알아채려고, 같은 별에 있는 사람마다
+   그 사람과의 방에서 최근 몇 개만 구독합니다(읽기 비용을 작게 두기 위해 UNREAD_LOAD개).
+   구독은 사람(uid) 단위로 하나씩 두고, 별을 떠날 때 모두 닫습니다. */
+const previewUnsubs=new Map();
+export function watchChatPreview(peerUid,onMessages,onError){
+ if(!user||!db)return null;
+ const target=String(peerUid||'');
+ const id=chatIdFor(user.uid,target);
+ if(!id)return null;
+ stopChatPreview(target);
+ const q=F.query(F.collection(db,'pposongChats',id,'messages'),F.orderBy('createdAt','desc'),F.limit(UNREAD_LOAD));
+ const unsub=F.onSnapshot(q,s=>{
+  const docs=[];s.forEach(d=>docs.push({id:d.id,data:d.data()||{}}));
+  onMessages(docs);
+ },e=>{
+  console.warn('[chat] 새 메시지 알림을 읽지 못했어요',e?.code||e);
+  onError?.(e);
+ });
+ previewUnsubs.set(target,unsub);
+ return unsub;
+}
+export function stopChatPreview(peerUid){
+ const target=String(peerUid||'');
+ const unsub=previewUnsubs.get(target);
+ if(unsub){try{unsub()}catch(e){}previewUnsubs.delete(target)}
+}
+export function stopChatPreviews(){
+ for(const [uid,unsub] of previewUnsubs){try{unsub()}catch(e){}previewUnsubs.delete(uid)}
+}
 export async function sendChatMessage(peerUid,{text,planet}={}){
  if(!user||!db)throw Error('로그인이 필요해요');
  const to=String(peerUid||'');

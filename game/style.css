@@ -61,6 +61,8 @@
 .travelers-note{margin:0 0 10px}
 .travelers-heading{display:block;margin:2px 0 2px;font-size:13px;color:#e8f6ff;letter-spacing:-.01em}
 .travelers .opt{margin:2px 0}
+.travelers .share-state{display:flex;flex-wrap:wrap;align-items:center;gap:9px;font-size:12.5px;color:#cfe6f3}
+.travelers .share-state button{border:1px solid #cfe7f552;background:#12294a;color:#e8f6ff;border-radius:12px;padding:7px 11px;font-size:12px}
 .travelers .opt span{color:#d8ecf7;font-size:13px}
 .my-traveler{display:grid;gap:7px}
 .my-traveler .me-name{margin-bottom:1px}

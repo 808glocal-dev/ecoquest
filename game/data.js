@@ -1,6 +1,6 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
-import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS} from './travelers.js?v=1';
+import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS} from './travelers.js?v=2';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'ecoquest-c6380.firebaseapp.com',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
@@ -169,6 +169,15 @@ export function watchGreetings(onList,onError){
  return greetingUnsub;
 }
 export function stopGreetings(){if(greetingUnsub){try{greetingUnsub()}catch(e){}greetingUnsub=null}}
+/* 패널을 열 때 구독과 별개로 목록을 한 번 즉시 읽습니다(구독이 끊겼거나 기기가 잠들었던 경우 대비). */
+export async function readSharedPlanet(planet){
+ if(!user||!db||!planet)return null;
+ const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
+ const s=await F.getDocs(q);
+ let selfUpdatedAt=0;const docs=[];
+ s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
+ return {docs,selfUpdatedAt};
+}
 
 /* 앱 네이티브가 페이지 로드 전에 넣어 둔 로그인 결과가 있으면 바로 처리합니다. */
 try{initAppAuth()}catch(e){console.warn("앱 로그인 초기화 실패",e)}

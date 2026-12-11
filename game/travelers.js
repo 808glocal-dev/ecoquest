@@ -30,14 +30,14 @@ export const CHAT_KEYS=['from','to','text','createdAt','planet'];
 /* 여행자마다 다른 색. uid를 해시해 고르므로 같은 사람은 언제나 같은 색입니다.
    3D 아바타와 목록·대화창이 같은 값을 씁니다. */
 export const AVATAR_COLORS=[
- {key:'rose',hex:'#f6c6d2',num:0xf6c6d2},
- {key:'butter',hex:'#f7dcb2',num:0xf7dcb2},
- {key:'leaf',hex:'#cfe6b4',num:0xcfe6b4},
- {key:'mint',hex:'#b3e0d8',num:0xb3e0d8},
- {key:'sky',hex:'#bcd6f2',num:0xbcd6f2},
- {key:'lavender',hex:'#d4c8f0',num:0xd4c8f0},
- {key:'peach',hex:'#f3c8ac',num:0xf3c8ac},
- {key:'sand',hex:'#e7dcc4',num:0xe7dcc4},
+ {key:'rose',hex:'#f7c3d0',num:0xf7c3d0},
+ {key:'butter',hex:'#f6d98d',num:0xf6d98d},
+ {key:'leaf',hex:'#bfe39a',num:0xbfe39a},
+ {key:'mint',hex:'#92dcdc',num:0x92dcdc},
+ {key:'sky',hex:'#a9cdf5',num:0xa9cdf5},
+ {key:'lavender',hex:'#cbbcf2',num:0xcbbcf2},
+ {key:'peach',hex:'#f5b992',num:0xf5b992},
+ {key:'sand',hex:'#ddd0b0',num:0xddd0b0},
 ];
 export function hashString(text){
  const value=String(text??'');

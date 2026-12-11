@@ -83,8 +83,10 @@ test('여행자마다 다른 색: 같은 사람은 언제나 같은 색', () => 
  assert.equal(AVATAR_COLORS.length,8);
  const a=avatarColor('uid-alpha'),b=avatarColor('uid-alpha'),c=avatarColor('uid-beta');
  assert.deepEqual(a,b);
- assert.equal(a.hex,a.num===0xf6c6d2?'#f6c6d2':a.hex);
  assert.match(a.hex,/^#[0-9a-f]{6}$/);
+ assert.equal(a.num,parseInt(a.hex.slice(1),16),'3D 색과 화면 색이 같은 값');
+ /* 색 하나하나가 서로 다른지(같은 색이 두 번 나오면 구분이 안 됩니다) */
+ assert.equal(new Set(AVATAR_COLORS.map(c=>c.hex)).size,AVATAR_COLORS.length);
  assert.equal(typeof hashString('uid-alpha'),'number');
  const colors=new Set();
  for(const uid of ['a','b','c','d','e','f','g','h','i','j','k','l'])colors.add(avatarColor(uid).hex);

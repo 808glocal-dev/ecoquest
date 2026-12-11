@@ -4,8 +4,8 @@ import {WorldEngine,WORLDS} from './engine.js?v=7';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=7';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings} from './data.js?v=12';
-import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel} from './travelers.js?v=3';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage} from './data.js?v=13';
+import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME} from './travelers.js?v=4';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}
@@ -29,6 +29,8 @@ const SHARE_PREF_KEY='pposong.travelers.show';
 const STATS_PREF_KEY='pposong.travelers.stats';
 const introKey=uid=>'pposong.travelers.intro.'+uid;
 let received=[],shareDenied=false,shareError='',travelerPanel=null,nearTraveler=null,nearTravelerFocus=null;
+/* 열려 있는 1:1 대화 상대(같은 별에 있는 사람만). 목록에서 사라지면 안내만 하고 대화 기록은 남깁니다. */
+let chatPeer=null;
 const travelerClock=createServerClock(),travelerKnown=new Set(),greetingSeen=new Set();
 let greetingPrimed=false,greetingUid=null;
 function currentUserName(){const s=getSession();return String(s.profile?.nickname||s.user?.displayName||'여행자').slice(0,20)}
@@ -79,7 +81,7 @@ function startPhotoCapture(){
 function modeChanged(mode,world){worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}}
 let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
-function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null}
+function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;if(chatPeer)endChat()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
@@ -276,10 +278,34 @@ function updateTravelerChip(){
 function refreshTravelerViews(){
  updateTravelerChip();
  const s=getSession();
- travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
+ travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
+ /* 대화창이 열려 있으면 상대가 아직 이 별에 있는지 함께 알려 줍니다. */
+ if(chatPeer)travelerPanel?.updateChat({present:peerPresent(chatPeer.uid)});
+ applyMyColor();
 }
+function peerPresent(uid){return travelers.some(t=>t.uid===uid)}
+function applyMyColor(){try{engine?.setMyColor(avatarColor(getSession().user?.uid||'').num)}catch(e){}}
+/* ── 1:1 대화 연결 ─────────────────────────────────────────────────────
+   같은 별에 있는 사람과만 열립니다. 상대가 별을 떠나도 기록은 남고 보내기만 막습니다. */
+function startChatWith(peer){
+ if(!peer||!peer.uid)return;
+ chatPeer={uid:peer.uid,name:peer.name||'여행자'};
+ travelerPanel?.updateChat({present:peerPresent(peer.uid)});
+ try{
+  watchChat(peer.uid,docs=>{
+   const messages=chatFromDocs(docs,{selfUid:getSession().user?.uid});
+   travelerPanel?.updateChat({messages,present:peerPresent(peer.uid)});
+  },err=>{
+   travelerPanel?.updateChat({error:err?.code==='permission-denied'?'대화를 열 권한이 없어요. 관리자가 보안 규칙을 확인해야 해요.':`대화를 불러오지 못했어요: ${err?.message||err}`});
+  });
+ }catch(e){
+  console.warn('[chat] 대화를 열지 못했어요',e?.code||e);
+  travelerPanel?.updateChat({error:'대화를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.'});
+ }
+}
+function endChat(){chatPeer=null;stopChat()}
 function resetTravelerList(){
- travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);
+ travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);syncVisitorLabels();
 }
 function setNearTraveler(traveler){
  nearTraveler=traveler||null;
@@ -287,6 +313,54 @@ function setNearTraveler(traveler){
  btn.hidden=!nearTraveler||worldMode!=='land';
  if(nearTraveler)btn.textContent=`🐰 ${nearTraveler.name}님에게 인사`;
 }
+/* ── 3D 이름표 ──────────────────────────────────────────────────────────
+   누가 누구인지 보이도록 아바타 위에 이름과 색을 붙입니다(최대 10자, 넘으면 줄임표).
+   위치는 매 프레임 engine.project로 계산하고, 값은 목록과 같은 avatarColor를 씁니다. */
+const labelLayer=el('visitorLabels');
+const labelNodes=new Map();
+function syncVisitorLabels(){
+ if(!labelLayer)return;
+ const wanted=new Set(travelers.map(t=>t.uid));
+ for(const [uid,node] of labelNodes)if(!wanted.has(uid)){node.remove();labelNodes.delete(uid)}
+ for(const traveler of travelers){
+  let node=labelNodes.get(traveler.uid);
+  if(!node){
+   node=document.createElement('div');
+   node.className='visitor-label';
+   node.append(document.createElement('span'),document.createElement('span'));
+   labelLayer.append(node);
+   labelNodes.set(traveler.uid,node);
+  }
+  node.style.setProperty('--vc',avatarColor(traveler.uid).hex);
+  node.children[0].className='visitor-label-dot';
+  node.children[1].textContent=shortName(traveler.name,MAX_SHOW_NAME);
+ }
+}
+function placeVisitorLabels(){
+ if(!labelLayer)return;
+ if(worldMode!=='land'||!engine||!labelNodes.size){labelLayer.hidden=true;return}
+ labelLayer.hidden=false;
+ const anchors=engine.visitorAnchors||[];
+ const ratioX=(engine.canvas?.clientWidth||1)/(engine.w||1),ratioY=(engine.canvas?.clientHeight||1)/(engine.h||1);
+ const seen=new Set();
+ for(const anchor of anchors){
+  const node=labelNodes.get(anchor.uid);
+  if(!node)continue;
+  seen.add(anchor.uid);
+  const point=engine.project([anchor.x,anchor.y,anchor.z]);
+  if(!point||point.w<=.6){node.style.display='none';continue}
+  node.style.display='flex';
+  node.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`;
+ }
+ for(const [uid,node] of labelNodes)if(!seen.has(uid))node.style.display='none';
+}
+function visitorLabelTick(ts){
+ requestAnimationFrame(visitorLabelTick);
+ if(ts-(visitorLabelTick.last||0)<70)return;
+ visitorLabelTick.last=ts;
+ placeVisitorLabels();
+}
+requestAnimationFrame(visitorLabelTick);
 function onTravelerDocs(docs,err,selfUpdatedAt){
  if(err){
   shareDenied=true;travelers=[];engine?.setVisitors([]);
@@ -301,7 +375,9 @@ function onTravelerDocs(docs,err,selfUpdatedAt){
  const firstLoad=travelerKnown.size===0;
  next.forEach(t=>travelerKnown.add(t.uid));
  travelers=next;
- engine?.setVisitors(next);
+ engine?.setVisitors(next.map(t=>({uid:t.uid,name:shortName(t.name,MAX_SHOW_NAME),color:avatarColor(t.uid).num,x:t.x,z:t.z})));
+ syncVisitorLabels();
+ applyMyColor();
  if(!firstLoad&&arrived.length&&panelKind!=='friends')notify(`🌙 ${arrived[0].name}님이 이 별에 도착했어요`);
  refreshTravelerViews();
 }
@@ -346,6 +422,7 @@ function startTravelers(force=false){
 }
 async function stopTravelers(){
  share=false;
+ endChat();
  resetTravelerList();
  try{await exitSharedPlanet()}catch(e){console.warn('[travelers] 접속 정리 실패',e?.code||e)}
  refreshTravelerViews();
@@ -378,7 +455,7 @@ function renderFriends(){
  const landed=worldMode==='land',s=getSession();
  showPanel('friends',landed?'함께 머무는 별':'여행자 만나기',landed?`${engine.world.name} · 지금 이 별에 있는 사람`:'한 별에 착륙하면 만날 수 있어요');
  travelerPanel=mountTravelerPanel(el('panelBody'),{
-  state:{loggedIn:!!s.user,userName:currentUserName(),sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
+  state:{loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,intro:s.user?readIntro(s.user.uid):'',travelers,received,planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
   onToggleShare:async next=>{
    const session=getSession();
    if(!session.user){renderFriends();return}
@@ -408,6 +485,9 @@ function renderFriends(){
    notify('한 줄 소개를 저장했어요.');
   },
   onGreet:(traveler,text)=>sendGreeting(traveler.uid,{planet:engine?.world?.id,fromName:currentUserName(),text}),
+  onOpenChat:peer=>startChatWith(peer),
+  onCloseChat:()=>endChat(),
+  onSendChat:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),
   onLogin:()=>login().catch(e=>notify('로그인 실패: '+e.message)),
  });
  nearTravelerFocus=null;

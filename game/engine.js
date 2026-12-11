@@ -62,7 +62,7 @@ export class WorldEngine {
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
   this.collectedKeys??=new Set();this.homeDecor??=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
-  this.avatar={x:0,z:7,angle:0,sit:false};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.nearStation=null;
+  this.avatar={x:0,z:7,angle:0,sit:false};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.nearStation=null;
   this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
   this.earthObj=this.addSphere([44,38,-110],7,0x6ab9c8,{distantEarth:true});this.setHealing(this.heal);
   this.cb.onMode?.('land',this.world);
@@ -200,7 +200,7 @@ export class WorldEngine {
    this.add('cone',[x,y+2.84,z],[.4,.5,.4],0xfff5d6);
   }
  }
- buildAvatar(){this.rabbit=[];const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);}
+ buildAvatar(){this.rabbit=[];this.myColor=null;const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);}
  collectNearby(key){
   const s=this.stations.find(x=>x.kind==='collect'&&x.collectKey===key);
   if(!s)return false;
@@ -228,10 +228,33 @@ export class WorldEngine {
  setHealing(n){this.heal=Math.max(0,Number(n)||0);if(this.earthObj){const green=Math.min(1,this.heal/125);this.earthObj.color=green>.75?0x6ee1ab:green>.32?0x72c8bb:0x759fae}}
  setVisitors(people){
   this.objects=this.objects.filter(o=>!o.visitor);this.visitors=people||[];
-  const palette=[0xd7b7a6,0xb6cebb,0xd2c1e8,0xf1c9ad,0xc4d8e1,0xead6bd];
-  this.visitors.slice(0,12).forEach((p,i)=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000),c=palette[i%palette.length],ground=this.ground(x,z);
-   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47]]){
-    this.add(shape,[x+px,py+ground,z+pz],[sx,sy,sz],color,{visitor:true})}
+  /* 사람마다 다른 색: uid에서 계산한 색(travelers.js avatarColor)을 그대로 쓰고,
+     3D 위의 이름표를 붙일 자리(visitorAnchors)도 함께 남깁니다. */
+  this.visitorAnchors=[];
+  this.visitors.slice(0,12).forEach(p=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
+   const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
+   const hit=this.ground(x,z);
+   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47]]){
+    this.add(shape,[x+px,py+hit,z+pz],[sx,sy,sz],color,{visitor:true})}
+   this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.5,z});
+  });
+ }
+ /* 내 토끼도 내 색으로 물들입니다(다른 사람 눈에 보이는 색과 같게). */
+ setMyColor(color){
+  const wanted=Number(color);
+  if(!Number.isFinite(wanted))return;
+  const hex=wanted&0xffffff;
+  if(this.myColor===hex)return;
+  this.myColor=hex;
+  if(!this.rabbit||!this.rabbit.length)return;
+  const roles=['body','belly','body','body','inner','inner','eye','foot','eye','foot','nose','body','body'];
+  this.rabbit.forEach((part,i)=>{
+   const role=roles[i];
+   if(role==='body')part.color=hex;
+   else if(role==='belly')part.color=colorMix(hex,0xffffff,.55);
+   else if(role==='foot')part.color=colorMix(hex,0xffffff,.28);
+   else if(role==='inner')part.color=colorMix(hex,0xf2b3c4,.45);
+   else if(role==='nose')part.color=colorMix(hex,0xd9798f,.4);
   });
  }
  getPlanetPosition(i){return this.planets[i]?.pos||[0,0,0]}

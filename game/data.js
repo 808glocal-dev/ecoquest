@@ -1,6 +1,6 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
-import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS} from './travelers.js?v=3';
+import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat} from './travelers.js?v=4';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'ecoquest-c6380.firebaseapp.com',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
@@ -169,6 +169,45 @@ export function watchGreetings(onList,onError){
  return greetingUnsub;
 }
 export function stopGreetings(){if(greetingUnsub){try{greetingUnsub()}catch(e){}greetingUnsub=null}}
+/* ── 1:1 대화 ─────────────────────────────────────────────────────────────
+   방은 두 uid를 정렬해 만든 id 하나(pposongChats/{chatId}/messages).
+   최근 50개만 실시간으로 받고, 읽기·쓰기는 그 방의 두 사람만 할 수 있습니다.
+   같은 별에 있는 사람과만 열지만, 화면이 아닌 규칙은 참여자 두 명을 기준으로 막습니다. */
+let chatUnsub=null;
+export function watchChat(peerUid,onMessages,onError){
+ if(!user||!db)return null;
+ const target=String(peerUid||'');
+ const id=chatIdFor(user.uid,target);
+ if(!id)return null;
+ stopChat();
+ const q=F.query(F.collection(db,'pposongChats',id,'messages'),F.orderBy('createdAt','desc'),F.limit(50));
+ chatUnsub=F.onSnapshot(q,s=>{
+  const docs=[];s.forEach(d=>docs.push({id:d.id,data:d.data()||{}}));
+  onMessages(docs);
+ },e=>{
+  console.warn('[chat] 대화를 읽지 못했어요',e?.code||e);
+  onError?.(e);
+ });
+ return chatUnsub;
+}
+export function stopChat(){if(chatUnsub){try{chatUnsub()}catch(e){}chatUnsub=null}}
+export async function sendChatMessage(peerUid,{text,planet}={}){
+ if(!user||!db)throw Error('로그인이 필요해요');
+ const to=String(peerUid||'');
+ if(!to||to===user.uid)throw Error('자기 자신에게는 보낼 수 없어요');
+ const message=cleanChat(text);
+ if(!message)throw Error('메시지를 한 글자라도 적어 주세요');
+ const id=chatIdFor(user.uid,to);
+ if(!id)throw Error('대화 상대를 확인하지 못했어요');
+ await F.addDoc(F.collection(db,'pposongChats',id,'messages'),{
+  from:user.uid,
+  to,
+  text:message,
+  planet:activePlanet||planet||'',
+  createdAt:F.serverTimestamp(),
+ });
+ return message;
+}
 /* 로그인하지 않은 방문자도 여행자를 만날 수 있게, 착륙할 때만 익명 세션을 만듭니다.
    익명 계정은 회원 문서(users/{uid})가 없어 미션 인증은 되지 않습니다. */
 export async function ensureGuestSession(){

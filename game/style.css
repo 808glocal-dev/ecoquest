@@ -78,3 +78,37 @@
 .greet-box .row button{padding:7px 10px;font-size:12px}
 .received-item small:last-child{color:#9fc0d3}
 .received .received-item{background:#ffe9a80f;border-color:#ffe9a83d}
+
+/* ── 여행자 색·이름표와 1:1 대화창 (2026-12-11) ─────────────────────── */
+.item.traveler .dot{background:var(--tc,#8ff0c0);box-shadow:0 0 9px var(--tc,#8ff0c0)}
+.me-name::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--me,#cfe6b4);margin-right:6px;box-shadow:0 0 8px var(--me,#cfe6b4);vertical-align:middle}
+.item.traveler[role="button"]{cursor:pointer}
+.item.traveler:focus-visible{outline:2px solid #a8d8ff;outline-offset:2px}
+.traveler-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.visitor-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.visitor-label{position:absolute;left:0;top:0;display:none;align-items:center;gap:4px;padding:2px 7px 2px 5px;border-radius:10px;background:#0b1c33cc;border:1px solid #ffffff3d;color:#f3fbff;font-size:11.5px;line-height:1.35;white-space:nowrap;backdrop-filter:blur(4px);will-change:transform}
+.visitor-label-dot{width:7px;height:7px;border-radius:50%;background:var(--vc,#cfe6b4);box-shadow:0 0 8px var(--vc,#cfe6b4);flex:0 0 auto}
+.chat-view{display:flex;flex-direction:column;gap:10px}
+.chat-bar{display:flex;align-items:center;gap:10px}
+.chat-back{white-space:nowrap;flex:0 0 auto}
+.chat-title{display:grid;gap:1px;min-width:0}
+.chat-who{display:flex;align-items:center;gap:6px;font-size:15px;color:#f4fbff}
+.chat-dot{width:9px;height:9px;border-radius:50%;background:#cfe6b4;flex:0 0 auto}
+.chat-presence{font-size:11px;color:#9fdbc0}
+.chat-presence.away{color:#ffd9a8}
+.chat-log{display:flex;flex-direction:column;gap:8px;height:min(50vh,380px);min-height:140px;overflow-y:auto;padding:10px 4px 8px;border-top:1px solid #f4faff1f;border-bottom:1px solid #f4faff1f;scrollbar-width:thin}
+.chat-msg{display:flex;align-items:flex-end;gap:6px;max-width:88%}
+.chat-msg.mine{margin-left:auto;flex-direction:row-reverse}
+.chat-bubble{background:#e5f4ff14;border:1px solid #c1e6f02a;border-radius:14px;padding:8px 11px;font-size:13px;line-height:1.55;color:#f2fbff;white-space:pre-wrap;word-break:break-word}
+.chat-msg.mine .chat-bubble{background:#eaf7e4;color:#22483f;border-color:#d7ead9}
+.chat-time{font-size:10px;color:#9fc0d3;flex:0 0 auto}
+.chat-foot{display:grid;gap:7px}
+.chat-notice{margin:0;font-size:12px;color:#ffd9a8;background:#ffe9a814;border:1px solid #ffe9a83d;border-radius:12px;padding:8px 10px;line-height:1.6}
+.chat-error{margin:0;font-size:11.5px;color:#ffc9c9}
+.chat-form{display:flex;gap:7px;align-items:center}
+.chat-input{flex:1;min-width:0;border-radius:13px;border:1px solid #cfe7f552;background:#0a1c33cc;color:#f2fbff;padding:11px 12px;font-size:14px;outline:none}
+.chat-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.chat-count{text-align:right;font-size:10.5px;color:#9fc0d3}
+.chat-send{flex:0 0 auto;padding:11px 18px}
+.chat-empty{margin:auto;text-align:center}
+@media(max-width:650px){.chat-log{height:min(40vh,300px);min-height:120px}.chat-send{padding:11px 14px}}

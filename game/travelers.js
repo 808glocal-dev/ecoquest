@@ -215,9 +215,12 @@ export function mountTravelerPanel(host,opts={}){
 
  const wrap=h('div',{className:'travelers'});
  const note=p('','travelers-note');
- const shareRow=h('label',{className:'opt'});
- const shareBox=h('input',{type:'checkbox'});
- shareRow.append(shareBox,h('span',{text:'이 별의 여행자에게 내 모습 보이기'}));
+ /* 공개는 체크박스 없이 기본입니다. 숨기고 싶은 사람만 작은 버튼으로 숨깁니다. */
+ const shareRow=h('div',{className:'opt share-state'});
+ const shareText=h('span',{text:''});
+ const shareBtn=h('button',{className:'pill',text:'이 별에서 숨기기'});
+ shareBtn.type='button';
+ shareRow.append(shareText,shareBtn);
  const statsRow=h('label',{className:'opt'});
  const statsBox=h('input',{type:'checkbox'});
  statsRow.append(statsBox,h('span',{text:'내 실천 횟수·추정 CO₂도 함께 공개'}));
@@ -239,7 +242,7 @@ export function mountTravelerPanel(host,opts={}){
  wrap.append(note,shareRow,statsRow,loginBtn,myCard,h('div',{className:'divider'}),heading,listBox,receivedHeading,receivedBox);
  host.append(wrap);
 
- shareBox.addEventListener('change',()=>{onToggleShare(!!shareBox.checked)});
+ shareBtn.addEventListener('click',()=>onToggleShare(!state.sharing));
  statsBox.addEventListener('change',()=>{onToggleStats(!!statsBox.checked)});
  loginBtn.addEventListener('click',()=>onLogin());
  introInput.addEventListener('input',()=>{introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`});
@@ -252,11 +255,15 @@ export function mountTravelerPanel(host,opts={}){
    ? (s.planetReady
       ? (s.denied
          ? '지금은 다른 여행자를 불러오지 못했어요. 관리자가 보안 규칙을 배포하면 켜집니다.'
-         : '같은 별에 있는 여행자끼리만 서로 보여요. 별을 떠나거나 공개를 끄면 바로 사라집니다.')
-      : '먼저 한 별에 착륙하면 그 별의 여행자를 만날 수 있어요.')
+         : '같은 별에 있는 여행자끼리 자동으로 서로 보여요. 숨기고 싶을 때만 아래 버튼을 누르세요.')
+      : '먼저 한 별에 착륙하면 그 별의 여행자와 자동으로 서로 보여요.')
    : '여행자를 만나려면 먼저 로그인해 주세요. 보이는 것은 닉네임·한 줄 소개·머무는 별뿐이에요.';
   shareRow.hidden=!s.loggedIn;
-  shareBox.checked=!!s.sharing;
+  shareText.textContent=!s.planetReady
+   ? '착륙하면 이 별의 여행자에게 자동으로 보여요.'
+   : (s.sharing?'지금 이 별의 여행자에게 보이고 있어요.':'지금 이 별에서 숨겨져 있어요.');
+  shareBtn.textContent=s.sharing?'이 별에서 숨기기':'다시 보이기';
+  shareBtn.hidden=!s.planetReady;
   statsRow.hidden=!s.loggedIn||!s.sharing;
   statsBox.checked=!!s.publishStats;
   loginBtn.hidden=!!s.loggedIn;
@@ -318,7 +325,7 @@ export function mountTravelerPanel(host,opts={}){
   listBox.replaceChildren();
   if(!s.loggedIn){listBox.append(p('로그인하면 이 별에 있는 여행자를 볼 수 있어요.'));return}
   if(!s.planetReady){listBox.append(p('착륙한 별에서 여행자를 만날 수 있어요.'));return}
-  if(!s.sharing){listBox.append(p('서로 보이기로 한 여행자만 보여요. 위의 ‘보이기’를 켜면 이 별의 여행자가 나타나요.'));return}
+  if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. 위의 ‘다시 보이기’를 누르면 이 별의 여행자가 나타나요.'));return}
   if(flash)listBox.append(p(flash,'status'));
   if(!s.travelers.length){listBox.append(p('지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.'));return}
   s.travelers.forEach(traveler=>{

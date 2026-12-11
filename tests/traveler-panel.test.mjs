@@ -68,14 +68,17 @@ test('여행자 패널: 로그인·공개·목록·인사·소개',JSDOM?{}:{ski
  assert.equal(sent.text,'같이 걸어요');
 
  /* 공개 끄기·소개 저장·실천 수치 공개 */
- host.querySelector('.opt input').click();
+ const hideBtn=[...host.querySelectorAll('.share-state button')].find(b=>b.textContent.includes('숨기기'));
+ assert(hideBtn,'공개는 체크박스 대신 ‘이 별에서 숨기기’ 버튼으로 바뀝니다');
+ assert.equal(host.querySelector('.share-state input'),null,'공개 체크박스는 없어야 합니다');
+ hideBtn.click();
  assert.deepEqual(calls.at(-1),['share',false]);
  const intro=host.querySelector('.intro-input');
  intro.value='  오늘은  초록숨별 ';
  intro.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
  host.querySelector('.my-traveler .pill').click();
  assert.deepEqual(calls.at(-1),['intro','오늘은 초록숨별']);
- host.querySelectorAll('.opt input')[1].click();
+ host.querySelectorAll('.opt input')[0].click();
  assert.deepEqual(calls.at(-1),['stats',true]);
 
  /* 받은 인사가 보인다 */
@@ -86,5 +89,13 @@ test('여행자 패널: 로그인·공개·목록·인사·소개',JSDOM?{}:{ski
  /* 공개를 끄면 목록 대신 안내 */
  panel.update({sharing:false,travelers:[{uid:'u2',name:'가을',intro:'',x:0,z:0,updatedAt:Date.now()}]});
  assert.equal(host.querySelectorAll('.item.traveler').length,0);
- assert(host.textContent.includes('보이기’를 켜면'));
+ assert(host.textContent.includes('이 별에서 숨기기로 했어요'));
+ assert(host.textContent.includes('지금 이 별에서 숨겨져 있어요'));
+ const showBtn=[...host.querySelectorAll('.share-state button')].find(b=>b.textContent.includes('다시 보이기'));
+ assert(showBtn,'숨긴 뒤에는 ‘다시 보이기’ 버튼이 보입니다');
+ showBtn.click();
+ assert.deepEqual(calls.at(-1),['share',true]);
+ /* 착륙 전에는 체크가 아니라 안내만: 자동 공개임을 알린다 */
+ panel.update({sharing:false,planetReady:false});
+ assert(host.textContent.includes('착륙하면 이 별의 여행자에게 자동으로 보여요'));
 });

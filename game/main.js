@@ -77,11 +77,13 @@ function unlockAudio(){try{const Ctx=window.AudioContext||window.webkitAudioCont
 ['pointerdown','keydown','touchstart'].forEach(t=>document.addEventListener(t,unlockAudio,{once:true,passive:true}));
 function unreadTotal(){let n=0;for(const [,v] of peerChat)n+=Math.max(0,v.count||0);return n}
 function unreadByPeer(){const out={};for(const [uid,v] of peerChat)if(v.count>0)out[uid]=v.count;return out}
-/* 배지: 여행자 칩과 여행자 메뉴에 같은 숫자를 붙입니다(CSS ::after가 data-badge를 그립니다). */
+/* 배지: 여행자 칩과 여행자 메뉴에 같은 숫자를 붙입니다. */
 function renderUnreadBadges(){
  const text=badgeText(unreadTotal());
+ const badge=el('travelerBadge');
+ if(badge){badge.textContent=text;badge.hidden=!text}
  const chip=el('travelerChip');
- if(chip){chip.classList.toggle('has-unread',!!text);if(text)chip.setAttribute('data-badge',text);else chip.removeAttribute('data-badge')}
+ if(chip)chip.classList.toggle('has-unread',!!text);
  const dock=document.querySelector('#side [data-panel="friends"]');
  if(dock){dock.classList.toggle('has-unread',!!text);if(text)dock.setAttribute('data-badge',text);else dock.removeAttribute('data-badge')}
 }
@@ -381,12 +383,13 @@ function renderShop(){showPanel('shop','작은 별상점','기존 포인트를 �
 /* ── 여행자 만나기 화면과 흐름 ─────────────────────────────────────────── */
 function updateTravelerChip(){
  const chip=el('travelerChip');if(!chip)return;
- const s=getSession();
- if(worldMode!=='land'){chip.hidden=false;chip.textContent='🐰 별에 착륙하면 여행자를 만나요';chip.classList.remove('accent');return}
+ /* 칩의 글자는 안쪽 span에만 넣습니다(배지 span을 지우지 않게). */
+ const label=el('travelerChipText')||chip;
+ if(worldMode!=='land'){chip.hidden=false;label.textContent='🐰 별에 착륙하면 여행자를 만나요';chip.classList.remove('accent');return}
  chip.hidden=false;
- if(shareDenied){chip.textContent='🐰 여행자 연결에 문제가 있어요';chip.classList.remove('accent');return}
- if(!share){chip.textContent='🐰 이 별에서 숨겨져 있어요';chip.classList.remove('accent');return}
- chip.textContent=travelers.length?`🐰 함께 ${travelers.length}명 · 나도 보이는 중`:'🐰 나 혼자 · 나도 보이는 중';
+ if(shareDenied){label.textContent='🐰 여행자 연결에 문제가 있어요';chip.classList.remove('accent');return}
+ if(!share){label.textContent='🐰 이 별에서 숨겨져 있어요';chip.classList.remove('accent');return}
+ label.textContent=travelers.length?`🐰 함께 ${travelers.length}명 · 나도 보이는 중`:'🐰 나 혼자 · 나도 보이는 중';
  chip.classList.toggle('accent',travelers.length>0);
 }
 function refreshTravelerViews(){

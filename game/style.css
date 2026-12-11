@@ -117,8 +117,10 @@
    여행자 칩과 여행자 메뉴에 안 읽은 메시지 숫자를 붙입니다. 요소를 더 넣지 않고
    data-badge 값을 CSS ::after로 그려서, 칩 글자가 12초마다 바뀌어도 배지가 사라지지 않습니다. */
 .dock.has-unread::after{content:attr(data-badge);position:absolute;top:-5px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e8556d;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 1px #0b1626,0 4px 10px #e8556d66}
-#travelerChip.has-unread::after{content:attr(data-badge);position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8556d;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 1px #12233b,0 4px 10px #e8556d66;pointer-events:none}
 #travelerChip.has-unread{border-color:#ffd3daa8}
+/* 칩 안의 배지는 실제 요소로 둡니다(::after는 accent 테두리 규칙과 부딪혀 숫자가 지워졌습니다). */
+.chip-badge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8556d;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 1px #12233b,0 4px 10px #e8556d66;pointer-events:none}
+.chip-badge[hidden]{display:none!important}
 .item.traveler.has-unread{border-color:#f0a9b6a8;background:#f7c3d00f}
 .item.traveler .unread-line{color:#ffc6cf;font-weight:700}
-@media(max-width:650px){.dock.has-unread::after{min-width:15px;height:15px;line-height:15px;font-size:9px;top:-4px;right:-2px}#travelerChip.has-unread::after{min-width:16px;height:16px;line-height:16px;font-size:9.5px;top:-6px;right:-6px}}
+@media(max-width:650px){.dock.has-unread::after{min-width:15px;height:15px;line-height:15px;font-size:9px;top:-4px;right:-2px}.chip-badge{min-width:16px;height:16px;line-height:16px;font-size:9.5px;top:-6px;right:-6px}}

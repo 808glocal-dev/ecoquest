@@ -53,6 +53,14 @@ export const TRASH_TYPES=[
 
 export function trashType(id){return TRASH_TYPES.find(t=>t.id===id)||null}
 export function trashLabel(id){const t=trashType(id);return t?`${t.emoji} ${t.name}`:''}
+/* 받침에 맞는 목적격 조사: 콜라 캔'을', 비닐봉투'를' — 알림 문구가 자연스럽게 읽힙니다. */
+export function withEul(word){
+ const s=String(word||'').trim();
+ if(!s)return '';
+ const code=s.charCodeAt(s.length-1),hangul=code>=0xac00&&code<=0xd7a3;
+ const hasJong=hangul&&((code-0xac00)%28)!==0;
+ return s+(hasJong?'을':'를');
+}
 
 const hash2=(a,b,salt=0)=>{const n=Math.sin(a*127.1+b*311.7+salt*74.7)*43758.5453123;return n-Math.floor(n)};
 const mod=(n,m)=>((n%m)+m)%m;

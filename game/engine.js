@@ -50,7 +50,7 @@ function colorMix(a,b,t){t=clamp(t,0,1);return Math.round((a>>16&255)*(1-t)+(b>>
 import {MISSIONS} from './missions.js';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType} from './trash.js?v=1';
+import {trashForChunk,trashType} from './trash.js?v=2';
 export {WORLDS};
 export class WorldEngine {
  constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.init();}
@@ -163,7 +163,8 @@ export class WorldEngine {
    const type=trashType(t.typeId);if(!type)continue;
    const y=this.ground(t.x,t.z);
    for(const [shape,dx,dy,dz,sx,sy,sz,color] of type.parts){
-    this.add(shape,[t.x+dx,y+dy,t.z+dz],[sx,sy,sz],color,{chunkKey,trashKey:t.key,trashType:type.id});
+    /* 작은 화면에서도 눈에 띄게 살짝 키워 그립니다(모양·색은 정의 그대로). */
+    this.add(shape,[t.x+dx,y+dy,t.z+dz],[sx*1.25,sy*1.25,sz*1.25],color,{chunkKey,trashKey:t.key,trashType:type.id});
    }
    this.trash.push({key:t.key,typeId:type.id,x:t.x,z:t.z,chunkKey});
   }

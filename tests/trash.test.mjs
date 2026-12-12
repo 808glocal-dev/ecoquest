@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  TRASH_TYPES,TRASH_TARGET,TRASH_CHUNK,TRASH_STORE_KEY,
- trashForChunk,trashType,trashLabel,
+ trashForChunk,trashType,trashLabel,withEul,
  emptyHunt,pickFromHunt,nextHunt,huntStore,loadStore,saveStore,huntOf,withHunt,
  trashRewardHooks,fireTrashHook,
 } from '../game/trash.js';
@@ -46,6 +46,15 @@ test('쓰레기 종류는 실제 생활 물건이고, 도형·색으로 서로 �
  assert.equal(trashType('cola_can').name,'콜라 캔');
  assert.equal(trashType('없는종류'),null);
  assert.equal(trashLabel('paper_cup'),'🥛 종이컵');
+ /* 주웠다는 알림 문구가 받침에 맞게 읽힙니다. */
+ assert.equal(withEul('콜라 캔'),'콜라 캔을');
+ assert.equal(withEul('종이컵'),'종이컵을');
+ assert.equal(withEul('페트병'),'페트병을');
+ assert.equal(withEul('비닐봉투'),'비닐봉투를');
+ assert.equal(withEul('신문·전단지'),'신문·전단지를');
+ assert.equal(withEul('과자 봉지'),'과자 봉지를');
+ assert.equal(withEul('유리병'),'유리병을');
+ assert.equal(withEul(''),'');
 });
 
 /* ── 별에 놓이는 자리 ──────────────────────────────────────────────────── */

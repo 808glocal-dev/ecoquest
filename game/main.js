@@ -236,16 +236,18 @@ function openTrashPanel(){
  box.append(makeButton('산책 계속하기',closePanel,{className:'primary'}));
 }
 /* 가장 가까운 쓰레기 하나에 작은 이름표를 띄웁니다. 작은 화면에서도 무엇을 주우러
-   가면 되는지 바로 보이게 하려는 것으로, 3D 물체는 그대로 두고 화면 위에만 그립니다. */
+   가면 되는지 바로 보이게 하려는 것으로, 3D 물체는 그대로 두고 화면 위에만 그립니다.
+   60걸음 안에서 가장 가까운 하나만 띄웁니다. */
 function placeTrashHint(){
  const node=el('trashHint');
  if(!node)return;
  if(worldMode!=='land'||!engine?.trash?.length){node.style.display='none';return}
  const a=engine.avatar;let best=null,dist=Infinity;
  for(const t of engine.trash){const d=Math.hypot(t.x-a.x,t.z-a.z);if(d<dist){dist=d;best=t}}
- if(!best||dist>26){node.style.display='none';return}
+ if(!best||dist>60){node.style.display='none';return}
+ if(!engine.w||!engine.h){node.style.display='none';return}
  const point=engine.project([best.x,engine.ground(best.x,best.z)+1.05,best.z]);
- if(!point||point.w<=.6){node.style.display='none';return}
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.w<=.6){node.style.display='none';return}
  const rx=(engine.canvas?.clientWidth||1)/(engine.w||1),ry=(engine.canvas?.clientHeight||1)/(engine.h||1);
  const type=trashType(best.typeId);
  node.textContent=`🗑️ ${type?type.name:'쓰레기'}`;

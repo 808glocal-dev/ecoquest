@@ -1,13 +1,13 @@
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=7';
-import {WorldEngine,WORLDS} from './engine.js?v=7';
+import {WorldEngine,WORLDS} from './engine.js?v=8';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=7';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=15';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=2';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}

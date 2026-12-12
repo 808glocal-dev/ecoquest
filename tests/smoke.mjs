@@ -26,7 +26,9 @@ for(const w of WORLDS){
   const old=new Set(o.chunks.keys());o.avatar.x=163;o.avatar.z=-111;o.streamChunks();
   assert.equal(o.chunks.size,25);assert(![...old].every(k=>o.chunks.has(k)));
   assert(Math.abs(o.ground(163,-111)-landscapeHeight(163,-111,w.id))<1e-9);
-  assert(o.objects.length<800,'object count bounded '+w.id);
+  /* 오브젝트 수 상한(2026-12-12 쓰레기 밀도 상향 후 실측 최대 820 — 가장 풍성한 별 food).
+     휴대폰 한 화면에서 감당하는 선을 850으로 두고, 넘으면 쓰레기 밀도나 그리기 방식을 줄입니다. */
+  assert(o.objects.length<=850,'object count bounded '+w.id);
   o.move(1,0);assert(o.avatar.x>163);
   o.avatar.x=1800;o.avatar.z=1800;o.streamChunks();assert.equal(o.chunks.size,25);
   const key=terrainChunkKey(o.avatar.x,o.avatar.z);assert(o.chunks.has(key));

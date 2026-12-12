@@ -66,9 +66,9 @@ const hash2=(a,b,salt=0)=>{const n=Math.sin(a*127.1+b*311.7+salt*74.7)*43758.545
 const mod=(n,m)=>((n%m)+m)%m;
 
 /* 한 구역(chunk)에 떨어지는 쓰레기. 같은 별·구역·바퀴면 언제나 같은 자리·같은 종류입니다.
-   near(가운데 3×3 구역)에는 두 개, 그 밖에는 한 개가 놓입니다. */
+   near(가운데 3×3 구역)에는 세 개, 그 밖에는 두 개가 놓입니다. */
 export function trashForChunk(worldId,cx,cz,{round=0,chunk=TRASH_CHUNK,near=false}={}){
-  const count=near?2:1,baseX=cx*chunk,baseZ=cz*chunk,out=[];
+  const count=near?3:2,baseX=cx*chunk,baseZ=cz*chunk,out=[];
   for(let i=0;i<count;i++){
     const u=hash2(cx*31+i*7,cz*43+i*13,11),v=hash2(cx*19+i*17,cz*37-i*11,23);
     const x=baseX+(.16+u*.68)*chunk,z=baseZ+(.16+v*.68)*chunk;

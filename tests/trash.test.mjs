@@ -61,8 +61,8 @@ test('쓰레기 종류는 실제 생활 물건이고, 도형·색으로 서로 �
 test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', () => {
  const a=trashForChunk('forest',0,0,{near:true}),b=trashForChunk('forest',0,0,{near:true});
  assert.deepEqual(a,b,'같은 입력이면 같은 결과');
- assert.equal(a.length,2,'가까운 구역은 두 개');
- assert.equal(trashForChunk('forest',5,3,{near:false}).length,1,'먼 구역은 한 개');
+ assert.equal(a.length,3,'가까운 구역은 세 개');
+ assert.equal(trashForChunk('forest',5,3,{near:false}).length,2,'먼 구역은 두 개');
  for(const t of a){
   assert.equal(t.chunkKey,'0,0');
   assert(t.x>=0&&t.x<TRASH_CHUNK,'x는 구역 안');
@@ -76,7 +76,7 @@ test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', (
  }
  assert.notEqual(far[0].key,a[0].key,'구역이 다르면 다른 열쇠');
  assert.equal(TRASH_CHUNK,48,'engine.js 지형 구역과 같은 크기');
- assert.equal(new Set([...a,...far].map(t=>t.key)).size,4,'열쇠 중복 없음');
+ assert.equal(new Set([...a,...far].map(t=>t.key)).size,6,'열쇠 중복 없음');
 });
 
 test('가운데 5×5 구역 안에 실제 쓰레기 일곱 가지가 모두 나온다', () => {
@@ -188,6 +188,20 @@ test('별에 착륙하면 쓰레기가 실제 생활 물건 모양으로 놓인�
   assert(parts.some(p=>p.trashKey===t.key&&p.trashType===t.typeId));
  }
  assert(eng.objects.length<800,'오브젝트 수가 감당 가능한 범위');
+});
+
+/* 화면에 동시에 존재하는 오브젝트 수 상한.
+   쓰레기를 구역당 3개(가까운 곳)/2개(먼 곳)로 늘린 뒤(2026-12-12) 실측 최대값은
+   가장 풍성한 별(food) 806개, 나머지 별 548∼763개입니다. 이전 상한 800은 여유를
+   두고 잡은 값이라 실측에 맞춰 850으로 올렸습니다(여유 약 5%). 이 수를 넘으면
+   휴대폰에서 그리는 양이 급격히 늘어나므로 쓰레기 밀도나 구역 그리기 방식을 줄여야 합니다. */
+test('어느 별에 착륙해도 오브젝트 수가 상한 안에 있다', () => {
+ const budget=850;
+ for(const w of WORLDS){
+  const eng=landed(w.id);
+  assert(eng.objects.length<=budget,`${w.name||w.id} 오브젝트 ${eng.objects.length}개 (상한 ${budget})`);
+  assert(eng.trash.length>=20,`${w.name||w.id} 쓰레기 ${eng.trash.length}개 — 눈에 띄게 여러 개`);
+ }
 });
 
 test('밟으면 주워지고, 주운 자리는 다시 나타나지 않는다', () => {

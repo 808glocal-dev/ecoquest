@@ -248,11 +248,14 @@ function placeTrashHint(){
  if(!engine.w||!engine.h){node.style.display='none';return}
  const point=engine.project([best.x,engine.ground(best.x,best.z)+1.05,best.z]);
  if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.w<=.6){node.style.display='none';return}
- const rx=(engine.canvas?.clientWidth||1)/(engine.w||1),ry=(engine.canvas?.clientHeight||1)/(engine.h||1);
+ const viewW=engine.canvas?.clientWidth||0,viewH=engine.canvas?.clientHeight||0;
+ const rx=viewW/(engine.w||1),ry=viewH/(engine.h||1),cssX=point.x*rx,cssY=point.y*ry;
+ /* 화면 밖이나 아래 버튼 줄에 걸리는 자리면 표시하지 않습니다. */
+ if(!viewW||!viewH||cssX<10||cssX>viewW-10||cssY<46||cssY>viewH-78){node.style.display='none';return}
  const type=trashType(best.typeId);
  node.textContent=`🗑️ ${type?type.name:'쓰레기'}`;
  node.style.display='flex';
- node.style.transform=`translate(-50%,-100%) translate(${(point.x*rx).toFixed(1)}px,${(point.y*ry).toFixed(1)}px)`;
+ node.style.transform=`translate(-50%,-100%) translate(${cssX.toFixed(1)}px,${cssY.toFixed(1)}px)`;
 }
 function trashHintTick(ts){
  requestAnimationFrame(trashHintTick);

@@ -7,7 +7,7 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=15';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=2';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=2';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}
@@ -235,6 +235,30 @@ function openTrashPanel(){
  box.append(makeParagraph('이 놀이는 이 기기에만 기록되고 포인트·CO₂·요정 도감은 바뀌지 않아요.','note'));
  box.append(makeButton('산책 계속하기',closePanel,{className:'primary'}));
 }
+/* 가장 가까운 쓰레기 하나에 작은 이름표를 띄웁니다. 작은 화면에서도 무엇을 주우러
+   가면 되는지 바로 보이게 하려는 것으로, 3D 물체는 그대로 두고 화면 위에만 그립니다. */
+function placeTrashHint(){
+ const node=el('trashHint');
+ if(!node)return;
+ if(worldMode!=='land'||!engine?.trash?.length){node.style.display='none';return}
+ const a=engine.avatar;let best=null,dist=Infinity;
+ for(const t of engine.trash){const d=Math.hypot(t.x-a.x,t.z-a.z);if(d<dist){dist=d;best=t}}
+ if(!best||dist>26){node.style.display='none';return}
+ const point=engine.project([best.x,engine.ground(best.x,best.z)+1.05,best.z]);
+ if(!point||point.w<=.6){node.style.display='none';return}
+ const rx=(engine.canvas?.clientWidth||1)/(engine.w||1),ry=(engine.canvas?.clientHeight||1)/(engine.h||1);
+ const type=trashType(best.typeId);
+ node.textContent=`🗑️ ${type?type.name:'쓰레기'}`;
+ node.style.display='flex';
+ node.style.transform=`translate(-50%,-100%) translate(${(point.x*rx).toFixed(1)}px,${(point.y*ry).toFixed(1)}px)`;
+}
+function trashHintTick(ts){
+ requestAnimationFrame(trashHintTick);
+ if(ts-(trashHintTick.last||0)<120)return;
+ trashHintTick.last=ts;
+ placeTrashHint();
+}
+requestAnimationFrame(trashHintTick);
 function handleNearby(station){
  const btn=el('nearBtn');
  nearStation=station;

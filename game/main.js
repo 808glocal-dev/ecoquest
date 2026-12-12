@@ -6,6 +6,8 @@ import {openCameraCapture,cameraSupported} from './camera.js?v=7';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=15';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
+/* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
+import {TRASH_TYPES,TRASH_TARGET,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}
@@ -164,6 +166,75 @@ function notify(msg){const o=el('toast');o.textContent=msg;o.classList.add('show
 window.addEventListener('pposong-auth',()=>{try{notify('구글 계정으로 로그인했어요')}catch(e){}});
 window.addEventListener('pposong-auth-error',e=>{try{notify('로그인 실패: '+((e.detail&&e.detail.message)||'알 수 없는 오류'))}catch(err){}});
 function status(txt){notify(txt)}
+/* ── 별에서 쓰레기 줍기(2026-12-12) ───────────────────────────────────────
+   engine.js가 trash.js의 목록대로 별에 쓰레기를 놓고, 밟으면 자동으로, 화면에서
+   누르면 걸어가서 주워집니다. 주운 개수는 화면 아래 작은 칩(#trashHud)에 보이고,
+   기록은 이 기기(localStorage)에만 남습니다. 포인트·CO₂·요정 도감은 바뀌지 않고,
+   기존 보상 체계로 넘길 자리는 trash.js의 trashRewardHooks에 비워 두었습니다. */
+let trashStoreState=loadTrashStore();
+function trashWorldId(){return engine?.world?.id||'forest'}
+function currentTrashHunt(){return huntOf(trashStoreState,trashWorldId())}
+function saveCurrentTrashHunt(hunt){trashStoreState=withHunt(trashStoreState,trashWorldId(),hunt);saveTrashStore(trashStoreState)}
+function renderTrashHud(){
+ const btn=el('trashHud');if(!btn)return;
+ const hunt=currentTrashHunt(),name=engine?.world?.name||'이 별';
+ btn.textContent=`🗑️ ${hunt.count}/${TRASH_TARGET}`;
+ btn.classList.toggle('done',hunt.count>=TRASH_TARGET);
+ btn.title=`${name}에서 주운 쓰레기 ${hunt.count}개 · 한 바퀴 ${TRASH_TARGET}개`;
+ btn.setAttribute('aria-label',`${name}에서 쓰레기 ${hunt.count}개를 주웠어요. 눌러서 자세히 보기`);
+}
+/* 착륙할 때 그 별의 진행을 엔진에 넘기고, 우주로 돌아가면 칩을 감춥니다. */
+function trashModeChanged(mode){
+ const btn=el('trashHud');
+ if(!btn)return;
+ btn.hidden=mode!=='land';
+ if(mode!=='land')return;
+ engine?.setTrashHunt?.(currentTrashHunt());
+ renderTrashHud();
+}
+function handleTrashPicked(item){
+ const {hunt,added,completed,type}=pickFromHunt(currentTrashHunt(),item);
+ if(!added)return;
+ saveCurrentTrashHunt(hunt);
+ fireTrashHook('onPickup',item,hunt);
+ const btn=el('trashHud');
+ if(btn){btn.classList.add('pop');clearTimeout(handleTrashPicked.popTimer);handleTrashPicked.popTimer=setTimeout(()=>btn.classList.remove('pop'),520)}
+ renderTrashHud();
+ if(completed){finishTrashRound(hunt);return}
+ notify(`${type?type.emoji+' '+type.name:'쓰레기'}을(를) 주웠어요 · ${hunt.count}/${TRASH_TARGET}`);
+}
+/* 한 바퀴를 다 주웠을 때: 짧게 축하하고 새 바퀴를 준비합니다. */
+function finishTrashRound(hunt){
+ const worldId=trashWorldId();
+ const result={worldId,round:hunt.round,count:hunt.count,total:hunt.total,byType:{...hunt.byType},done:hunt.done+1,at:Date.now()};
+ fireTrashHook('onRoundComplete',result);
+ try{pingSound()}catch(e){}
+ notify(`🎉 ${engine?.world?.name||'이 별'}의 쓰레기 ${TRASH_TARGET}개를 다 주웠어요!`);
+ const next=nextHunt(hunt);
+ saveCurrentTrashHunt(next);
+ clearTimeout(finishTrashRound.timer);
+ finishTrashRound.timer=setTimeout(()=>{
+  if(worldMode!=='land')return;
+  engine?.setTrashHunt?.({round:next.round,picked:[]});
+  renderTrashHud();
+  notify('🌿 새 쓰레기가 조금씩 흩어졌어요. 다시 주워 볼까요?');
+ },1900);
+}
+function openTrashPanel(){
+ showPanel('trash','별에서 쓰레기 줍기','걸어가서 밟거나, 눌러서 주워요');
+ const box=el('panelBody'),hunt=currentTrashHunt(),world=engine?.world;
+ box.append(makeParagraph(`${world?world.name:'이 별'}에서 주운 쓰레기 ${hunt.count}개 / 한 바퀴 ${TRASH_TARGET}개 · 지금까지 모두 ${hunt.total}개`));
+ box.append(makeParagraph(hunt.count>=TRASH_TARGET?'한 바퀴를 다 주웠어요. 곧 새 쓰레기가 흩어져요.':'별을 천천히 걸으면 바닥에 떨어진 쓰레기가 보여요. 밟으면 주워지고, 조금 멀리 있는 쓰레기는 눌러 두면 그 자리로 걸어가 주워요.'));
+ const list=makeElement('div','group');
+ TRASH_TYPES.forEach(t=>{
+  const n=hunt.byType[t.id]||0,row=makeElement('div','item');
+  row.append(makeElement('strong','',`${t.emoji} ${t.name}`),makeElement('small','',n?`이번 바퀴에 ${n}개 주웠어요`:'이번 바퀴에는 아직 못 주웠어요'));
+  list.append(row);
+ });
+ box.append(list);
+ box.append(makeParagraph('이 놀이는 이 기기에만 기록되고 포인트·CO₂·요정 도감은 바뀌지 않아요.','note'));
+ box.append(makeButton('산책 계속하기',closePanel,{className:'primary'}));
+}
 function handleNearby(station){
  const btn=el('nearBtn');
  nearStation=station;
@@ -194,8 +265,8 @@ function startPhotoCapture(){
  }
  el('photo').click();
 }
-function modeChanged(mode,world){worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}}
-let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+function modeChanged(mode,world){worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
+let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
 function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;if(chatPeer)endChat()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
@@ -690,7 +761,8 @@ el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();notify('�
 /* 요소가 잠시 없더라도(화면 판본 차이) 여기서 멈춰 다른 메뉴까지 막히지 않게 합니다. */
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{nearTravelerFocus=nearTraveler?.uid||null;renderFriends()};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
-el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;el('loginBtn').onclick=()=>getSession().user?renderRecords():login().catch(e=>notify('로그인 실패: '+e.message));
+el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
+if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=()=>getSession().user?renderRecords():login().catch(e=>notify('로그인 실패: '+e.message));
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const v=k==='w'?[0,-1]:k==='s'?[0,1]:k==='a'?[-1,0]:[1,0];engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
 observeSession(({user,profile,ready})=>{syncBag();el('loginBtn').textContent=(user&&!user.isAnonymous)?(profile?.nickname||user.displayName||'내 기록'):'로그인';stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);

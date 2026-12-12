@@ -49,10 +49,12 @@ function terrainGeo(cx,cz,w){const v=[],n=[],id=[],seg=12,step=CHUNK/seg,baseX=c
 function colorMix(a,b,t){t=clamp(t,0,1);return Math.round((a>>16&255)*(1-t)+(b>>16&255)*t)<<16|Math.round((a>>8&255)*(1-t)+(b>>8&255)*t)<<8|Math.round((a&255)*(1-t)+(b&255)*t)}
 import {MISSIONS} from './missions.js';
 import {faerieForMission} from './faeries.js';
+/* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
+import {trashForChunk,trashType} from './trash.js?v=1';
 export {WORLDS};
 export class WorldEngine {
- constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.init();}
- init(){const gl=this.canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||this.canvas.getContext('experimental-webgl');if(!gl){this.ctx=this.canvas.getContext('2d');this.cb.onStatus?.('이 기기는 WebGL을 사용할 수 없어 단순 화면으로 보여요');this.bind();this.setOrbit();this.loop();return;}this.gl=gl;const vs=`attribute vec3 aP;attribute vec3 aN;uniform mat4 uP,uV,uM;varying vec3 vN;varying float vD;void main(){vec4 v=uV*uM*vec4(aP,1.0);vN=mat3(uM)*aN;vD=length(v.xyz);gl_Position=uP*v;}`;const fs=`precision mediump float;uniform vec3 uC,uFog;uniform float uDensity;varying vec3 vN;varying float vD;void main(){float l=.49+max(dot(normalize(vN),normalize(vec3(-.35,.84,.45))),0.0)*.52;vec3 col=uC*l;float fog=exp(-pow(vD*uDensity,2.0));gl_FragColor=vec4(mix(uFog,col,clamp(fog,0.0,1.0)),1.0);}`;const program=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);this.p=program;this.loc={p:gl.getUniformLocation(program,'uP'),v:gl.getUniformLocation(program,'uV'),m:gl.getUniformLocation(program,'uM'),c:gl.getUniformLocation(program,'uC'),fog:gl.getUniformLocation(program,'uFog'),density:gl.getUniformLocation(program,'uDensity'),aP:gl.getAttribLocation(program,'aP'),aN:gl.getAttribLocation(program,'aN')};this.geos={sphere:this.makeGeo(uvSphere()),box:this.makeGeo(box()),cone:this.makeGeo(cone()),cylinder:this.makeGeo(cylinder())};gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);this.bind();this.setOrbit();this.loop()}
+ constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.init();}
+ init(){const gl=this.canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||this.canvas.getContext('experimental-webgl');if(!gl){this.ctx=this.canvas.getContext('2d');this.cb.onStatus?.('이 기기는 WebGL을 사용할 수 없어 단순 화면으로 보여요');this.bind();this.setOrbit();this.loop();return;}this.gl=gl;const vs=`attribute vec3 aP;attribute vec3 aN;uniform mat4 uP,uV,uM;varying vec3 vN;varying float vD;void main(){vec4 v=uV*uM*vec4(aP,1.0);vN=mat3(uM)*aN;vD=length(v.xyz);gl_Position=uP*v;}`;const fs=`precision mediump float;uniform vec3 uC,uFog;uniform float uDensity;varying vec3 vN;varying float vD;void main(){float l=.49+max(dot(normalize(vN),normalize(vec3(-.35,.84,.45))),0.0)*.52;vec3 col=uC*l;float fog=exp(-pow(vD*uDensity,2.0));gl_FragColor=vec4(mix(uFog,col,clamp(fog,0.0,1.0)),1.0);}`;const program=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);this.p=program;this.loc={p:gl.getUniformLocation(program,'uP'),v:gl.getUniformLocation(program,'uV'),m:gl.getUniformLocation(program,'uM'),c:gl.getUniformLocation(program,'uC'),fog:gl.getUniformLocation(program,'uFog'),density:gl.getUniformLocation(program,'uDensity'),aP:gl.getAttribLocation(program,'aP'),aN:gl.getAttribLocation(program,'aN')};this.geos={sphere:this.makeGeo(uvSphere()),box:this.makeGeo(box()),cone:this.makeGeo(cone()),cylinder:this.makeGeo(cylinder()),cup:this.makeGeo(tube(.72,.45,1))};gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);this.bind();this.setOrbit();this.loop()}
  makeGeo(g){const gl=this.gl,ret={};for(let [key,content] of [['v',g.v],['n',g.n]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(content),gl.STATIC_DRAW);ret[key]=b}ret.id=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ret.id);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.id),gl.STATIC_DRAW);ret.count=g.id.length;return ret}
  disposeGeo(g){if(!g||!this.gl)return;for(const b of [g.v,g.n,g.id])if(b)this.gl.deleteBuffer(b)}
  clearChunks(){for(const ch of this.chunks.values())if(ch.geo)this.disposeGeo(ch.geo);this.chunks.clear();this.chunkCenter=''}
@@ -61,7 +63,7 @@ export class WorldEngine {
  setOrbit(){this.clearChunks();this.mode='orbit';this.objects=[];this.stations=[];this.planets=[];this.distance=46;this.yaw=.3;this.pitch=.22;for(let i=0;i<7;i++){let t=i*6.283185/7,r=15+(i%3)*3,p=[Math.sin(t)*r,(i%3-1)*2.8,Math.cos(t)*r];let o=this.addSphere(p,2.35+(i%2)*.22,WORLDS[i].color,{planet:i});this.planets.push(o);for(let c=0;c<8;c++){let a=c*2.399,r=.35+c*.1;this.addSphere([p[0]+Math.sin(a)*r,p[1]+Math.cos(a*.7)*r*.5,p[2]+Math.cos(a)*r],.18+(c%3)*.09,i%3===0?0x4e9d7c:0xebefdb)}}this.cb.onMode?.('orbit',null);}
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
-  this.collectedKeys??=new Set();this.homeDecor??=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
+  this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
   this.avatar={x:0,z:7,angle:0,sit:false};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.nearStation=null;
   this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
   this.earthObj=this.addSphere([44,38,-110],7,0x6ab9c8,{distantEarth:true});this.setHealing(this.heal);
@@ -148,6 +150,56 @@ export class WorldEngine {
     this.stations.push({i:collectKey,x,z,kind:'collect',collectKey,collectType:w.id});
    }
   }
+  this.addTrashForChunk(cx,cz,key);
+ }
+ /* 구역 하나에 떨어지는 쓰레기. 주운 것은 다시 놓이지 않습니다(바퀴가 바뀌면 새로 놓임). */
+ addTrashForChunk(cx,cz,chunkKey){
+  const w=this.world;if(!w)return;
+  const av=this.avatar||{x:0,z:0},ccx=Math.floor(av.x/CHUNK),ccz=Math.floor(av.z/CHUNK);
+  const near=Math.abs(cx-ccx)<=1&&Math.abs(cz-ccz)<=1;
+  for(const t of trashForChunk(w.id,cx,cz,{round:this.trashRound||0,chunk:CHUNK,near})){
+   if(!this.trashPicked||this.trashPicked.has(t.key))continue;
+   if(Math.hypot(t.x,t.z)<10)continue;                 /* 착륙 지점 바로 옆은 비워 둡니다 */
+   const type=trashType(t.typeId);if(!type)continue;
+   const y=this.ground(t.x,t.z);
+   for(const [shape,dx,dy,dz,sx,sy,sz,color] of type.parts){
+    this.add(shape,[t.x+dx,y+dy,t.z+dz],[sx,sy,sz],color,{chunkKey,trashKey:t.key,trashType:type.id});
+   }
+   this.trash.push({key:t.key,typeId:type.id,x:t.x,z:t.z,chunkKey});
+  }
+ }
+ /* 주운 쓰레기는 화면에서 사라지고, 같은 바퀴에서는 다시 나타나지 않습니다. */
+ pickTrash(key){
+  const item=this.trash.find(t=>t.key===key);
+  if(!item)return null;
+  this.trash=this.trash.filter(t=>t.key!==key);
+  this.objects=this.objects.filter(o=>o.trashKey!==key);
+  this.trashPicked.add(key);
+  this.cb.onTrashPicked?.(item);
+  return item;
+ }
+ /* 화면(main.js)이 기기에 저장해 둔 진행을 엔진에 알려 줄 때 */
+ setTrashHunt(state={}){
+  this.trashPicked=new Set(Array.isArray(state.picked)?state.picked.filter(k=>typeof k==='string'):[]);
+  this.trashRound=Math.max(0,Math.floor(Number(state.round)||0));
+  this.respawnTrash();
+ }
+ respawnTrash(){
+  this.trash=[];this.objects=this.objects.filter(o=>!o.trashKey);
+  if(this.mode!=='land'||!this.chunks.size)return;
+  for(const key of this.chunks.keys()){const [cx,cz]=key.split(',').map(Number);this.addTrashForChunk(cx,cz,key)}
+ }
+ /* 손가락으로 쓰레기를 눌렀는지(누르면 그 자리로 걸어가 주워요) */
+ trashAtScreen(x,y){
+  if(!this.w||!this.h||!this.trash.length)return null;
+  let best=null;
+  for(const t of this.trash){
+   const p=this.project([t.x,this.ground(t.x,t.z)+.3,t.z]);
+   if(!p)continue;
+   const d=Math.hypot(p.x-x,p.y-y);
+   if(!best||d<best.d)best={t,d};
+  }
+  return best&&best.d<Math.max(30,this.w*.075)?best.t:null;
  }
  streamChunks(force=false){
   if(this.mode!=='land')return;const ccx=Math.floor(this.avatar.x/CHUNK),ccz=Math.floor(this.avatar.z/CHUNK),center=`${ccx},${ccz}`;
@@ -156,6 +208,7 @@ export class WorldEngine {
   for(const [key,ch] of this.chunks){if(wanted.has(key))continue;this.disposeGeo(ch.geo);this.chunks.delete(key)}
   this.objects=this.objects.filter(o=>!o.chunkKey||wanted.has(o.chunkKey));
   this.stations=this.stations.filter(st=>st.kind!=='collect'||wanted.has(st.collectKey.split(':').slice(1).join(',')));
+  this.trash=(this.trash||[]).filter(t=>wanted.has(t.chunkKey));
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const x=ccx+dx,z=ccz+dz,key=`${x},${z}`;if(!this.chunks.has(key))this.makeChunk(x,z,ccx,ccz)}
  }
  placeFacilities(){
@@ -263,7 +316,12 @@ export class WorldEngine {
  hitGround(x,y){const c=this.camera(),f=norm(sub(c.aim,c.eye)),r=norm(cross(f,[0,1,0])),u=norm(cross(r,f)),ndcX=x/this.w*2-1,ndcY=1-y/this.h*2,tan=Math.tan(Math.PI/6),ray=norm(vec(f,vec(mul(r,ndcX*this.w/this.h*tan),mul(u,ndcY*tan))));
  if(ray[1]>=-.001)return null;let t=-c.eye[1]/ray[1];for(let k=0;k<6;k++){let px=c.eye[0]+ray[0]*t,pz=c.eye[2]+ray[2]*t,h=this.ground(px,pz);t=(h-c.eye[1])/ray[1]}
  if(t<0||t>230)return null;return{x:c.eye[0]+ray[0]*t,z:c.eye[2]+ray[2]*t}}
- chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const ground=this.hitGround(x,y);if(ground){this.destination=ground;this.avatar.sit=false;this.cb.onStatus?.('천천히 걸어가는 중…');}}}
+ chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const trash=this.trashAtScreen(x,y);
+   if(trash){const d=Math.hypot(trash.x-this.avatar.x,trash.z-this.avatar.z);
+    if(d<3.6)this.pickTrash(trash.key);
+    else{this.destination={x:trash.x,z:trash.z};this.avatar.sit=false;this.cb.onStatus?.('쓰레기를 주우러 걸어갈게요');}
+    return;}
+   const ground=this.hitGround(x,y);if(ground){this.destination=ground;this.avatar.sit=false;this.cb.onStatus?.('천천히 걸어가는 중…');}}}
  bind(){const el=this.canvas;el.style.touchAction='none';el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==2)return;el.setPointerCapture(e.pointerId);this.down={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,drag:false};});el.addEventListener('pointermove',e=>{if(!this.down)return;const d=this.down,dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>7)d.drag=true;if(d.drag){this.yaw=d.yaw-dx*.006;this.pitch=clamp(d.pitch+dy*.004,-.08,.92)}});el.addEventListener('pointerup',e=>{if(!this.down)return;const d=this.down;this.down=null;if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}});el.addEventListener('pointercancel',()=>this.down=null);el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
  zoom(dir){this.distance=clamp(this.distance+dir*(this.mode==='land'?1.1:3),this.mode==='orbit'?12:this.mode==='approach'?5:5,this.mode==='land'?22:90)}
  move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.05;this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);this.avatar.sit=false;this.checkStation()}}
@@ -315,6 +373,8 @@ export class WorldEngine {
     m.pos[1]=this.ground(a.x,a.z)+q[1]+bob-(a.sit?.3:0);
     m.pos[2]=a.z-q[0]*sa+q[2]*ca;
     m.spin=a.angle}
+  /* 밟으면 자동으로 주워집니다. */
+  if(this.trash&&this.trash.length){const hit=this.trash.find(t=>Math.hypot(t.x-a.x,t.z-a.z)<1.45);if(hit)this.pickTrash(hit.key)}
   if(this.earthObj){this.earthObj.pos[0]=a.x+44;
     this.earthObj.pos[1]=this.ground(a.x,a.z)+38;
     this.earthObj.pos[2]=a.z-110;}
@@ -357,6 +417,8 @@ export class WorldEngine {
   const visible=this.objects.filter(o=>o.shape!=='terrain'&&(o.rabbitOffset||Math.hypot(o.pos[0]-me.x,o.pos[2]-me.z)<65)).map(render).sort((a,b)=>b.depth-a.depth);
   for(const o of visible){if(o.distantEarth)continue;const r=Math.max(1,o.size[0]*scale*.5),sy=o.sy,sx=o.sx;const color='#'+o.color.toString(16).padStart(6,'0');if(o.shape==='sphere'){
       c.save();c.shadowBlur=o.rabbitOffset?2:5;c.shadowColor='#27504e70';const gr=c.createRadialGradient(sx-r*.4,sy-r*.42,1,sx,sy,r*1.2);gr.addColorStop(0,'#fdfbf3');gr.addColorStop(.16,color);gr.addColorStop(1,color);c.fillStyle=gr;c.beginPath();c.ellipse(sx,sy,Math.max(2,o.size[0]*scale*.55),Math.max(2,o.size[1]*scale*.55),0,0,PI*2);c.fill();c.restore()
+    }else if(o.shape==='cup'){
+      c.fillStyle=color;c.beginPath();const hw=Math.max(1,o.size[0]*scale*.5),hh=Math.max(1,o.size[1]*scale*.5);c.moveTo(sx-hw,sy-hh);c.lineTo(sx+hw,sy-hh);c.lineTo(sx+hw*.62,sy+hh);c.lineTo(sx-hw*.62,sy+hh);c.closePath();c.fill()
     }else if(o.shape==='cone'){
       c.fillStyle=color;c.beginPath();c.moveTo(sx,sy-o.size[1]*scale*.5);c.lineTo(sx-o.size[0]*scale*.38,sy+o.size[1]*scale*.45);c.lineTo(sx+o.size[0]*scale*.38,sy+o.size[1]*scale*.45);c.closePath();c.fill()
     }else{c.fillStyle=color;c.fillRect(sx-o.size[0]*scale*.42,sy-o.size[1]*scale*.5,Math.max(1,o.size[0]*scale*.84),Math.max(1,o.size[1]*scale))}}

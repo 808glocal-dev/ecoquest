@@ -124,3 +124,12 @@
 .item.traveler.has-unread{border-color:#f0a9b6a8;background:#f7c3d00f}
 .item.traveler .unread-line{color:#ffc6cf;font-weight:700}
 @media(max-width:650px){.dock.has-unread::after{min-width:15px;height:15px;line-height:15px;font-size:9px;top:-4px;right:-2px}.chip-badge{min-width:16px;height:16px;line-height:16px;font-size:9.5px;top:-6px;right:-6px}}
+
+/* ── 별에서 쓰레기 줍기(2026-12-12) ────────────────────────────────────────
+   화면 아래 작은 칩 하나로 주운 개수를 보여 줍니다. 누르면 종류별 기록이 열립니다. */
+#actions .pill#trashHud{position:relative;font-weight:700;letter-spacing:.01em}
+#actions .pill#trashHud.pop{animation:trashPop .5s cubic-bezier(.2,.9,.3,1)}
+#actions .pill#trashHud.done{background:#eaf7e4;color:#254840;border-color:#d7ead9}
+#actions .pill#trashHud[hidden]{display:none!important}
+@keyframes trashPop{0%{transform:scale(1)}38%{transform:scale(1.16)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#actions .pill#trashHud.pop{animation:none}}

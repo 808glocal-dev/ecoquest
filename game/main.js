@@ -3,8 +3,9 @@ import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVeri
 import {WorldEngine,WORLDS} from './engine.js?v=8';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=7';
+import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=16';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=17';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -277,7 +278,7 @@ function handleNearby(station){
  if(station.kind==='mission'&&pendingWalk===station.missionId){
   pendingWalk=null;
   const m=MISSIONS.find(x=>x.id===station.missionId);
-  if(m)setTimeout(()=>{if(!panelKind&&engine?.mode==='land'&&nearStation?.missionId===m.id)selectMission(m)},700);
+  if(m)setTimeout(()=>{if(shouldRefreshPanelOnArrival(panelKind,activeMission?.id,m.id)&&engine?.mode==='land'&&nearStation?.missionId===m.id)selectMission(m)},700);
  }
 }
 function injectPhotoFile(file){
@@ -303,7 +304,24 @@ function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
 function buttonMissions(filterWorld=null){showPanel('quests','작은 실천들',filterWorld?WORLDS.find(x=>x.id===filterWorld).name:'40개의 작은 실천');const box=el('panelBody');box.append(makeParagraph('원할 때만 해도 괜찮아요. 미션에 성공하면 기록과 추정 CO₂ 수치가 쌓여요.'));
 const row=makeElement('div','row');row.append(makeButton('전체 40개',()=>buttonMissions(null),{className:'pill'}));WORLDS.forEach(w=>row.append(makeButton(w.name,()=>buttonMissions(w.id),{className:'pill'})));box.append(row);
-const list=makeElement('div','group');const items=filterWorld?MISSIONS.filter(m=>m.planet===filterWorld):MISSIONS;items.forEach(m=>{const b=document.createElement('button');b.className='item';const head=makeElement('strong','',`${m.emoji} ${m.name}`),sub=makeElement('small','',`${WORLDS.find(w=>w.id===m.planet).name} · 추정 ${m.estimatedCo2}kg CO₂`);b.append(head,sub);b.addEventListener('click',()=>selectMission(m));list.append(b)});box.append(list);}
+const list=makeElement('div','group');const items=filterWorld?MISSIONS.filter(m=>m.planet===filterWorld):MISSIONS;items.forEach(m=>{const b=document.createElement('button');b.className='item';const head=makeElement('strong','',`${m.emoji} ${m.name}`),sub=makeElement('small','',`${WORLDS.find(w=>w.id===m.planet).name} · 추정 ${m.estimatedCo2}kg CO₂`);b.append(head,sub);b.addEventListener('click',()=>chooseMission(m));list.append(b)});box.append(list);}
+/* 미션의 카메라 장소를 찾습니다. 같은 별에 착륙해 있을 때만 있습니다. */
+function missionStationOf(m){return engine?.mode==='land'&&engine.world?.id===m.planet?engine.stations.find(s=>s.missionId===m.id)||null:null}
+/* 토끼를 미션 장소로 걷게 합니다. 이미 그 자리에 있으면 걷지 않습니다. */
+function walkToMissionStation(m){
+ const station=missionStationOf(m);if(!station)return false;
+ const plan=planMissionTap(m,{mode:engine.mode,worldId:engine.world.id,station,nearMissionId:nearStation?.missionId||'',avatar:engine.avatar});
+ if(!plan.walk||!plan.destination)return false;
+ engine.destination=plan.destination;engine.avatar.sit=false;pendingWalk=m.id;
+ return true;
+}
+/* 미션 목록에서 미션을 누르는 순간: 카메라 화면이 바로 열리고, 토끼는 같은 별이면
+   그 카메라 장소로 그동안 계속 걸어갑니다(도착을 기다리지 않음, 카메라가 열려도 걷기 유지). */
+function chooseMission(m){
+ walkToMissionStation(m);
+ selectMission(m);
+ startPhotoCapture();
+}
 function selectMission(m){
  activeMission=m;
  const world=WORLDS.find(w=>w.id===m.planet);
@@ -317,12 +335,16 @@ function selectMission(m){
  const atPlace=here&&nearStation?.missionId===m.id;
  if(!atPlace){
   if(here){
-   const station=engine.stations.find(s=>s.missionId===m.id);
-   if(station)box.append(makeButton('🚶 카메라 장소로 산책하기',()=>{const dx=(engine.avatar.x-station.x)||0,dz=(engine.avatar.z-station.z)||1,d=Math.hypot(dx,dz)||1;engine.destination={x:station.x+dx/d*1.7,z:station.z+dz/d*1.7};engine.avatar.sit=false;pendingWalk=m.id;closePanel();notify('토끼가 카메라 장소로 걸어가요. 도착하면 인증 화면이 열려요.')},{className:'primary'}));
+   const station=missionStationOf(m);
+   if(station&&pendingWalk===m.id){
+    box.append(makeParagraph('🐰 토끼가 카메라 장소로 걸어가는 중이에요. 도착하기 전에도 사진을 찍어 인증할 수 있어요.','status'));
+   }else if(station){
+    box.append(makeButton('🚶 카메라 장소로 산책하기',()=>{walkToMissionStation(m);closePanel();notify('토끼가 카메라 장소로 걸어가요. 도착하면 인증 화면이 열려요.')},{className:'primary'}));
+   }
   }else{
    box.append(makeButton('🪐 '+world.name+'로 여행하기',()=>{closePanel();engine.setOrbit();engine.approach(WORLDS.findIndex(w=>w.id===m.planet));notify('착륙한 뒤 이 별의 카메라를 찾아가요.')},{className:'primary'}));
   }
-  box.append(makeParagraph('게임 화면에서 실제 카메라 장소에 도착하기 전에는 인증이 열리지 않아요.','note'));
+  box.append(makeParagraph('미션 목록에서 미션을 누르면 장소에 도착하기 전에도 카메라가 바로 열려요.','note'));
   return;
  }
  const session=getSession();
@@ -726,7 +748,7 @@ function renderFriends(){
  if(landed&&share)readSharedPlanet(engine?.world?.id).then(r=>{if(r)onTravelerDocs(r.docs,null,r.selfUpdatedAt)}).catch(e=>console.warn('[travelers] 목록 새로고침 실패',e?.code||e));
  document.querySelector('#side [data-panel="friends"]')?.classList.remove('has-new');
 }
-function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션에서 산책하기를 누르면 토끼가 찾아가고, 도착하면 사진 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화창을 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 여행자 패널에서 끌 수 있어요(배지는 그대로 보입니다).'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);if(getSession().user)b.append(makeButton('로그아웃',()=>logout().then(()=>notify('로그아웃 했어요')).catch(e=>notify(e.message)),{className:'quiet'}));}
+function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화창을 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 여행자 패널에서 끌 수 있어요(배지는 그대로 보입니다).'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);if(getSession().user)b.append(makeButton('로그아웃',()=>logout().then(()=>notify('로그아웃 했어요')).catch(e=>notify(e.message)),{className:'quiet'}));}
 let ac=null;function musicToggle(){if(audio){audio.close();audio=null;el('musicBtn').textContent='♫ 음악 켜기';return}try{const ctx=new AudioContext(),master=ctx.createGain();master.gain.value=.026;master.connect(ctx.destination);for(const hz of [174.61,220,261.63,349.23]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=hz;g.gain.value=.16;o.connect(g);g.connect(master);o.start()}const slow=ctx.createOscillator(),l=ctx.createGain();slow.frequency.value=.08;l.gain.value=.012;slow.connect(l);l.connect(master.gain);slow.start();audio=ctx;el('musicBtn').textContent='♫ 음악 끄기'}catch(e){notify('이 브라우저는 음악 재생을 지원하지 않아요')}}
 async function decodeImage(file){if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}return await new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);res(img)};img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('사진을 읽지 못했어요. 다시 찍어 주세요'))};img.src=url})}
 async function preparePhoto(file){if(!file)return null;if(!file.type.startsWith('image/'))throw Error('사진 파일만 사용할 수 있어요');if(file.size>12e6)throw Error('12MB 이하의 사진을 선택해 주세요');const src=await decodeImage(file),sw=src.width||src.naturalWidth,sh=src.height||src.naturalHeight,max=800,scale=Math.min(1,max/Math.max(sw,sh));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);src.close?.();return canvas.toDataURL('image/jpeg',.77).split(',')[1]}
@@ -781,7 +803,10 @@ async function verifyPhoto(file){
   stats();
   notify(caught.faerie?`${caught.faerie.symbol} ${caught.faerie.name}을(를) 만났어요!`:'초록지구별에 작은 빛이 더해졌어요.');
  }catch(err){
-  box.replaceChildren(makeParagraph('인증을 마무리하지 못했어요. '+err.message),makeButton('다시 미션 보기',()=>selectMission(MISSIONS.find(m=>m.id===mid)),{className:'primary'}));
+  box.replaceChildren(makeParagraph('인증을 마무리하지 못했어요. '+err.message));
+  const needLogin=/로그인/.test(String(err?.message||''));
+  if(needLogin)box.append(makeButton('🔐 로그인하기',()=>login().catch(e=>notify('로그인 실패: '+e.message)),{className:'primary'}));
+  box.append(makeButton('다시 미션 보기',()=>selectMission(MISSIONS.find(m=>m.id===mid)),{className:needLogin?'item':'primary'}));
   notify('인증 결과를 확인해 주세요.');
  }
 }

@@ -39,14 +39,13 @@
     {
       "source": "/talent/",
       "destination": "/talent.html"
-    },
+    }
+  ],
+  "redirects": [
     {
       "source": "/game",
-      "destination": "/game/index.html"
-    },
-    {
-      "source": "/game/",
-      "destination": "/game/index.html"
+      "destination": "/game/",
+      "permanent": false
     }
   ]
 }

@@ -1,5 +1,5 @@
-const CACHE_NAME = "pposong-v2-20261109";
-const ASSETS = ["/", "/index.html", "/manifest.json"];
+const CACHE_NAME = "pposong-v3-20261216";
+const ASSETS = ["/", "/index.html", "/game/", "/game/index.html", "/manifest.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(

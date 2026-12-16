@@ -2,7 +2,7 @@
   "name": "뽀송별 — 작은 하루가 포근해지는 별",
   "short_name": "뽀송별",
   "description": "동물 친구들과 함께 쉬며 작은 실천을 기록하는 별",
-  "start_url": "/?source=pwa",
+  "start_url": "/game/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -1,18 +1,26 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090f24"><meta name="description" content="에코퀘스트코리아 유한회사가 만드는 3D 환경 미션 게임 뽀송별. 별을 여행하며 환경 미션을 기록하고 탄소 감축을 확인해요.">
-<title>에코퀘스트코리아 | 뽀송별 — 작은 하루가 포근해지는 별</title>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f3">
+<title>에코퀘스트코리아 | 환경행동 플랫폼과 뽀송별</title>
+<meta name="description" content="에코퀘스트코리아 유한회사는 일상의 작은 환경 실천을 사진으로 인증해 탄소 감축 기록으로 남기는 환경행동 플랫폼 에코퀘스트와, 그 실천을 게임으로 이어 가는 3D 환경 미션 게임 뽀송별을 만듭니다.">
 <link rel="canonical" href="https://eco-quest.kr/">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="naver-site-verification" content="5c104ccc8c3d7744756c5c96e323e265eefab06d">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="에코퀘스트코리아">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="에코퀘스트코리아 | 뽀송별 — 작은 하루가 포근해지는 별">
-<meta property="og:description" content="환경 미션을 게임으로 기록하는 뽀송별. 에코퀘스트코리아 유한회사가 만듭니다.">
+<meta property="og:title" content="에코퀘스트코리아 | 환경행동 플랫폼과 뽀송별">
+<meta property="og:description" content="작은 환경 실천을 기록하고 데이터로 바꿉니다. 환경행동 플랫폼 에코퀘스트와 3D 환경 미션 게임 뽀송별을 만드는 서울의 기업입니다.">
 <meta property="og:url" content="https://eco-quest.kr/">
 <meta property="og:image" content="https://eco-quest.kr/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="에코퀘스트코리아 — 뽀송별, 작은 하루가 포근해지는 별">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/game/style.css?v=13">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -42,58 +50,276 @@
   }
 }
 </script>
-<style>
-#site-footer{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;pointer-events:none;font-family:inherit}
-#bizBtn{pointer-events:auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(190,215,255,.28);background:rgba(7,16,36,.62);color:#cfdcee;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;font:inherit;padding:0}
-#bizBtn[aria-expanded="true"]{background:rgba(20,40,72,.92);color:#eaf2ff}
-#bizWrap{pointer-events:auto;position:fixed;inset:0;z-index:11;background:rgba(4,10,22,.55);display:flex;align-items:center;justify-content:center;padding:22px 16px calc(22px + env(safe-area-inset-bottom,0px))}
-#bizWrap[hidden]{display:none}
-#bizPanel{width:min(340px,100%);max-height:min(72vh,440px);overflow:auto;background:rgba(10,21,42,.97);border:1px solid rgba(190,215,255,.24);border-radius:18px;padding:16px 17px;box-shadow:0 22px 50px rgba(2,7,20,.5);font-size:12px;line-height:1.75;color:#b9cadf;text-align:left}
-#bizPanel p{margin:3px 0}
-#bizPanel strong{color:#eaf2ff;font-weight:600}
-#bizPanel a{color:#9fc3e8;text-decoration:none;border-bottom:1px solid rgba(159,195,232,.45)}
-#bizClose{pointer-events:auto;margin-top:11px;width:100%;border:1px solid rgba(190,215,255,.25);background:rgba(255,255,255,.08);color:#eaf2ff;border-radius:12px;padding:9px;font:inherit;font-size:12.5px;cursor:pointer}
-#leftTips{bottom:56px}
-body.biz-open #leftTips{opacity:0}
-@media(max-width:650px){#bizBtn{width:34px;height:34px;font-size:15px}#bizPanel{font-size:11.5px;padding:14px}#leftTips{bottom:56px}}
-</style>
-</head><body>
-<main id="world" aria-label="뽀송별 3D 우주 게임"><canvas id="game" aria-label="3D 별 여행 공간" tabindex="0"></canvas><div id="stars" aria-hidden="true"></div><div id="visitorLabels" class="visitor-labels" aria-hidden="true"></div><div id="trashLabels" class="trash-labels" aria-hidden="true"><span id="trashHint" class="trash-hint"></span></div>
-<header id="topbar"><div class="brand"><span class="emblem">☁️</span><div><strong>뽀송별</strong><small id="location">말없이 떠다니는 우주</small></div></div><div class="topright"><div class="impact"><span id="missionNumber">🌱 —회</span><span id="co2Number">약 —kg CO₂</span></div><button class="chip" id="loginBtn">로그인</button></div></header>
-<div id="welcome"><div class="hero">서두르지 않아도 괜찮아</div><p>별을 만나러 천천히 떠나볼까요?</p><button id="start" class="primary">조용한 우주 여행 시작</button><small>미션을 하지 않아도 언제든 쉬어갈 수 있어요.</small></div>
-<div id="approach" hidden><div class="planet-info"><small>조금 더 가까이</small><h1 id="planetName">초록숨별</h1><p id="planetInfo"></p><button class="primary" id="landBtn">이 별에 착륙하기</button><button class="quiet" id="backOrbit">다른 별 둘러보기</button></div></div>
-<div id="leftTips" class="hint">마우스 드래그 · 우주 둘러보기<br>휠 · 확대/축소　행성 클릭 · 접근</div>
-<div id="actions"><button class="pill" id="orbitBtn" hidden>🪐 우주로</button><button class="pill" id="sitBtn" hidden>🪑 앉기</button><button class="pill" id="nearBtn" hidden>📷 미션 장소</button><button class="pill" id="nearTravelerBtn" hidden>🐰 인사하기</button><button class="pill" id="travelerChip" hidden><span id="travelerChipText">🐰 여행자 만나기</span><span id="travelerBadge" class="chip-badge" hidden></span></button><button class="pill" id="trashHud" hidden>🗑️ 0/10</button><button class="pill" id="musicBtn">♫ 음악 켜기</button></div>
-<div id="side"><button class="dock" data-panel="quests" aria-label="전체 미션"><span>🌱</span><small>미션</small></button><button class="dock" data-panel="play" aria-label="별에서 하는 환경 게임"><span>🎮</span><small>별놀이</small></button><button class="dock" data-panel="bag" aria-label="내 가방"><span>🎒</span><small>가방</small></button><button class="dock" data-panel="home" aria-label="쉼터 꾸미기"><span>🪴</span><small>꾸미기</small></button><button class="dock" data-panel="records" aria-label="내 기록"><span>📖</span><small>기록</small></button><button class="dock" data-panel="shop" aria-label="별상점"><span>🏡</span><small>상점</small></button><button class="dock" data-panel="friends" aria-label="여행자 만나기"><span>🐰</span><small>여행자</small></button><button class="dock" data-panel="guide" aria-label="도움말"><span>⚙️</span><small>안내</small></button></div>
-<div id="touchPad" aria-label="이동 버튼"><button data-dir="w">↑</button><div><button data-dir="a">←</button><button data-dir="s">↓</button><button data-dir="d">→</button></div></div>
-<div id="landingFX" aria-hidden="true"><span>☁️<small>별에 착륙하고 있어요…</small></span></div><div id="toast" role="status" aria-live="polite"></div>
-<section id="panel" aria-label="게임 메뉴" hidden><div class="panel-heading"><div><small id="panelSubtitle">뽀송별</small><h2 id="panelTitle">메뉴</h2></div><button id="panelClose" aria-label="닫기">✕</button></div><div id="panelBody"></div></section>
-</main>
-<div id="catchFX" aria-hidden="true"></div>
-<footer id="site-footer" aria-label="사업자 정보">
-<button id="bizBtn" type="button" aria-expanded="false" aria-controls="bizPanel" aria-label="에코퀘스트코리아 사업자 정보와 약관 보기">ⓘ</button>
-<div id="bizWrap" hidden>
-<div id="bizPanel" role="dialog" aria-modal="true" aria-label="에코퀘스트코리아 사업자 정보">
-<p><strong>에코퀘스트코리아 유한회사</strong> (Eco Quest Korea LC.)</p>
-<p>대표 오현지 · 사업자등록번호 773-87-03988</p>
-<p>서울특별시 강남구 영동대로 602, 미켈란 107 6층 152호</p>
-<p>대표전화 <a href="tel:+821049237739">+82 10-4923-7739</a></p>
-<p>문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a></p>
-<p><a href="/company">회사 소개</a> · <a href="/privacy">개인정보처리방침</a></p>
-<p><a href="/terms">이용약관</a> · <a href="/account-delete">계정 및 데이터 삭제</a></p>
-<p>© 2026 Eco Quest Korea LC.</p>
-<button id="bizClose" type="button">닫기</button>
-</div>
-</div>
-</footer>
 <script>
+/* 2026-12-16 이전에는 이 주소(/)가 뽀송별 게임 화면이었습니다.
+   게임으로 바로 들어오던 옛 링크 — 매니페스트의 ?source=pwa, 로그인 복귀 주소의 ?code=&#183;?state=&#183;#access_token= 등 —
+   는 주소 뒤에 붙은 값을 그대로 들고 /game/ 으로 이어 줍니다.
+   utm_ 같은 유입 측정 값만 붙은 링크는 홈페이지에 그대로 머무릅니다. */
 (function(){
- var b=document.getElementById('bizBtn'),w=document.getElementById('bizWrap');
- function set(open){w.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');document.body.classList.toggle('biz-open',open)}
- b.addEventListener('click',function(e){e.stopPropagation();set(w.hidden)});
- document.getElementById('bizClose').addEventListener('click',function(){set(false);b.focus()});
- w.addEventListener('click',function(e){if(e.target===w)set(false)});
- document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
+  var search=location.search||'',hash=location.hash||'';
+  var keys=[];
+  try{keys=Array.from(new URLSearchParams(search).keys())}catch(e){}
+  var trackingOnly=keys.length>0&&keys.every(function(k){return /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$)/.test(k)});
+  var authHash=/#(access_token|id_token|code|state)=/.test(hash);
+  if((keys.length&&!trackingOnly)||authHash)location.replace('/game/'+search+hash);
 })();
 </script>
-<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><script type="module" src="/game/main.js?v=25"></script></body></html>
+<style>
+:root{
+  --ink:#16201b;--body:#3d4842;--line:#dce1d9;--green:#1f5c44;--green-dark:#174634;
+  --tint:#eef2ea;--bg:#f6f7f3;--night:#090f24;--night-soft:#131d38;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;word-break:keep-all;
+  font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  font-size:16px}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--green)}
+a:focus-visible,button:focus-visible{outline:3px solid #2f7d5f;outline-offset:3px;border-radius:6px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--ink);padding:10px 16px;z-index:100}
+.skip:focus{left:12px;top:12px}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.35;margin:0}
+p{margin:0 0 14px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--green);margin:0 0 14px}
+
+/* ── 상단 ── */
+header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 20px;max-width:1000px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;
+  min-width:0;flex:1}
+.brand img{width:36px;height:36px;border-radius:10px;flex:none}
+.brand small{display:block;font-size:11.5px;font-weight:500;color:#5b665f;letter-spacing:.01em;line-height:1.3}
+.nav nav{display:none;gap:22px;font-size:15px;font-weight:500}
+.nav nav a{color:var(--body);text-decoration:none}
+.nav nav a:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.nav .nav-cta{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;
+  border-radius:999px;background:var(--green);color:#fff;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.nav .nav-cta:hover{background:var(--green-dark)}
+
+/* ── 히어로 ── */
+.hero{padding:44px 0 40px;background:#fff;border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;gap:30px;align-items:center}
+.hero h1{font-size:clamp(27px,6.6vw,40px);margin-bottom:16px}
+.hero .lead{font-size:clamp(15.5px,2.2vw,18px);color:var(--body);max-width:640px}
+.hero .lead strong{color:var(--ink);font-weight:700}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 26px;
+  border-radius:12px;font-size:17px;font-weight:700;text-decoration:none;border:1px solid transparent}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 10px 22px rgba(31,92,68,.18)}
+.btn-primary:hover{background:var(--green-dark)}
+.btn-quiet{background:#fff;color:var(--green);border-color:#c9d6cd}
+.btn-quiet:hover{background:var(--tint)}
+.hero .note{font-size:13.5px;color:#5f6b64;margin:14px 0 0}
+.hero-visual{display:flex;flex-direction:column;align-items:center;gap:12px}
+.shot{position:relative;width:min(258px,62vw);border-radius:26px;overflow:hidden;background:#0b1224;
+  border:1px solid #26324f;box-shadow:0 18px 40px rgba(9,15,36,.22)}
+.shot img{width:100%;height:auto}
+.hero-visual figcaption{font-size:13px;color:#5f6b64;text-align:center;margin:0}
+.hero-visual figcaption strong{color:var(--green);font-weight:700}
+
+/* ── 본문 공통 ── */
+section{padding:52px 0}
+section h2{font-size:clamp(21px,4.4vw,29px);margin-bottom:18px}
+.band{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tint{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+p.body{color:var(--body);max-width:760px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.band .card{background:#fbfcfa}
+.card h3{font-size:18.5px;margin-bottom:8px}
+.card p{color:var(--body);font-size:15px;margin:0}
+.card .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--green);background:#e4eee8;
+  border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.card a{font-weight:600}
+.facts{margin:18px 0 0;padding-left:20px;color:var(--body)}
+.facts li{margin-bottom:6px}
+
+/* ── 뽀송별 ── */
+.pposong{background:var(--night);color:#e7eefb;border-top:1px solid #0d1530;border-bottom:1px solid #0d1530}
+.pposong h2{color:#fff}
+.pposong p.body{color:#c3d1e8}
+.pposong .inner{display:grid;gap:26px;align-items:center}
+.pposong .art{display:flex;justify-content:center}
+.pposong .art .shot{border-color:rgba(190,215,255,.22);box-shadow:0 20px 46px rgba(0,0,0,.45);width:min(250px,60vw)}
+.pposong .mood{font-size:15px;color:#9fb4d6;margin:0 0 6px}
+.pposong .mood strong{color:#eaf2ff;font-weight:600}
+.pposong .btn-primary{background:#8fe0ae;color:#0b2418;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.pposong .btn-primary:hover{background:#a6ecc0}
+.pposong .soon{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 14px;border-radius:999px;
+  background:rgba(143,224,174,.1);border:1px solid rgba(143,224,174,.38);color:#bfe8cd;font-size:13.5px;line-height:1.5}
+.pposong .soon b{color:#e6f9ee;font-weight:700}
+.pposong .note{font-size:13px;color:#8fa4c4;margin:12px 0 0}
+
+/* ── 문의 ── */
+.contact-card{background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px;display:grid;gap:18px}
+.contact-card p{color:#cfd8d2;margin:0}
+.contact-card strong{display:block;font-size:20px;margin-bottom:4px;color:#fff}
+.contact-card .btn{background:#fff;color:var(--ink);min-height:50px;font-size:15.5px;justify-self:start}
+.contact-card .btn:hover{background:#e9efe6}
+.contact-card .tel{font-size:14px;color:#b9c4bd}
+
+/* ── 하단 ── */
+footer{background:var(--ink);color:#b9c4bd;font-size:13px;padding:34px 0 42px;line-height:1.9}
+footer .co{color:#eaf2ff;font-weight:600;font-size:15px;margin:0 0 2px}
+footer p{margin:0}
+footer a{color:#d3dbd5}
+footer .legal{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+footer .legal a{white-space:nowrap}
+
+@media(min-width:720px){
+  .nav nav{display:flex}
+  .grid{grid-template-columns:repeat(3,1fr)}
+  .contact-card{grid-template-columns:1fr auto;align-items:center;padding:34px 32px}
+  .pposong .inner{grid-template-columns:1.15fr .85fr}
+  .hero{padding:64px 0 56px}
+  section{padding:68px 0}
+}
+@media(min-width:900px){
+  .hero .wrap{grid-template-columns:1.2fr .8fr;gap:44px}
+}
+@media(max-width:400px){
+  .brand small{display:none}
+  .nav{padding:10px 16px;gap:10px}
+  .nav .nav-cta{padding:0 12px;font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
+
+<header>
+<div class="nav">
+  <a class="brand" href="/">
+    <img src="/icons/icon-512.png" alt="" width="36" height="36">
+    <span>에코퀘스트코리아<small>Eco Quest Korea LC.</small></span>
+  </a>
+  <nav aria-label="주요 메뉴">
+    <a href="#about">회사 소개</a>
+    <a href="#work">하는 일</a>
+    <a href="#pposong">뽀송별</a>
+    <a href="#contact">문의</a>
+  </nav>
+  <a class="nav-cta" href="/game/">뽀송별 하기</a>
+</div>
+</header>
+
+<main id="main">
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">에코퀘스트코리아 유한회사 · Eco Quest Korea LC.</p>
+      <h1>시민의 환경 행동을<br>기록하고 데이터로 바꿉니다</h1>
+      <p class="lead">에코퀘스트코리아는 일상에서의 작은 환경 실천을 사진으로 인증하면 AI가 확인해 주는 환경행동 플랫폼 <strong>에코퀘스트</strong>와, 그 실천을 게임으로 이어 가는 3D 환경 미션 게임 <strong>뽀송별</strong>을 만들고 운영하는 서울의 기업입니다.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/game/">뽀송별 하기</a>
+        <a class="btn btn-quiet" href="#about">회사 소개 보기</a>
+      </div>
+      <p class="note">뽀송별은 지금 웹에서 바로 할 수 있어요. 앱은 곧 출시합니다.</p>
+    </div>
+    <figure class="hero-visual">
+      <div class="shot">
+        <img src="/assets/pposong/screenshot-space.webp" alt="뽀송별 게임 화면 — 별들이 떠 있는 우주" width="720" height="1280" decoding="async">
+      </div>
+      <figcaption><strong>뽀송별</strong> — 별을 여행하며 환경 미션을 하나씩</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section id="about" aria-labelledby="about-title">
+  <div class="wrap">
+    <p class="eyebrow">회사 소개</p>
+    <h2 id="about-title">기록되지 않던 실천을 남깁니다</h2>
+    <p class="body">환경 실천은 대개 기록되지 않습니다. 텀블러를 챙기고, 걷고, 자전거를 타고, 안 쓰는 물건을 나누는 일은 매일 일어나지만 어디에도 남지 않습니다. 에코퀘스트코리아는 그 행동을 남기고, 확인하고, 쌓이는 데이터로 보여 주는 일을 합니다.</p>
+    <p class="body">에코퀘스트코리아 유한회사는 2026년 4월 서울 강남구에 설립한 법인입니다. 기술과 사람을 함께 다루는 작은 회사로, 직접 만든 서비스의 품질과 그 서비스를 통해 만나는 인재의 품질을 같은 기준으로 봅니다.</p>
+    <ul class="facts">
+      <li>AI 신뢰도 기반 인증 및 배출량 산정 방식 — 특허 출원</li>
+      <li>서울형 예비사회적기업 지정 (2026년 7월)</li>
+      <li>나라장터(국가종합전자조달시스템) 등록 기업</li>
+    </ul>
+    <p class="body" style="margin-top:16px"><a href="/company.html">회사 소개 자세히 보기</a></p>
+  </div>
+</section>
+
+<section id="work" class="band" aria-labelledby="work-title">
+  <div class="wrap">
+    <p class="eyebrow">하는 일</p>
+    <h2 id="work-title">세 가지 일을 함께 합니다</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">환경행동 플랫폼</span>
+        <h3>에코퀘스트</h3>
+        <p>텀블러·줍깅·대중교통 같은 환경 미션을 사진으로 인증하면, AI 비전 모델이 신뢰도를 판단해 검증하는 시민 참여 플랫폼입니다. 쌓인 기록은 참여자의 탄소 감축 기록이 되고, 기업에는 정기 리포트로 전달됩니다.</p>
+      </div>
+      <div class="card">
+        <span class="tag">3D 환경 미션 게임</span>
+        <h3>뽀송별</h3>
+        <p>별을 여행하며 환경 미션을 하나씩 해 보는 3D 웹 게임입니다. 7개의 별과 40개의 미션이 있으며, 미션을 하지 않아도 언제든 쉬어 갈 수 있게 만들었습니다. 게임에서의 실천은 그대로 기록으로 남습니다.</p>
+      </div>
+      <div class="card">
+        <span class="tag">글로벌 인재 소싱</span>
+        <h3>한국 인재 파트너</h3>
+        <p>해외 AI 데이터·컨택센터·전문가 네트워크·미디어·게임·이커머스·엔지니어링 기업에 한국 인재를 찾아 1차 검증까지 마쳐 소개합니다. 자세한 내용은 <a href="/talent.html">기업 인재 파트너</a> 페이지에 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pposong" class="pposong" aria-labelledby="pposong-title">
+  <div class="wrap inner">
+    <div>
+      <p class="eyebrow" style="color:#8fe0ae">뽀송별 · Pposongbyeol</p>
+      <h2 id="pposong-title">서두르지 않아도 괜찮아</h2>
+      <p class="mood">별을 만나러 천천히 떠나볼까요?</p>
+      <p class="body">별을 여행하며 환경 미션을 하나씩 해 보는 3D 웹 게임입니다. 7개의 별과 40개의 미션이 있고, 미션을 하지 않아도 언제든 쉬어 갈 수 있습니다.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/game/">뽀송별 하기</a>
+      </div>
+      <span class="soon">📱 앱스토어 · 구글 플레이 <b>곳 출시</b> — 지금은 웹에서</span>
+      <p class="note">지금은 웹에서 그대로 하실 수 있습니다. 앱이 나오면 같은 별을 앱에서도 만나실 수 있어요.</p>
+    </div>
+    <div class="art">
+      <div class="shot">
+        <img src="/assets/pposong/screenshot-land.webp" alt="뽀송별 게임 화면 — 별에 착륙한 토끼 여행자" width="720" height="1280" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" aria-labelledby="contact-title">
+  <div class="wrap">
+    <div class="contact-card">
+      <div>
+        <strong id="contact-title">함께 이야기해요</strong>
+        <p>환경 미션 캠페인, 기업 대상 리포트, 한국 인재 소싱 — 무엇이든 아래 메일로 보내 주세요.</p>
+        <p class="tel">대표전화 <a href="tel:+821049237739" style="color:#eaf2ff">+82 10-4923-7739</a></p>
+      </div>
+      <a class="btn" href="mailto:info@eco-quest.kr?subject=%EC%97%90%EC%BD%94%ED%80%98%EC%8A%A4%ED%8A%B8%EC%BD%94%EB%A6%AC%EC%95%84%20%EB%AC%B8%EC%9D%98">info@eco-quest.kr</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="co">에코퀘스트코리아 유한회사 (Eco Quest Korea LC.)</p>
+    <p>대표 오현지 · 사업자등록번호 773-87-03988</p>
+    <p>서울특별시 강남구 영동대로 602, 미켈란 107 6층 152호</p>
+    <p>대표전화 <a href="tel:+821049237739">+82 10-4923-7739</a> · 문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a></p>
+    <p><a href="/company.html">회사 소개</a> · <a href="/game/">뽀송별</a> · <a href="/talent.html">기업 인재 파트너</a></p>
+    <p class="legal"><a href="/privacy">개인정보처리방침</a> · <a href="/terms">이용약관</a> · <a href="/account-delete">계정 및 데이터 삭제</a></p>
+    <p style="margin-top:10px">© 2026 Eco Quest Korea LC. All rights reserved.</p>
+  </div>
+</footer>
+
+</body>
+</html>

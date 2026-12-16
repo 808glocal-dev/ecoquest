@@ -39,6 +39,14 @@
     {
       "source": "/talent/",
       "destination": "/talent.html"
+    },
+    {
+      "source": "/game",
+      "destination": "/game/index.html"
+    },
+    {
+      "source": "/game/",
+      "destination": "/game/index.html"
     }
   ]
 }

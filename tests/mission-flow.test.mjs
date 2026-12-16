@@ -81,9 +81,9 @@ test('카메라 모달은 게임 엔진을 멈추지 않는다(engine을 건드�
 });
 
 test('캐시 갱신 버전이 이어서 올라갔다', () => {
-  const root=read('../index.html'),game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(root.includes('/game/main.js?v=25'),'루트 index.html main.js v25');
+  /* 2026-12-16: 첫 화면이 회사 홈페이지로 바뀌어 게임 화면은 /game/ 한 곳에서만 서비스됩니다. */
+  const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=25'),'game/index.html main.js v25');
   assert(main.includes("from './data.js?v=17'"),'main.js data.js v17');
-  assert(/pposong-live-v26-\d{8}/.test(sw),'service-worker CACHE v26');
+  assert(/pposong-live-v27-\d{8}/.test(sw),'service-worker CACHE v27');
 });

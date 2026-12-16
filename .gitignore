@@ -7,3 +7,11 @@ release/*.apk
 release/*.log
 *.iml
 .DS_Store
+
+# Secrets / keys (never commit)
+*.p8
+*.p12
+*.mobileprovision
+*.key
+.env
+.env.*

@@ -1,0 +1,70 @@
+# 뽀송별 iOS — Codemagic 클라우드 빌드 (App Store Connect 업로드용)
+# 저장소 루트의 codemagic.yaml 을 Codemagic이 읽어 워크플로를 구성합니다.
+#
+# 사전 설정 (Codemagic 웹 화면, 한 번만)
+#  1. Team settings > Integrations > Developer Portal > Manage keys 에서
+#     App Store Connect API 키를 이름 그대로 "EcoQuest ASC" 로 등록
+#     (Issuer ID, Key ID, AuthKey_xxxx.p8 파일)
+#  2. Application/Team settings > Environment variables 에 비밀 변수
+#     CERTIFICATE_PRIVATE_KEY (2048비트 RSA 개인키) 등록
+#       - 이 키로 Apple Developer 포털에 Apple Distribution 인증서를 자동 생성/매칭합니다.
+#  3. App Store Connect 에 앱 레코드(번들 ID kr.ecoquest.app)가 있어야 업로드됩니다.
+workflows:
+  ios-appstore:
+    name: 뽀송별 iOS App Store
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: EcoQuest ASC
+    environment:
+      node: 24          # Capacitor 9 CLI 는 Node.js 24 이상 필요
+      xcode: latest     # Capacitor 9 는 Xcode 27 이상 필요
+      vars:
+        BUNDLE_ID: "kr.ecoquest.app"
+        TEAM_ID: "HHRL6XLZ85"
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        MARKETING_VERSION: "1.0"
+    scripts:
+      - name: Install npm dependencies
+        script: npm ci
+      - name: Sync Capacitor iOS project
+        script: npx cap sync ios
+      - name: Initialize keychain
+        script: keychain initialize
+      - name: Fetch (or create) iOS App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Configure Xcode code signing
+        script: |
+          xcode-project use-profiles \
+            --project "$XCODE_PROJECT" \
+            --archive-method app-store
+      - name: Set build number
+        script: |
+          # App Store Connect 는 같은 버전(1.0) 안에서 빌드 번호가 겹치면 거절한다.
+          # 날짜·시각 기반 번호(UTC yyMMddHHmm)로 겹치지 않게 한다.
+          BUILD_NUM="$(date -u +%y%m%d%H%M)"
+          echo "Build number: $BUILD_NUM"
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUM"
+          agvtool new-marketing-version "$MARKETING_VERSION"
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        # 업로드만 한다. TestFlight 베타 심사·App Store 심사 제출은 하지 않는다.
+        submit_to_testflight: false
+        submit_to_app_store: false

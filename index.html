@@ -99,6 +99,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-
 .nav .nav-cta{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;
   border-radius:999px;background:var(--green);color:#fff;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .nav .nav-cta:hover{background:var(--green-dark)}
+.nav .nav-cta .cta-short{display:none}
 
 /* ── 히어로 ── */
 .hero{padding:44px 0 40px;background:#fff;border-bottom:1px solid var(--line)}
@@ -181,10 +182,17 @@ footer .legal a{white-space:nowrap}
 @media(min-width:900px){
   .hero .wrap{grid-template-columns:1.2fr .8fr;gap:44px}
 }
+@media(max-width:360px){
+  .nav .nav-cta .cta-full{display:none}
+  .nav .nav-cta .cta-short{display:inline}
+}
 @media(max-width:400px){
   .brand small{display:none}
-  .nav{padding:10px 16px;gap:10px}
-  .nav .nav-cta{padding:0 12px;font-size:13.5px}
+  .brand{overflow:hidden}
+  .brand span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .brand img{width:32px;height:32px;border-radius:9px}
+  .nav{padding:10px 14px;gap:8px}
+  .nav .nav-cta{padding:0 12px;font-size:13.5px;min-height:38px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -207,7 +215,7 @@ footer .legal a{white-space:nowrap}
     <a href="#pposong">뽀송별</a>
     <a href="#contact">문의</a>
   </nav>
-  <a class="nav-cta" href="/game/">뽀송별 하기</a>
+  <a class="nav-cta" href="/game/" aria-label="뽀송별 하기"><span class="cta-full">뽀송별 하기</span><span class="cta-short" aria-hidden="true">뽀송별</span></a>
 </div>
 </header>
 

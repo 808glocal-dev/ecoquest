@@ -19,6 +19,8 @@ workflows:
     environment:
       node: 24          # Capacitor 9 CLI 는 Node.js 24 이상 필요
       xcode: latest     # Capacitor 9 는 Xcode 27 이상 필요
+      groups:
+        - code_signing  # Codemagic UI 변수 그룹: CERTIFICATE_PRIVATE_KEY (비밀)
       vars:
         BUNDLE_ID: "kr.ecoquest.app"
         TEAM_ID: "HHRL6XLZ85"

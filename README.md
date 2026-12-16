@@ -1,6 +1,6 @@
 # 뽀송별 앱 껍데기 (EcoQuest / eco-quest.kr)
 
-Capacitor 9 기반 하이브리드 앱입니다. **https://eco-quest.kr** 을 WebView로 띄우고, 스토어 제출에 필요한 껍데기(아이콘·스플래시·권한·뒤로가기·오프라인 안내)를 갖췄습니다.
+Capacitor 9 기반 하이브리드 앱입니다. **https://eco-quest.kr/game/** 을 WebView로 띄우고, 스토어 제출에 필요한 껍데기(아이콘·스플래시·권한·뒤로가기·오프라인 안내)를 갖췄습니다.
 
 - 앱 이름: **뽀송별**
 - 패키지 / 번들 ID: **`kr.ecoquest.app`** ← 최초 배포 후에는 변경 불가
@@ -22,13 +22,16 @@ apps/ecoquest-app/
 
 ## 1. 설정 요약 (`capacitor.config.json`)
 
+> 2026-12-16: 사이트 첫 화면이 회사 홈페이지가 되면서 앱이 여는 주소를 `https://eco-quest.kr/game/` 으로 옮겼습니다.
+> 앱은 홈페이지를 거치지 않고 게임으로 시작합니다. 설정을 바꾼 뒤에는 `npx cap sync` 로 네이티브 사본을 다시 만들어 주세요.
+
 ```json
 {
   "appId": "kr.ecoquest.app",
   "appName": "뽀송별",
   "webDir": "www",
   "server": {
-    "url": "https://eco-quest.kr",     // 항상 라이브 사이트를 로드 (웹 배포 = 앱 업데이트)
+    "url": "https://eco-quest.kr/game/",  // 앱은 게임 화면으로 바로 시작 (2026-12-16 홈페이지는 / 로 분리)
     "androidScheme": "https",
     "cleartext": false,
     "errorPath": "error.html",          // 오프라인 시 로컬 안내 화면

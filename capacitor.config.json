@@ -3,7 +3,7 @@
   "appName": "뽀송별",
   "webDir": "www",
   "server": {
-    "url": "https://eco-quest.kr",
+    "url": "https://eco-quest.kr/game/",
     "androidScheme": "https",
     "cleartext": false,
     "errorPath": "error.html",

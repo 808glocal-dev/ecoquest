@@ -2,11 +2,11 @@
 # 저장소 루트의 codemagic.yaml 을 Codemagic이 읽어 워크플로를 구성합니다.
 #
 # 사전 설정 (Codemagic 웹 화면, 한 번만)
-#  1. Team settings > Integrations > Developer Portal > Manage keys 에서
+#  1. Settings > Integrations > Developer Portal > Connect 에서
 #     App Store Connect API 키를 이름 그대로 "EcoQuest ASC" 로 등록
 #     (Issuer ID, Key ID, AuthKey_xxxx.p8 파일)
-#  2. Application/Team settings > Environment variables 에 비밀 변수
-#     CERTIFICATE_PRIVATE_KEY (2048비트 RSA 개인키) 등록
+#  2. Application settings > Environment variables 에 비밀 변수
+#     CERTIFICATE_PRIVATE_KEY_B64 (2048비트 RSA 개인키의 base64 한 줄) 을 그룹 code_signing 으로 등록
 #       - 이 키로 Apple Developer 포털에 Apple Distribution 인증서를 자동 생성/매칭합니다.
 #  3. App Store Connect 에 앱 레코드(번들 ID kr.ecoquest.app)가 있어야 업로드됩니다.
 workflows:
@@ -20,7 +20,7 @@ workflows:
       node: 24          # Capacitor 9 CLI 는 Node.js 24 이상 필요
       xcode: latest     # Capacitor 9 는 Xcode 27 이상 필요
       groups:
-        - code_signing  # Codemagic UI 변수 그룹: CERTIFICATE_PRIVATE_KEY (비밀)
+        - code_signing  # Codemagic UI 변수 그룹: CERTIFICATE_PRIVATE_KEY_B64 (비밀, RSA 키 base64)
       vars:
         BUNDLE_ID: "kr.ecoquest.app"
         TEAM_ID: "HHRL6XLZ85"
@@ -34,11 +34,17 @@ workflows:
         script: npx cap sync ios
       - name: Initialize keychain
         script: keychain initialize
+      - name: Prepare certificate private key file
+        script: |
+          # Codemagic 변수 입력창은 한 줄만 받으므로 base64 로 저장한 키를 원래 PEM 으로 되돌린다.
+          printf '%s' "$CERTIFICATE_PRIVATE_KEY_B64" | openssl base64 -d -A > "$HOME/codemagic_cert_key.pem"
+          chmod 600 "$HOME/codemagic_cert_key.pem"
       - name: Fetch (or create) iOS App Store signing files
         script: |
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --certificate-key "@file:$HOME/codemagic_cert_key.pem"
       - name: Add certificates to keychain
         script: keychain add-certificates
       - name: Configure Xcode code signing

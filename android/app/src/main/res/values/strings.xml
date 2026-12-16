@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">뽀송별</string>
+    <string name="title_activity_main">뽀송별</string>
+    <string name="package_name">kr.ecoquest.app</string>
+    <string name="custom_url_scheme">kr.ecoquest.app</string>
+</resources>

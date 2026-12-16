@@ -1,0 +1,38 @@
+{
+  "appId": "kr.ecoquest.app",
+  "appName": "뽀송별",
+  "webDir": "www",
+  "server": {
+    "url": "https://eco-quest.kr",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "error.html",
+    "allowNavigation": [
+      "eco-quest.kr",
+      "*.eco-quest.kr",
+      "accounts.google.com",
+      "*.google.com",
+      "*.googleapis.com",
+      "ecoquest-c6380.firebaseapp.com",
+      "*.firebaseapp.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#090f24",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#090f24",
+      "overlaysWebView": false
+    }
+  }
+}

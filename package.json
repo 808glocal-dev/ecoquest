@@ -1,0 +1,19 @@
+{
+  "name": "ecoquest-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EcoQuest / 뽀송별 3D 우주형 환경행동 플랫폼 앱 껍데기 (Capacitor)",
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0"
+  }
+}

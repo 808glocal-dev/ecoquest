@@ -1,0 +1,89 @@
+/* 미션 누르는 순간 카메라 열기(2026-12-16) — 순수 판단 + 화면 연결 점검
+   네트워크·Firebase·브라우저 없이 node --test 로 돕니다. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {planMissionTap,shouldRefreshPanelOnArrival} from '../game/mission-flow.js';
+import {MISSIONS} from '../game/missions.js';
+
+const read=path=>fs.readFileSync(new URL(path,import.meta.url),'utf8');
+const mission=MISSIONS.find(m=>m.id==='m1'); // planet: forest
+const station={i:0,x:10,z:-4,kind:'mission',missionId:'m1'};
+
+test('미션을 누르는 순간: 같은 별에 착륙해 있으면 카메라를 바로 열고 그동안 걸어간다', () => {
+  const plan=planMissionTap(mission,{mode:'land',worldId:'forest',station,nearMissionId:'',avatar:{x:0,z:7}});
+  assert.equal(plan.cameraNow,true,'도착을 기다리지 않고 바로 카메라');
+  assert.equal(plan.onPlanet,true);
+  assert.equal(plan.atPlace,false);
+  assert.equal(plan.walk,true,'걷기도 그대로 유지');
+  assert(plan.destination,'걸을 목적지가 있다');
+  /* 장소에서 토끼 쪽으로 1.7만큼 떨어진 자리 — 예전 산책하기 버튼과 같은 목적지 */
+  const dx=0-station.x,dz=7-station.z,d=Math.hypot(dx,dz);
+  assert(Math.abs(plan.destination.x-(station.x+dx/d*1.7))<1e-9);
+  assert(Math.abs(plan.destination.z-(station.z+dz/d*1.7))<1e-9);
+  /* 목적지가 도착 판정 반경(2.2) 안이라 엔진이 걸어가 도착하면 장소로 인식한다 */
+  assert(Math.hypot(plan.destination.x-station.x,plan.destination.z-station.z)<2.2);
+});
+
+test('이미 미션 장소에 있으면 걷지 않고 카메라만 바로 연다', () => {
+  const plan=planMissionTap(mission,{mode:'land',worldId:'forest',station,nearMissionId:'m1',avatar:{x:10.5,z:-3.5}});
+  assert.equal(plan.cameraNow,true);
+  assert.equal(plan.atPlace,true);
+  assert.equal(plan.walk,false);
+  assert.equal(plan.destination,null);
+});
+
+test('다른 별·우주에 있을 때도 카메라는 바로 열고, 걸을 수 없으면 걷지 않는다', () => {
+  for(const opts of [
+    {mode:'orbit',worldId:'',station:null,nearMissionId:'',avatar:{x:0,z:7}},
+    {mode:'land',worldId:'home',station:null,nearMissionId:'',avatar:{x:0,z:7}},
+    {mode:'land',worldId:'forest',station:null,nearMissionId:'',avatar:{x:0,z:7}},
+  ]){
+    const plan=planMissionTap(mission,opts);
+    assert.equal(plan.cameraNow,true,'카메라는 언제나 바로');
+    assert.equal(plan.walk,false);
+    assert.equal(plan.destination,null);
+  }
+});
+
+test('도착했을 때 미션 패널만 새 상태로 갱신하고, 검증 중·다른 미션 패널은 건드리지 않는다', () => {
+  assert.equal(shouldRefreshPanelOnArrival('',null,'m1'),true,'패널이 닫혀 있으면 예전처럼 연다');
+  assert.equal(shouldRefreshPanelOnArrival('mission','m1','m1'),true,'같은 미션 패널은 갱신');
+  assert.equal(shouldRefreshPanelOnArrival('mission','m1','m2'),false,'다른 미션 패널은 그대로');
+  assert.equal(shouldRefreshPanelOnArrival('verifying','m1','m1'),false,'검증 중 패널은 그대로');
+  assert.equal(shouldRefreshPanelOnArrival('quests',null,'m1'),false,'미션 목록은 그대로');
+});
+
+test('main.js: 미션 목록 항목은 chooseMission으로 이어지고 즉시 촬영을 시작한다', () => {
+  const main=read('../game/main.js');
+  assert(/b\.addEventListener\('click',\(\)=>chooseMission\(m\)\)/.test(main),'목록 항목 클릭 → chooseMission');
+  const fn=main.match(/function chooseMission\(m\)\{([\s\S]*?)\n\}/);
+  assert(fn,'chooseMission 함수가 있다');
+  const body=fn[1];
+  const order=['walkToMissionStation(m)','selectMission(m)','startPhotoCapture()'].map(s=>body.indexOf(s));
+  assert(order.every(i=>i>=0),'걷기 시작 → 미션 패널 → 카메라 순서');
+  assert(order[0]<order[1]&&order[1]<order[2],'카메라를 열기 전에 걷기를 먼저 시작한다');
+  assert(/import \{planMissionTap,shouldRefreshPanelOnArrival\} from '\.\/mission-flow\.js\?v=1'/.test(main));
+  /* 기존 '여기서 AI 사진 인증하기' 경로는 남아 있다 */
+  assert(main.includes("여기서 AI 사진 인증하기"));
+  /* 도착 시 패널을 다시 그릴 때 판단 함수를 거친다 */
+  assert(main.includes('shouldRefreshPanelOnArrival(panelKind,activeMission?.id,m.id)'));
+  /* 안내 문구도 새 흐름을 말한다 */
+  assert(main.includes('미션 목록에서 미션을 누르면 카메라가 바로 열리고'));
+});
+
+test('카메라 모달은 게임 엔진을 멈추지 않는다(engine을 건드리지 않는 오버레이)', () => {
+  const camera=read('../game/camera.js');
+  const main=read('../game/main.js');
+  assert(!/engine\./.test(camera.replace(/engine\b/g,'engine')),'camera.js는 엔진 상태를 건드리지 않는다');
+  assert(!/suspended\s*=/.test(camera),'camera.js가 엔진을 멈추지 않는다');
+  assert(main.includes("if(modal) return;")||camera.includes('if (modal) return;'),'카메라 모달은 한 번에 하나만(중복 열림 방지)');
+});
+
+test('캐시 갱신 버전이 이어서 올라갔다', () => {
+  const root=read('../index.html'),game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
+  assert(root.includes('/game/main.js?v=25'),'루트 index.html main.js v25');
+  assert(game.includes('./main.js?v=25'),'game/index.html main.js v25');
+  assert(main.includes("from './data.js?v=17'"),'main.js data.js v17');
+  assert(/pposong-live-v26-\d{8}/.test(sw),'service-worker CACHE v26');
+});

@@ -1,17 +1,21 @@
 // EcoQuest Service Worker
 // 버전 올릴 때마다 CACHE 이름의 숫자를 바꾸면 사용자 기기에서 자동 갱신됨
-const CACHE = 'pposong-live-v26-20261216';
+// 2026-12-16: 사이트 첫 화면이 게임에서 회사 홈페이지로 바뀌고 게임은 /game/ 으로 옮겨 가서 v27로 올립니다.
+const CACHE = 'pposong-live-v27-20261216';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [
   '/',
   '/index.html',
+  '/game/',
+  '/game/index.html',
   '/manifest.json'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {})
+    /* 한 파일이 실패해도 나머지는 캐시되도록 하나씩 담습니다. */
+    caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {}))))
   );
   self.skipWaiting();
 });
@@ -44,6 +48,8 @@ self.addEventListener('fetch', (e) => {
 
   // HTML 문서(네비게이션): 네트워크 우선, 실패 시 캐시 (오프라인 대비)
   if (req.mode === 'navigate') {
+    /* 오프라인일 때 게임 화면(/game/...)은 게임 셸로, 그 밖의 주소는 홈으로 이어 줍니다. */
+    const fallback = url.pathname.startsWith('/game') ? '/game/index.html' : '/index.html';
     e.respondWith(
       fetch(req)
         .then((res) => {
@@ -51,7 +57,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/index.html')))
+        .catch(() => caches.match(req).then((r) => r || caches.match(fallback)))
     );
     return;
   }

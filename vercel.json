@@ -40,5 +40,12 @@
       "source": "/talent/",
       "destination": "/talent.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/game",
+      "destination": "/game/",
+      "permanent": false
+    }
   ]
 }

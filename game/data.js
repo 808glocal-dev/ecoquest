@@ -73,6 +73,27 @@ export function initAppAuth(){
   const q=window.__pposongAuthQueue;
   if(Array.isArray(q)&&q.length){const items=q.splice(0,q.length);items.forEach(p=>window.__pposongAuthHandle(p))}
  }catch(e){}
+ /* iOS: 커스텀 스킴 복귀(kr.ecoquest.app://auth?id_token=...&state=...)는 @capacitor/app 의 appUrlOpen 으로 들어옵니다.
+    Android 는 MainActivity 가 같은 형상의 payload 를 __pposongAuthQueue/__pposongAuthHandle 로 넣어 줍니다. */
+ try{
+  const cap=typeof window!=='undefined'?window.Capacitor:null;
+  const app=cap&&cap.Plugins&&cap.Plugins.App;
+  if(!window.__pposongAppUrlBound&&app&&typeof app.addListener==='function'&&typeof cap.getPlatform==='function'&&cap.getPlatform()==='ios'){
+   window.__pposongAppUrlBound=true;
+   app.addListener('appUrlOpen',(ev)=>{
+    try{
+     const u=new URL(String((ev&&ev.url)||''));
+     if(u.protocol!=='kr.ecoquest.app:'||u.hostname!=='auth')return;
+     const idToken=u.searchParams.get('id_token');
+     if(!idToken)return;
+     const payload={id_token:idToken};
+     const state=u.searchParams.get('state');
+     if(state)payload.state=state;
+     if(typeof window.__pposongAuthHandle==='function')window.__pposongAuthHandle(payload);
+    }catch(e){console.warn('앱 로그인 링크를 읽지 못했습니다',e)}
+   });
+  }
+ }catch(e){}
 }
 export async function login(){
  if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}

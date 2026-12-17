@@ -85,6 +85,6 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
      2026-12-17: 내 정보·로그아웃 화면을 넣으며 main.js v26, style.css v14 로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=26'),'game/index.html main.js v26');
-  assert(main.includes("from './data.js?v=18'"),'main.js data.js v18');
+  assert(main.includes("from './data.js?v=19'"),'main.js data.js v18');
   assert(/pposong-live-v27-\d{8}/.test(sw),'service-worker CACHE v27');
 });

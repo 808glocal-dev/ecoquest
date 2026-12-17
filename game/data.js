@@ -10,6 +10,7 @@ export async function initializeSession(){if(initPromise)return initPromise;init
  A=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js');
  F=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js');
  const app=fa.getApps().length?fa.getApps()[0]:fa.initializeApp(CONFIG);auth=A.getAuth(app);db=F.getFirestore(app);
+ A.getRedirectResult(auth).catch(e=>console.warn('리디렉트 결과 확인 실패',e?.code||e));
  A.onAuthStateChanged(auth,async next=>{
   /* 로그아웃하면 남아 있던 접속 문서를 바로 지웁니다(다른 여행자에게 보이지 않게). */
   if(!next&&user&&db){try{await F.deleteDoc(F.doc(db,'pposongPresence',user.uid))}catch(e){console.warn('접속 문서 정리 실패',e?.code||e)}}
@@ -20,7 +21,7 @@ export async function initializeSession(){if(initPromise)return initPromise;init
    웹뷰 대신 크롬 커스텀 탭으로 /app-auth.html 을 열어 로그인하고, 끝나면 그 페이지가
    kr.ecoquest.app://auth?id_token=...&state=... 로 앱을 다시 부릅니다.
    앱(native)은 그 결과를 웹뷰에 넣어 주고, 여기 completeAppLogin 이 Firebase 세션을 만듭니다.
-   웹브라우저에서는 지금처럼 signInWithPopup 을 씁니다. */
+   웹브라우저에서는 같은 창에서 구글을 거쳐 돌아오는 signInWithRedirect 를 씁니다. */
 const APP_AUTH_PAGE='https://eco-quest.kr/app-auth.html';
 const APP_AUTH_STATE_KEY='eq_app_auth_state';
 const APP_AUTH_TOKEN_KEY='eq_app_auth_token';
@@ -101,7 +102,9 @@ export async function login(){
   await openAppGoogleLogin();
   return null; // 결과는 kr.ecoquest.app://auth 로 돌아와 completeAppLogin 이 처리합니다.
  }
- return A.signInWithPopup(auth,new A.GoogleAuthProvider())
+ /* 아이폰 사파리은 팝업 창을 바로 닫아 버려(팝업 클로즈드 바이 유저) 같은 창에서 구글을 거쳐 돌아오는 리디렉트 로그인을 씁니다. 결과는 initializeSession 의 getRedirectResult 가 받습니다. */
+ await A.signInWithRedirect(auth,new A.GoogleAuthProvider());
+ return null
 }
 export async function logout(){if(auth)await A.signOut(auth)}
 export async function fetchProfile(){if(!user||!db)return null;const s=await F.getDoc(F.doc(db,'users',user.uid));profile=s.exists()?s.data():null;emit();return profile}

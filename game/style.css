@@ -137,3 +137,7 @@
 /* 가장 가까운 쓰레기 이름표(2026-12-12): 작은 화면에서도 주울 것을 찾기 쉽게 */
 .trash-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .trash-hint{position:absolute;left:0;top:0;display:none;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;background:#0b1c33b8;border:1px solid #ffffff33;color:#f3fbff;font-size:11.5px;line-height:1.3;white-space:nowrap;backdrop-filter:blur(4px);will-change:transform}
+
+/* 내 정보(계정) 화면(2026-12-17): 로그아웃 단추를 손가락으로 누르기 좋은 폭으로 */
+.wide{width:100%;min-height:46px}
+#panel .quiet.wide{display:block}

@@ -524,12 +524,18 @@ function renderAccount(){
 }
 async function doLogout(){
  try{
+  /* 아직 로그인 상태일 때 접속 문서부터 정리합니다. 로그아웃한 뒤에는 권한이 없어 지울 수 없어요. */
+  try{await exitSharedPlanet();share=false}catch(e){console.warn('[account] 접속 정리 실패',e?.code||e)}
   await logout();
-  notify('로그아웃했어요. 다음에 다시 로그인하면 기록이 그대로 보여요.');
  }catch(e){
   console.warn('[account] 로그아웃 실패',e);
   notify('로그아웃하지 못했어요: '+(e?.message||'알 수 없는 오류'));
+  return;
  }
+ /* signOut 은 바로 끝나지만 화면 상태는 잠시 뒤에 바뀝니다. 실제로 나갔는지 확인하고 알려 줍니다. */
+ for(let i=0;i<20&&getSession().user;i++)await new Promise(r=>setTimeout(r,100));
+ if(getSession().user)notify('로그아웃을 마무리하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+ else notify('로그아웃했어요. 다음에 다시 로그인하면 기록이 그대로 보여요.');
  if(panelKind==='account')renderAccount();
 }
 /* ── 여행자 만나기 화면과 흐름 ─────────────────────────────────────────── */

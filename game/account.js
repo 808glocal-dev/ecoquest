@@ -31,8 +31,15 @@ function paintLogout(host, confirming, onLogout) {
   }
   host.append(makeElement('p', 'status', '로그아웃할까요? 다시 로그인하면 기록이 그대로 보여요.'));
   const row = makeElement('div', 'row');
-  row.append(makeButton('로그아웃하기', () => { host.replaceChildren(); Promise.resolve(onLogout && onLogout()).catch(() => {}); }, 'quiet'));
-  row.append(makeButton('그만두기', () => paintLogout(host, false, onLogout), 'pill'));
+  const no = makeButton('그만두기', () => paintLogout(host, false, onLogout), 'pill');
+  const yes = makeButton('로그아웃하기', () => {
+    /* 두 번 눌리지 않게 잠그고, 실제 처리는 main.js 의 doLogout 이 맡습니다. */
+    yes.disabled = true;
+    no.disabled = true;
+    yes.textContent = '로그아웃하는 중…';
+    Promise.resolve(onLogout && onLogout()).catch(() => {});
+  }, 'quiet');
+  row.append(yes, no);
   host.append(row);
 }
 

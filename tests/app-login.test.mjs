@@ -57,7 +57,12 @@ test('게임 화면 위쪽 계정 칩이 내 정보(로그아웃) 화면을 연�
 
 test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대로 탄다', () => {
   const main = read('../game/main.js');
-  assert(/async function doLogout\(\)\{\s*try\{\s*await logout\(\)/.test(main.replace(/\n\s+/g, '\n')), 'doLogout 은 await logout() 을 부릅니다');
+  const body = main.slice(main.indexOf('async function doLogout()'));
+  const fn = body.slice(0, body.indexOf('\n}\n') + 3);
+  /* 로그아웃하기 전에 접속 문서를 먼저 정리해야 합니다(로그아웃 뒤에는 권한이 없어요). */
+  assert(fn.indexOf('exitSharedPlanet()') > -1, 'doLogout 은 접속 문서를 먼저 정리합니다');
+  assert(fn.indexOf('exitSharedPlanet()') < fn.indexOf('await logout()'), '접속 정리가 로그아웃보다 앞서야 합니다');
+  assert(fn.includes('await logout()'), 'doLogout 은 await logout() 을 부릅니다');
   /* 로그아웃하면 여행자 공개·인사함·대화 구독이 닫히는 기존 처리가 살아 있어야 합니다. */
   assert(main.includes('if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout();peerChat.clear();stopAllChatPreviews()}'));
   const data = read('../game/data.js');

@@ -72,7 +72,21 @@ test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대�
 test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려온다', () => {
   const html = read('../game/index.html');
   assert(/style\.css\?v=16/.test(html), 'style.css?v=16');
-  assert(/main\.js\?v=30/.test(html), 'main.js?v=30');
+  assert(/main\.js\?v=31/.test(html), 'main.js?v=31');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
+});
+
+test('앱 번들(로컬 오리진)에서도 인증·API·사이트 링크가 맞게 동작한다', () => {
+  const data = read('../game/data.js');
+  /* 앱은 로컬 오리진에서 열리므로 미션 인증 API 를 사이트 주소로 절대 경로로 부릅니다. */
+  assert(data.includes("fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify'"), '앱에서는 인증 API 를 사이트 절대 주소로 부릅니다');
+  /* iOS 는 ASWebAuthenticationSession 네이티브 플러그인으로 로그인 결과를 직접 받습니다. */
+  assert(data.includes("p.AppAuthSession.start({url,callbackScheme:'kr.ecoquest.app'})"), 'iOS 앱 로그인은 AppAuthSession 을 씁니다');
+  assert(data.includes('export function openSitePath'), '사이트 안쪽 링크를 브라우저로 여는 함수');
+  const main = read('../game/main.js');
+  assert(main.includes("isAppShell()&&href.startsWith('/')&&!href.startsWith('//')"), '앱에서는 /privacy 같은 링크를 앱 안에서 열지 않습니다');
+  const api = read('../api/pposong-verify.js');
+  assert(api.includes("'capacitor://localhost'") && api.includes("'https://localhost'"), '앱 출처 CORS 허용');
+  assert(api.includes("req.method==='OPTIONS'"), 'CORS 사전 요청(OPTIONS) 응답');
 });

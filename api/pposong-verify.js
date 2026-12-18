@@ -3,10 +3,16 @@ import admin from 'firebase-admin';
 import catalog from '../lib/mission-catalog.js';
 function loadServiceAccount(){const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;if(!raw)throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is missing'),{code:'config'});let obj;try{obj=JSON.parse(raw)}catch(e){throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON'),{code:'config'})}if(typeof obj==='string'){try{obj=JSON.parse(obj)}catch(e){throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is double encoded'),{code:'config'})}}if(!obj||typeof obj!=='object'||!obj.client_email||!obj.private_key)throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is incomplete'),{code:'config'});obj.private_key=String(obj.private_key).replace(/\\n/g,'\n');return obj}
 function bootstrap(){if(admin.apps.length)return admin.app();return admin.initializeApp({credential:admin.credential.cert(loadServiceAccount())})}
+/* 앱(번들)은 capacitor://localhost(iOS)·https://localhost(Android) 출처에서 이 API 를 부릅니다.
+   Bearer 토큰으로만 인증하므로 쿠키는 쓰지 않고, 앱 출처에만 CORS 를 허용합니다. */
+const APP_ORIGINS=new Set(['https://eco-quest.kr','https://www.eco-quest.kr','capacitor://localhost','https://localhost','ionic://localhost']);
+function allowCors(req,res){const origin=String((req.headers&&req.headers.origin)||'');if(APP_ORIGINS.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Max-Age','86400')}}
 const error=(res,status,message)=>res.status(status).json({error:message});
 const KST=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function parseReply(v){const t=v?.candidates?.[0]?.content?.parts?.[0]?.text||'';try{return JSON.parse(t)}catch{const m=t.match(/\{[\s\S]*?\}/);if(m){try{return JSON.parse(m[0])}catch{}}return null}}
 export default async function handler(req,res){
+ allowCors(req,res);
+ if(req.method==='OPTIONS'){res.status(204).end();return}
  if(req.method!=='POST')return error(res,405,'POST 요청만 가능해요');
  if(!process.env.GEMINI_API_KEY||!process.env.FIREBASE_SERVICE_ACCOUNT_JSON){const missing=[];if(!process.env.GEMINI_API_KEY)missing.push('GEMINI_API_KEY');if(!process.env.FIREBASE_SERVICE_ACCOUNT_JSON)missing.push('FIREBASE_SERVICE_ACCOUNT_JSON');return res.status(503).json({error:'인증 서버 설정이 아직 완료되지 않았어요',missing})}
  const {missionId,imageBase64}=req.body||{},mission=catalog.find(m=>m.id===missionId);

@@ -22,6 +22,7 @@ export async function initializeSession(){if(initPromise)return initPromise;init
    kr.ecoquest.app://auth?id_token=...&state=... 로 앱을 다시 부릅니다.
    앱(native)은 그 결과를 웹뷰에 넣어 주고, 여기 completeAppLogin 이 Firebase 세션을 만듭니다.
    웹브라우저에서는 같은 창에서 구글을 거쳐 돌아오는 signInWithRedirect 를 씁니다. */
+const SITE_ORIGIN='https://eco-quest.kr';
 const APP_AUTH_PAGE='https://eco-quest.kr/app-auth.html';
 const APP_AUTH_STATE_KEY='eq_app_auth_state';
 const APP_AUTH_TOKEN_KEY='eq_app_auth_token';
@@ -34,8 +35,33 @@ function newAppAuthState(){try{const raw=(typeof crypto!=='undefined'&&crypto.ra
 export async function openAppGoogleLogin(){
  const p=nativePlugins(),s=newAppAuthState();
  const url=APP_AUTH_PAGE+'?app=1'+(s?'&state='+encodeURIComponent(s):'');
+ /* iOS: Browser(SFSafariViewController)는 사용자 지정 스킴(kr.ecoquest.app://) 복귀를 놓치는 일이 있어,
+    ASWebAuthenticationSession(네이티브 AppAuthSession)으로 로그인하고 결과 주소를 직접 돌려받습니다. */
+ const cap=typeof window!=='undefined'?window.Capacitor:null;
+ const ios=!!(cap&&typeof cap.getPlatform==='function'&&cap.getPlatform()==='ios');
+ if(ios&&p&&p.AppAuthSession&&typeof p.AppAuthSession.start==='function'){
+  let res=null,failed=null;
+  try{res=await p.AppAuthSession.start({url,callbackScheme:'kr.ecoquest.app'})}catch(e){failed=e}
+  if(failed){
+   if(failed.code==='CANCELED'||/cancel/i.test(String(failed.message||'')))return null;
+   console.warn('iOS 로그인 세션을 쓰지 못해 브라우저 탭으로 다시 시도합니다',failed);
+  }else{
+   const cb=new URL(String((res&&res.url)||''));
+   if(cb.protocol==='kr.ecoquest.app:'&&cb.hostname==='auth'){
+    const idToken=cb.searchParams.get('id_token');
+    if(idToken){const payload={id_token:idToken};const st=cb.searchParams.get('state');if(st)payload.state=st;await completeAppLogin(payload);return url}
+   }
+   throw Error('로그인 결과 주소를 읽지 못했어요');
+  }
+ }
  if(p&&p.Browser&&p.Browser.open){try{await p.Browser.open({url})}catch(e){window.open(url,'_blank');return url}return url}
  window.open(url,'_blank','noopener');return url;
+}
+/* 앱(번들)에서는 사이트 안쪽 주소(/privacy·/terms·/company.html 등)를 브라우저 탭으로 엽니다. */
+export function openSitePath(path){
+ const url=SITE_ORIGIN+String(path||'/');
+ try{const p=nativePlugins();if(isAppShell()&&p&&p.Browser&&p.Browser.open){p.Browser.open({url});return}}catch(e){console.warn('브라우저 탭 열기 실패',e)}
+ try{window.open(url,'_blank','noopener')}catch(e){}
 }
 /* 크롬에서 돌아온 구글 ID 토큰으로 웹뷰의 Firebase 세션을 만듭니다. */
 export function completeAppLogin(payload){
@@ -111,7 +137,7 @@ export async function fetchProfile(){if(!user||!db)return null;const s=await F.g
 export function getSession(){return{user,profile,ready}}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}
 export async function getGlobal(){if(!db)return null;const d=await F.getDoc(F.doc(db,'stats','global'));return d.exists()?d.data():null}
-export async function submitVerifiedMission(missionId,imageBase64){if(!user)throw Error('로그인이 필요해요');let token=await user.getIdToken();let response=await fetch('/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
+export async function submitVerifiedMission(missionId,imageBase64){if(!user)throw Error('로그인이 필요해요');let token=await user.getIdToken();let response=await fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
 /* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다.
    별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
    목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */

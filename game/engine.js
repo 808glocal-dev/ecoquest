@@ -254,7 +254,9 @@ export class WorldEngine {
    this.add('cone',[x,y+2.84,z],[.4,.5,.4],0xfff5d6);
   }
  }
- buildAvatar(){this.rabbit=[];this.myColor=null;const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);}
+ buildAvatar(){this.rabbit=[];this.myColor=null;const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);
+  /* 메는 가방: 옆에 건 크로스백. */
+  add('sphere',[-.62,.66,.08],[.3,.34,.24],0xc99a6c);add('sphere',[-.62,.83,.14],[.25,.16,.14],0xe7bd8f);add('sphere',[-.33,1.0,.06],[.07,.52,.07],0x8a6548);}
  collectNearby(key){
   const s=this.stations.find(x=>x.kind==='collect'&&x.collectKey===key);
   if(!s)return false;
@@ -288,7 +290,7 @@ export class WorldEngine {
   this.visitors.slice(0,12).forEach(p=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
    const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
    const hit=this.ground(x,z);
-   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47]]){
+   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',-.62,.66,.08,.3,.34,.24,0xc99a6c],['sphere',-.62,.83,.14,.25,.16,.14,0xe7bd8f],['sphere',-.33,1.0,.06,.07,.52,.07,0x8a6548]]){
     this.add(shape,[x+px,py+hit,z+pz],[sx,sy,sz],color,{visitor:true})}
    this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.5,z});
   });

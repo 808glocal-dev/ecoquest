@@ -3,19 +3,9 @@
   "appName": "뽀송별",
   "webDir": "www",
   "server": {
-    "url": "https://eco-quest.kr/game/",
     "androidScheme": "https",
     "cleartext": false,
-    "errorPath": "error.html",
-    "allowNavigation": [
-      "eco-quest.kr",
-      "*.eco-quest.kr",
-      "accounts.google.com",
-      "*.google.com",
-      "*.googleapis.com",
-      "ecoquest-c6380.firebaseapp.com",
-      "*.firebaseapp.com"
-    ]
+    "errorPath": "error.html"
   },
   "android": {
     "allowMixedContent": false,

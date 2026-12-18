@@ -615,6 +615,8 @@ const PATTERNS=[
  ['^🌱 (—|[\\d,.]+)회$', (g)=>g==='—'?'🌱 — actions':`🌱 ${g} actions`],
  ['^약 (—|[\\d.]+)kg CO₂$', '~{1}kg CO₂'],
  ['^약 ([\\d.]+)kg CO₂$', '~{1}kg CO₂'],
+ ['^🌍 함께 ([\\d.]+)t CO₂$', '🌍 All together {1}t CO₂'],
+ ['^🌍 함께 ([\\d.]+)kg CO₂$', '🌍 All together {1}kg CO₂'],
 
  /* 쓰레기 줍기 */
  ['^(.+?)에서 주운 쓰레기 (\\d+)개 · 한 바퀴 (\\d+)개$', (a,b,c)=>`${tr(a)} · ${b} trash picked up · ${c} per round`],

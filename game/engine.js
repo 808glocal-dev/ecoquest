@@ -64,7 +64,7 @@ export class WorldEngine {
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
   this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
-  this.avatar={x:0,z:7,angle:0,sit:false};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.nearStation=null;
+  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
   this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
   this.earthObj=this.addSphere([44,38,-110],7,0x6ab9c8,{distantEarth:true});this.setHealing(this.heal);
   this.cb.onMode?.('land',this.world);
@@ -136,7 +136,9 @@ export class WorldEngine {
       w.id==='food'?(t<.3?'crop':t<.61?'tree':t<.86?'flower':'table'):
       w.id==='sharing'?(t<.28?'cottage':t<.59?'flower':t<.83?'lantern':'tree'):
       (t<.33?'stargem':t<.68?'lantern':t<.85?'stone':'flower');
-   const before=this.objects.length;this.spawn(kind,x,z,size,k+Math.floor(t*100));for(let q=before;q<this.objects.length;q++)this.objects[q].chunkKey=key;
+   const before=this.objects.length;this.spawn(kind,x,z,size,k+Math.floor(t*100));for(let q=before;q<this.objects.length;q++){const o=this.objects[q];o.chunkKey=key;if(kind==='tree'){o.treeLeaf=true;o.treeLeafColor=o.color;o.treeX=x;o.treeZ=z}if(kind==='cottage'){o.cottageX=x;o.cottageZ=z}}
+   if(kind==='tree'&&Math.hypot(x,z)>13&&!this.stations.some(s=>s.kind==='water'&&Math.hypot(s.x-x,s.z-z)<3))this.stations.push({i:this._sid++,x,z,kind:'water',missionId:null,missionName:null,chunkKey:key});
+   if(kind==='cottage'&&!(this.stations||[]).some(s=>s.kind==='knock'&&Math.hypot(s.x-x,s.z-z)<3))this.stations.push({i:this._sid++,x,z:z+1.6*size+.75,kind:'knock',missionId:null,missionName:null,chunkKey:key});
   }
   // 각 구역의 고정 좌표에 반짝이는 수집품을 한 개 배치해요.
   // 구역을 재방문해도 같은 수집품이 재생성되며, 주운 경우 숨겨집니다.
@@ -208,7 +210,7 @@ export class WorldEngine {
   const wanted=new Set();for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){wanted.add(`${ccx+dx},${ccz+dz}`)}
   for(const [key,ch] of this.chunks){if(wanted.has(key))continue;this.disposeGeo(ch.geo);this.chunks.delete(key)}
   this.objects=this.objects.filter(o=>!o.chunkKey||wanted.has(o.chunkKey));
-  this.stations=this.stations.filter(st=>st.kind!=='collect'||wanted.has(st.collectKey.split(':').slice(1).join(',')));
+  this.stations=this.stations.filter(st=>st.chunkKey?!wanted.has(st.chunkKey):(st.kind!=='collect'||wanted.has(st.collectKey.split(':').slice(1).join(','))));
   this.trash=(this.trash||[]).filter(t=>wanted.has(t.chunkKey));
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const x=ccx+dx,z=ccz+dz,key=`${x},${z}`;if(!this.chunks.has(key))this.makeChunk(x,z,ccx,ccz)}
  }
@@ -221,10 +223,14 @@ export class WorldEngine {
   const scenicKinds=['tree','coral','windmill','cottage','table','cottage','stargem'];
   const scenicPos=[[9,7],[-12,8],[11,-3],[-11,-6],[12,11],[-10,10],[13,-8]];
   const [px,pz]=scenicPos[worldIndex];this.spawn(scenicKinds[worldIndex],px,pz,1.7,worldIndex*7);
-  this.buildBench(4,4);this.buildBench(-6,8);
+  const b1=this.buildBench(4,4),b2=this.buildBench(-6,8);
+  this.addStation(80,[b1[0],b1[1]+.42],null,'bench');this.addStation(81,[b2[0],b2[1]+.42],null,'bench');
+  if(scenicKinds[worldIndex]==='tree')this.addStation(82,[px+1.7,pz],null,'water');
+  if(scenicKinds[worldIndex]==='cottage')this.addStation(83,[px,pz+2.4],null,'knock');
+  this.spawnButterflies();
   const recordAt=[-11,-12],shopAt=[12,-11];this.addStation(90,recordAt,null,'record');this.addStation(91,shopAt,null,'shop');this.addStation(92,[3,10],null,'play');
  }
- buildBench(x,z){const y=this.ground(x,z);for(let q of [-1,1])this.add('box',[x+q*.8,y+.42,z],[.13,.8,.2],0x8b7868);this.add('box',[x,y+.87,z],[2,.18,.65],0xb68969);this.add('box',[x,y+1.3,z-.28],[2,.55,.16],0xb68969)}
+ buildBench(x,z){const y=this.ground(x,z);for(let q of [-1,1])this.add('box',[x+q*.8,y+.42,z],[.13,.8,.2],0x8b7868);this.add('box',[x,y+.87,z],[2,.18,.65],0xb68969);this.add('box',[x,y+1.3,z-.28],[2,.55,.16],0xb68969);return [x,z]}
  addStation(i,[x,z],mission=null,kind='mission'){
   const y=this.ground(x,z),s={i,x,z,kind,missionId:mission?.id||null,missionName:mission?.name||null};this.stations.push(s);
   const color=kind==='play'?0x85e0a7:kind==='record'?0x9bbaea:kind==='shop'?0xe9b9d7:0xf4d4a2;
@@ -255,8 +261,8 @@ export class WorldEngine {
   }
  }
  buildAvatar(){this.rabbit=[];this.myColor=null;const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);
-  /* 메는 가방: 몸통과 겹치지 않게 옆으로 살짝 띄운 크로스백(가방·덮개·버클·끈). */
-  add('sphere',[-.70,.50,.26],[.255,.30,.22],0xc99a6c);add('sphere',[-.70,.62,.32],[.205,.125,.125],0xe7bd8f);add('sphere',[-.70,.63,.385],[.052,.052,.03],0xf7dc9a);add('cylinder',[-.70,1.04,.06],[.05,.56,.05],0x8a6548);}
+  /* 등에 멘 귀여운 백팩: 몸통·덮개·앞주머니·버클·손잡이·멜빵 — 몸통과 겹치지 않게 등 뒤로 띄워요. */
+  add('sphere',[0,.66,-.80],[.40,.46,.22],0xf3a9bb);add('sphere',[0,.96,-.76],[.315,.15,.185],0xffd7e0);add('sphere',[0,.56,-.97],[.24,.19,.10],0xffe6ec);add('sphere',[0,.57,-1.055],[.055,.055,.035],0xfff0b3);add('sphere',[0,1.17,-.74],[.075,.09,.075],0xe08fa3);add('sphere',[-.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[-.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[-.385,.62,-.80],[.07,.13,.10],0xffe6ec);}
  collectNearby(key){
   const s=this.stations.find(x=>x.kind==='collect'&&x.collectKey===key);
   if(!s)return false;
@@ -290,7 +296,7 @@ export class WorldEngine {
   this.visitors.slice(0,12).forEach(p=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
    const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
    const hit=this.ground(x,z);
-   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',-.70,.50,.26,.255,.30,.22,0xc99a6c],['sphere',-.70,.62,.32,.205,.125,.125,0xe7bd8f],['sphere',-.70,.63,.385,.052,.052,.03,0xf7dc9a],['cylinder',-.70,1.04,.06,.05,.56,.05,0x8a6548]]){
+   for(const [shape,px,py,pz,sx,sy,sz,color] of [['sphere',0,1,0,.64,.68,.58,c],['sphere',0,.41,0,.46,.49,.45,c],['sphere',-.26,1.84,0,.2,.49,.18,c],['sphere',.26,1.84,0,.2,.49,.18,c],['sphere',-.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',.26,1.86,.15,.125,.39,.075,0xeab9c7],['sphere',-.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',.23,1.10,.5,.075,.085,.07,0x263b47],['sphere',0,.66,-.80,.40,.46,.22,0xf3a9bb],['sphere',0,.96,-.76,.315,.15,.185,0xffd7e0],['sphere',0,.56,-.97,.24,.19,.10,0xffe6ec],['sphere',0,.57,-1.055,.055,.055,.035,0xfff0b3],['sphere',0,1.17,-.74,.075,.09,.075,0xe08fa3],['sphere',-.085,1.135,-.74,.05,.055,.06,0xe08fa3],['sphere',.085,1.135,-.74,.05,.055,.06,0xe08fa3],['sphere',-.18,.985,-.90,.06,.055,.12,0xe08fa3],['sphere',.18,.985,-.90,.06,.055,.12,0xe08fa3],['sphere',-.385,.62,-.80,.07,.13,.10,0xffe6ec]]){
     this.add(shape,[x+px,py+hit,z+pz],[sx,sy,sz],color,{visitor:true})}
    this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.5,z});
   });
@@ -313,6 +319,76 @@ export class WorldEngine {
    else if(role==='nose')part.color=colorMix(hex,0xd9798f,.4);
   });
  }
+ /* ── 별의 작은 친구들: 벤치에 앉기 · 나무에 물 주기 · 문 두드리기 · 꽃과 나비 ── */
+ spawnButterflies(){
+  this.butterflies=this.butterflies||[];
+  const w=this.world;
+  for(let k=0;k<3;k++){
+   const c=[0xfbe3ef,0xfff0b5,w.flower||0xffd1d9][k%3];
+   const body=this.add('sphere',[0,0,0],[.05,.055,.1],0x6f5f58,{butterfly:k,bf:'body'});
+   const wl=this.add('sphere',[0,0,0],[.13,.03,.15],c,{butterfly:k,bf:'wing',bfS:-1});
+   const wr=this.add('sphere',[0,0,0],[.13,.03,.15],c,{butterfly:k,bf:'wing',bfS:1});
+   this.butterflies.push({k,body,wl,wr,r:3.4+k*1.5,ph:k*2.1,alt:1.2+k*.5,sp:.42+k*.11});
+  }
+ }
+ updateButterflies(){
+  if(!this.butterflies?.length)return;
+  const a=this.avatar,t=this.now;
+  for(const b of this.butterflies){
+   const ang=t*b.sp+b.ph,x=a.x+Math.cos(ang)*b.r+Math.sin(t*2.3+b.ph)*.45,z=a.z+Math.sin(ang)*b.r+Math.cos(t*1.7+b.ph)*.45,y=this.ground(x,z)+b.alt+Math.sin(t*2.6+b.ph)*.28;
+   const hd=ang+Math.PI/2,fl=.55+.45*Math.abs(Math.sin(t*16+b.ph));
+   b.body.pos=[x,y,z];b.body.spin=-hd;
+   b.wl.pos=[x+Math.cos(hd)*-.075*fl,y+.02,z+Math.sin(hd)*-.075*fl];b.wl.size=[.145*fl,.026,.15];
+   b.wr.pos=[x+Math.cos(hd)*.075*fl,y+.02,z+Math.sin(hd)*.075*fl];b.wr.size=[.145*fl,.026,.15];
+  }
+ }
+ addFx(shape,pos,size,color,life,extra={}){const o=this.add(shape,pos,size,color,extra);o.fxLife=life;o.fxT=0;o.fx0=[...pos];this.fx.push(o);return o}
+ updateFx(dt){
+  if(!this.fx?.length)return;
+  for(let i=this.fx.length-1;i>=0;i--){const o=this.fx[i];o.fxT+=dt;const p=Math.min(1,o.fxT/o.fxLife);
+   if(o.fxKind==='drop'){o.pos[1]=o.fx0[1]-(o.fx0[1]-o.fxBase)*p;o.pos[0]=o.fx0[0]+Math.sin(o.fxT*8+(o.fxPhase||0))*.06}
+   else if(o.fxKind==='ring'){const s=.55+p*2.0;o.size=[o.fxSize0[0]*s,o.fxSize0[1]*(1-p*.45),o.fxSize0[2]*s];o.pos[1]=o.fx0[1]+p*.2}
+   else if(o.fxKind==='glow'){const s=.7+p*.5;o.size=[o.fxSize0[0]*s,o.fxSize0[1]*s,o.fxSize0[2]*s]}
+   else o.pos[1]=o.fx0[1]+Math.sin(p*Math.PI)*.55;
+   if(p>=1){this.objects=this.objects.filter(x=>x!==o);this.fx.splice(i,1)}
+  }
+ }
+ sitOnBench(st){
+  const a=this.avatar;
+  if(a.seatId===st.i){this.stand();this.cb.onStatus?.('다시 산책해요.');return false}
+  a.x=st.x;a.z=st.z;a.angle=0;a.sit=true;a.seat=.42;a.seatId=st.i;this.destination=null;this.walkVelocity=[0,0];this.cameraFocus=[a.x,a.z];
+  this.cb.onSit?.(true);this.cb.onStatus?.('🪑 벤치에 앉아 잠시 쉬어 가요.');return true;
+ }
+ stand(){const a=this.avatar;a.sit=false;a.seat=0;a.seatId=null;this.cb.onSit?.(false)}
+ waterTree(st){
+  const key=`${Math.round(st.x)},${Math.round(st.z)}`;
+  if(this.watered.has(key)){this.cb.onStatus?.('💧 이 나무는 이미 물을 줬어요. 촉촉해요.');return false}
+  this.watered.add(key);
+  const base=this.ground(st.x,st.z);
+  for(let k=0;k<9;k++){const ang=k*.7+(st.i||0),r=.25+(k%3)*.34;
+   this.addFx('sphere',[st.x+Math.sin(ang)*r,base+2.95+(k%3)*.4,st.z+Math.cos(ang)*r],[.085,.14,.085],0x8fd2f5,1.0+(k%3)*.25,{fxKind:'drop',fxBase:base+.08,fxPhase:ang});}
+  this.addFx('cone',[st.x,base+.32,st.z],[1.2,.75,1.2],0xb7e3c0,.9,{fxKind:'ring',fxSize0:[1.2,.75,1.2]});
+  for(const o of this.objects){if(o.treeLeaf&&o.treeLeafColor!=null&&Math.hypot((o.treeX||0)-st.x,(o.treeZ||0)-st.z)<4.2)o.color=colorMix(o.treeLeafColor,0x8fe2a6,.4);}
+  /* 물을 맞은 나무 곁에 새싹꽃이 퐁퐁 피어나요 */
+  if(!this.waterBlooms)this.waterBlooms=new Set();
+  if(!this.waterBlooms.has(key)){this.waterBlooms.add(key);
+   const fl=[0xffd7e2,0xfff3b8,0xd9c8ff];for(let k=0;k<4;k++){const ang=k*1.57+.5,rr=1.25+(k%2)*.35,x=st.x+Math.sin(ang)*rr,z=st.z+Math.cos(ang)*rr,y=this.ground(x,z);
+    this.add('cylinder',[x,y+.16,z],[.045,.32,.045],0x6da777);this.add('sphere',[x,y+.38,z],[.15,.14,.15],fl[k%3]);this.add('sphere',[x,y+.38,z],[.07,.07,.07],0xfff6d0);}}
+  this.cb.onStatus?.('💧 나무에 물을 줬어요. 잎이 한결 싱그러워졌어요.');return true;
+ }
+ knockDoor(st){
+  const key=`${Math.round(st.x)},${Math.round(st.z)}`,base=this.ground(st.x,st.z);
+  if(this.woke.has(key)){this.cb.onStatus?.('🚪 문이 또 톡톡. 안에서 작은 그림자가 인사해요.');return false}
+  this.woke.add(key);
+  /* 문이 살짝 열리며 따뜻한 불빛이 새어 나오고, 작은 수호 토끼가 얼굴을 내밀어요 */
+  this.addFx('box',[st.x-.30,base+.85,st.z-.42],[.13,1.55,.62],0x8b6b62,4.2,{fxKind:'glow',fxSize0:[.13,1.55,.62]});
+  this.addFx('sphere',[st.x+.24,base+.98,st.z-.46],[.34,.4,.2],0xffe3a6,4.2,{fxKind:'glow',fxSize0:[.34,.4,.2]});
+  this.addFx('sphere',[st.x+.16,base+1.06,st.z-.3],[.2,.2,.2],0xfdf2e6,4.2,{fxKind:'glow',fxSize0:[.2,.2,.2]});
+  this.addFx('sphere',[st.x+.10,base+1.3,st.z-.3],[.07,.2,.07],0xfdf2e6,4.2,{fxKind:'glow',fxSize0:[.07,.2,.07]});
+  this.addFx('sphere',[st.x+.23,base+1.3,st.z-.3],[.07,.2,.07],0xfdf2e6,4.2,{fxKind:'glow',fxSize0:[.07,.2,.07]});
+  for(let k=0;k<5;k++){const ang=k*1.26;this.addFx('sphere',[st.x+Math.sin(ang)*.55,base+1.7+(k%2)*.3,st.z-.2+Math.cos(ang)*.3],[.06,.06,.06],0xfff0bd,1.3+k*.12,{fxKind:'rise'});}
+  this.cb.onStatus?.('🚪 문을 톡톡 두드렸어요. 따뜻한 불빛과 작은 토끼가 얼굴을 내밀어요.');return true;
+ }
  getPlanetPosition(i){return this.planets[i]?.pos||[0,0,0]}
  camera(){let aim,eye;if(this.mode==='orbit'){aim=[0,0,0];eye=[Math.sin(this.yaw)*this.distance,Math.sin(this.pitch)*this.distance*.78,Math.cos(this.yaw)*this.distance];}else if(this.mode==='approach'){aim=this.getPlanetPosition(this.selected);eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]}else{const focus=this.cameraFocus||[this.avatar.x,this.avatar.z];aim=[focus[0],this.ground(focus[0],focus[1])+1.0,focus[1]];eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+4.2+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]};return {aim,eye}}
  project(pos){const c=this.camera(),p=perspective(Math.PI/3,this.w/this.h,.1,600),v=lookAt(c.eye,c.aim),m=mm(p,v),x=pos[0],y=pos[1],z=pos[2],w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=.1)return null;return {x:(m[0]*x+m[4]*y+m[8]*z+m[12])/w*this.w/2+this.w/2,y:(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*this.h/2,w}}
@@ -327,11 +403,11 @@ export class WorldEngine {
    const ground=this.hitGround(x,y);if(ground){this.destination=ground;this.avatar.sit=false;this.cb.onStatus?.('천천히 걸어가는 중…');}}}
  bind(){const el=this.canvas;el.style.touchAction='none';el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==2)return;el.setPointerCapture(e.pointerId);this.down={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,drag:false};});el.addEventListener('pointermove',e=>{if(!this.down)return;const d=this.down,dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>7)d.drag=true;if(d.drag){this.yaw=d.yaw-dx*.006;this.pitch=clamp(d.pitch+dy*.004,-.08,.92)}});el.addEventListener('pointerup',e=>{if(!this.down)return;const d=this.down;this.down=null;if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}});el.addEventListener('pointercancel',()=>this.down=null);el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
  zoom(dir){this.distance=clamp(this.distance+dir*(this.mode==='land'?1.1:3),this.mode==='orbit'?12:this.mode==='approach'?5:5,this.mode==='land'?22:90)}
- move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.05;this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);this.avatar.sit=false;this.checkStation()}}
+ move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.05;this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
- sit(){if(this.mode==='land'){this.avatar.sit=!this.avatar.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onStatus?.(this.avatar.sit?'잠시 쉬어 가요.':'다시 산책해요.')}}
+ sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
-  this.now+=dt;
+  this.now+=dt;this.updateFx(dt);this.updateButterflies();
   for(const o of this.objects)if(o.pulse)o.pos[1]=o.baseY+Math.sin(this.now*1.7+o.pos[0]*.3)*.13;
   // 요정은 천천히 떠다니고, 잡힌 직후에는 잠깐 더 신나게 반짝입니다.
   const cheer=this.faerieCheer&&this.now<this.faerieCheer.until?this.faerieCheer:null;
@@ -362,7 +438,7 @@ export class WorldEngine {
     const desired=Math.atan2(this.walkVelocity[0],this.walkVelocity[1]);
     const difference=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));
     a.angle+=difference*(1-Math.exp(-dt*9));
-    a.sit=false;this.checkStation();}
+    if(a.sit||a.seatId!=null){a.sit=false;a.seat=0;a.seatId=null;this.cb.onSit?.(false)}this.checkStation();}
   else if(this.destination)this.checkStation();
   // 카메라는 캐릭터를 부드럽게 따라가며 지평선의 여유를 살려요.
   if(!this.cameraFocus)this.cameraFocus=[a.x,a.z];
@@ -373,7 +449,7 @@ export class WorldEngine {
   for(const m of this.rabbit||[]){const q=m.rabbitOffset;
     const ca=Math.cos(a.angle),sa=Math.sin(a.angle);
     m.pos[0]=a.x+q[0]*ca+q[2]*sa;
-    m.pos[1]=this.ground(a.x,a.z)+q[1]+bob-(a.sit?.3:0);
+    m.pos[1]=this.ground(a.x,a.z)+q[1]+bob+(a.seat||0)-(a.sit?.3:0);
     m.pos[2]=a.z-q[0]*sa+q[2]*ca;
     m.spin=a.angle}
   /* 밟으면 자동으로 주워집니다. */

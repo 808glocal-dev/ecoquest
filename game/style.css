@@ -141,3 +141,12 @@
 /* 내 정보(계정) 화면(2026-12-17): 로그아웃 단추를 손가락으로 누르기 좋은 폭으로 */
 .wide{width:100%;min-height:46px}
 #panel .quiet.wide{display:block}
+
+/* 2026-12-19: 화면을 비우고 ☰ 메뉴 하나로 정리 */
+#side,#touchPad,#leftTips,#musicBtn{display:none!important}
+#menuBtn{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;width:56px;height:56px;border-radius:18px;border:1px solid #ffffff33;background:#12251fe0;color:#f4fbff;font-size:24px;line-height:1;box-shadow:0 10px 26px #0006;backdrop-filter:blur(10px)}
+#panel{left:50%!important;right:auto!important;top:auto!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;transform:translateX(-50%);width:min(460px,calc(100vw - 28px));max-height:min(64vh,600px);border-radius:24px;background:#0f271fe8!important;border:1px solid #ffffff2b}
+.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.menu-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:18px;border:1px solid #ffffff26;background:#ffffff10;color:#f4fbff;font-size:12px}
+.menu-tile span{font-size:26px;line-height:1}
+.menu-tile:active{background:#ffffff26}

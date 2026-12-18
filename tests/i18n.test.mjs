@@ -69,7 +69,9 @@ const CASES=[
  ['② 또는 설정 앱 → Safari → 카메라 → 허용','② Or go to Settings app → Safari → Camera → Allow'],
  ['💡 매번 묻지 않게 하려면','💡 To stop being asked every time'],
  ['사파리 공유(□↑) → 홈 화면에 추가 후 그 아이콘으로 열면 권한이 유지돼요.','In Safari, tap Share (□↑) → Add to Home Screen, then open the site from that icon and the permission stays.'],
- /* 안내·계정 */
+  ['인증을 마무리하지 못했어요. 인증 실패','Could not finish the verification. Verification failed'],
+ ['보내지 못했어요: 로그인이 필요해요','Could not send: Please log in.'],
+/* 안내·계정 */
  ['✦ 우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','✦ Space: drag to look around and scroll to zoom. No need to rush.'],
  ['계정과 기록','Account & records'],
  ['이 별에서 남긴 실천 1,234회 · 추정 12.50kg CO₂','Actions on this star: 1,234 · est. 12.50kg CO₂'],

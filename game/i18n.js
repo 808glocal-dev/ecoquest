@@ -657,15 +657,15 @@ const PATTERNS=[
  ['^💬 (.+?): (.+)$', (a,b)=>`💬 ${a}: ${b}`],
  ['^(\\d+)초 전$', '{1}s ago'],
  ['^(\\d+)분 전$', '{1} min ago'],
- ['^보내지 못했어요: (.+)$', 'Could not send: {1}'],
- ['^대화를 불러오지 못했어요: (.+)$', 'Could not load the chat: {1}'],
+ ['^보내지 못했어요: (.+)$', 'Could not send: {1:t}'],
+ ['^대화를 불러오지 못했어요: (.+)$', 'Could not load the chat: {1:t}'],
 
  /* 기록·도감·별자리 */
  ['^✦ 요정 도감 (\\d+)/(\\d+)$', '✦ Faerie dex {1}/{2}'],
  ['^지금까지 ([\\d,]+)번의 실천을 기록했어요\\.$', 'You have recorded {1} actions so far.'],
  ['^기존 포인트 잔액 ([\\d,]+)P \\(게임 내 추가 보상 없음\\)$', 'Existing point balance: {1}P (no extra rewards in the game)'],
  ['^(.*) · 약 ([\\d.]+)kg$', (a,b)=>`${a?tr(a)+' · ':''}~${b}kg`],
- ['^기록을 읽지 못했어요: (.+)$', 'Could not load records: {1}'],
+ ['^기록을 읽지 못했어요: (.+)$', 'Could not load records: {1:t}'],
  ['^사진 인증을 마치면 그 자리에 살던 요정이 도감에 쌓여요\\. 지금 (\\d+)/(\\d+)종을 만났어요\\.$', 'Finish a photo verification and the faerie living there joins your dex. So far you have met {1}/{2} kinds.'],
  ['^처음 만난 날 (.+?) · (\\d+)번 만났어요$', 'First met {1} · met {2} times'],
  ['^지금 (\\d+)/(\\d+)곳이 켜졌어요 · 약 ([\\d.]+)kg CO₂$', 'Lit places: {1}/{2} · ~{3}kg CO₂'],
@@ -681,10 +681,10 @@ const PATTERNS=[
  ['^예상 CO₂ 회피량 약 ([\\d.]+)kg · 별 지도에 이 자리가 켜졌어요$', 'Estimated CO₂ avoided ~{1}kg · this spot lit up on your star map'],
  ['^(.+) 새 꾸미기 아이템: (.+) \\(기기 내 가방에 저장\\)$', (e,n)=>`${e} New decor item: ${tr(n)} (saved in this device’s bag)`],
  ['^(\\S+) (.+?)을\\(를\\) 만났어요!$', (s,n)=>`${s} You met ${tr(n)}!`],
- ['^인증을 마무리하지 못했어요\\. (.+)$', 'Could not finish the verification. {1}'],
- ['^로그인 실패: (.+)$', 'Sign-in failed: {1}'],
- ['^3D 시작 오류: (.+)$', '3D failed to start: {1}'],
- ['^로그아웃하지 못했어요: (.+)$', 'Could not log out: {1}'],
+ ['^인증을 마무리하지 못했어요\\. (.+)$', 'Could not finish the verification. {1:t}'],
+ ['^로그인 실패: (.+)$', 'Sign-in failed: {1:t}'],
+ ['^3D 시작 오류: (.+)$', '3D failed to start: {1:t}'],
+ ['^로그아웃하지 못했어요: (.+)$', 'Could not log out: {1:t}'],
 
  /* 별놀이 */
  ['^🌱 모은 새싹빛 (\\d+)개 · 별놀이 (\\d+)/7종$', '🌱 Sproutlights collected: {1} · Star Play: {2}/7 games'],

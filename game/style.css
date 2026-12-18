@@ -150,3 +150,24 @@
 .menu-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:18px;border:1px solid #ffffff26;background:#ffffff10;color:#f4fbff;font-size:12px}
 .menu-tile span{font-size:26px;line-height:1}
 .menu-tile:active{background:#ffffff26}
+
+/* 2026-12-19: 앱 안 로그인(이메일·비밀번호) 화면 */
+.login-tabs{margin-bottom:10px}
+.login-tabs .pill{flex:1;text-align:center;font-weight:800}
+.login-form{display:grid;gap:10px;margin-top:12px}
+.login-field{display:grid;gap:5px}
+.login-field span{font-size:12px;color:#bfdbe3;font-weight:700}
+.login-input{width:100%;border-radius:13px;border:1px solid #cfe7f552;background:#0a1c33cc;color:#f2fbff;padding:12px 13px;font-size:16px;outline:none;-webkit-appearance:none}
+.login-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.login-input::placeholder{color:#8ea9bf;opacity:1}
+.login-input:disabled{opacity:.55}
+.login-msg{border-radius:13px;padding:11px 13px;font-size:13px;line-height:1.65;margin:12px 0 0}
+.login-msg.err{background:#ff6b6b26;color:#ffd9d9;border:1px solid #ff8c8c55}
+.login-msg.ok{background:#c1ead918;color:#d3ecde;border:1px solid #c1ead93d}
+.login-form .primary{width:100%;margin-top:4px}
+.login-form .primary:disabled{opacity:.55}
+.login-reset,.login-skip{display:block;width:100%;margin-top:10px;min-height:44px}
+.login-note{display:block;font-size:12px;color:#c9e4db;line-height:1.7;margin:10px 0 0}
+.login-field .login-note{margin:2px 0 0}
+.login-note.good{color:#a8e6b0}
+.login-note.bad{color:#ffb3b3}

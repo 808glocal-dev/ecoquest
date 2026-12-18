@@ -123,14 +123,125 @@ export function initAppAuth(){
  }catch(e){}
 }
 export async function login(){
- if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}
- if(isAppShell()&&nativePlugins()&&nativePlugins().Browser){
-  await openAppGoogleLogin();
-  return null; // 결과는 kr.ecoquest.app://auth 로 돌아와 completeAppLogin 이 처리합니다.
+ /* 2026-12-19: 앱(뽀송별)에서는 구글 로그인 페이지를 바깥 브라우저로 띄우지 않고,
+    앱 화면 안의 이메일·비밀번호 로그인 화면(main.js)을 엽니다.
+    위의 openAppGoogleLogin·completeAppLogin·initAppAuth 흐름은 웹/옛 앱 호환용으로 남겨 두고,
+    앱 로그인 버튼에서는 더 이상 부르지 않습니다. */
+ if(isAppShell()){
+  try{window.dispatchEvent(new CustomEvent('pposong-app-login'))}catch(e){}
+  return null;
  }
+ if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}
  /* 아이폰 사파리은 팝업 창을 바로 닫아 버려(팝업 클로즈드 바이 유저) 같은 창에서 구글을 거쳐 돌아오는 리디렉트 로그인을 씁니다. 결과는 initializeSession 의 getRedirectResult 가 받습니다. */
  await A.signInWithRedirect(auth,new A.GoogleAuthProvider());
  return null
+}
+/* ── 앱 안에서 끝나는 로그인(이메일·비밀번호) ─────────────────────────────
+   앱(뽀송별)에서는 바깥 브라우저로 나가지 않고 앱 화면 안에서 로그인·회원가입을 마칩니다.
+   회원 문서 users/{uid} 는 기존 홈페이지 loadUser() 와 같은 모양으로 만들고,
+   닉네임은 기존 nickname_unique_patch 와 같은 방식(users 에서 nickname 검색)으로 겹침을 봅니다. */
+export const NICKNAME_MIN=2,NICKNAME_MAX=12,PASSWORD_MIN=6;
+let emailAuthBusy=false;
+export function cleanNickname(v){return String(v??'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,NICKNAME_MAX)}
+/* 이메일·비밀번호 로그인에서 난 오류를 화면에 보여 줄 한국어 문장으로 바꿉니다. */
+export function emailAuthMessage(err){
+ const code=String((err&&err.code)||'');
+ switch(code){
+  case 'auth/invalid-email':return '이메일 주소를 다시 확인해 주세요.';
+  case 'auth/missing-password':return '비밀번호를 입력해 주세요.';
+  case 'auth/missing-email':return '이메일을 입력해 주세요.';
+  case 'auth/weak-password':return `비밀번호는 ${PASSWORD_MIN}자 이상으로 정해 주세요.`;
+  case 'auth/email-already-in-use':return '이미 가입된 이메일이에요. 로그인으로 들어와 보시고, 비밀번호를 모르면 비밀번호 재설정을 눌러 주세요.';
+  case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/invalid-login-credentials':
+   return '이메일이나 비밀번호가 맞지 않아요. 처음이라면 회원가입을 눌러 주세요.';
+  case 'auth/user-disabled':return '이 계정은 지금 로그인할 수 없어요. info@eco-quest.kr로 알려 주세요.';
+  case 'auth/too-many-requests':return '잠시 뒤에 다시 시도해 주세요.';
+  case 'auth/network-request-failed':return '인터넷 연결을 확인해 주세요.';
+  case 'auth/operation-not-allowed':return '지금은 이메일 로그인을 쓸 수 없어요. 웹사이트에서 구글로 로그인해 주세요.';
+ }
+ if(!code&&err&&err.message)return String(err.message);
+ return '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+}
+async function ensureAuthModule(){
+ if(!auth){await initializeSession();if(!auth)throw Error('로그인 연결을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}
+}
+/* 로그인하지 않고 둘러보느라 생긴 익명 접속 문서를 정리합니다(로그아웃과 같은 정리). */
+async function dropAnonymousPresence(u){try{if(u&&u.isAnonymous&&db)await F.deleteDoc(F.doc(db,'pposongPresence',u.uid))}catch(e){console.warn('익명 접속 문서 정리 실패',e?.code||e)}}
+/* 회원 문서 users/{uid} 가 없으면 기존 홈페이지 loadUser() 와 같은 초기값으로 만듭니다. */
+async function ensureProfileDocument(u,nickname){
+ if(!u||!db)return null;
+ const ref=F.doc(db,'users',u.uid);
+ const snap=await F.getDoc(ref);
+ if(snap.exists()){
+  const d=snap.data()||{};
+  if(nickname&&!d.nickname){try{await F.updateDoc(ref,{nickname})}catch(e){console.warn('닉네임 저장 실패',e?.code||e)}}
+  return d;
+ }
+ const data={point:0,missionCount:0,streak:0,doneMissions:[],co2:0,todayMissions:[],activeChallenges:[],createdAt:F.serverTimestamp()};
+ const nick=cleanNickname(nickname||u.displayName||'');
+ if(nick)data.nickname=nick;
+ await F.setDoc(ref,data);
+ try{await F.setDoc(F.doc(db,'stats','global'),{totalUsers:F.increment(1),todayUsers:F.increment(1)},{merge:true})}catch(e){console.warn('전체 회원 수 갱신 실패',e?.code||e)}
+ return data;
+}
+/* 닉네임 겹침 확인. 로그인 전(익명 세션도 없음)에는 users 를 읽을 권한이 없어 null(모름)을 돌려줍니다.
+   기존 nickname_unique_patch 처럼 확인하지 못하면 통과시킵니다. */
+export async function isNicknameTaken(nickname){
+ const nick=cleanNickname(nickname);if(!nick||!db)return null;
+ try{
+  const q=F.query(F.collection(db,'users'),F.where('nickname','==',nick),F.limit(3));
+  const s=await F.getDocs(q);
+  return s.docs.length>0;
+ }catch(e){console.warn('[auth] 닉네임 중복 확인을 못 했어요',e?.code||e);return null}
+}
+export async function signInWithEmail(email,password){
+ await ensureAuthModule();
+ const mail=String(email||'').trim(),pw=String(password||'');
+ if(!mail)throw Error('이메일을 입력해 주세요.');
+ if(!pw)throw Error('비밀번호를 입력해 주세요.');
+ if(emailAuthBusy)throw Error('잠시만 기다려 주세요.');
+ emailAuthBusy=true;
+ try{
+  await dropAnonymousPresence(auth.currentUser);
+  const cred=await A.signInWithEmailAndPassword(auth,mail,pw);
+  /* 예전 구글·카카오 계정으로 들어와 users 문서가 없으면 여기서 만들어 줍니다. */
+  try{await ensureProfileDocument(cred.user,'')}catch(e){console.warn('회원 문서 준비 실패',e?.code||e)}
+  user=cred.user;
+  try{profile=await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}
+  ready=true;emit();
+  return cred.user;
+ }finally{emailAuthBusy=false}
+}
+export async function signUpWithEmail(email,password,nickname){
+ await ensureAuthModule();
+ const mail=String(email||'').trim(),pw=String(password||''),nick=cleanNickname(nickname);
+ if(!mail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))throw Error('이메일 주소를 다시 확인해 주세요.');
+ if(pw.length<PASSWORD_MIN)throw Error('비밀번호는 6자 이상으로 정해 주세요.');
+ const nickLen=[...nick].length;
+ if(nickLen<NICKNAME_MIN||nickLen>NICKNAME_MAX)throw Error('닉네임은 2~12글자로 정해 주세요.');
+ if(emailAuthBusy)throw Error('잠시만 기다려 주세요.');
+ emailAuthBusy=true;
+ try{
+  const taken=await isNicknameTaken(nick);
+  if(taken===true)throw Error('이미 쓰는 닉네임이에요. 다른 닉네임을 정해 주세요.');
+  await dropAnonymousPresence(auth.currentUser);
+  const cred=await A.createUserWithEmailAndPassword(auth,mail,pw);
+  try{await A.updateProfile(cred.user,{displayName:nick})}catch(e){console.warn('닉네임 설정 실패',e)}
+  try{await ensureProfileDocument(cred.user,nick)}
+  catch(e){console.warn('회원 문서 만들기 실패',e);throw Error('가입은 됐는데 회원 정보를 저장하지 못했어요. 잠시 뒤 로그인해 보세요.')}
+  user=cred.user;
+  try{profile=await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}
+  ready=true;emit();
+  return cred.user;
+ }finally{emailAuthBusy=false}
+}
+/* 비밀번호 재설정 메일을 보냅니다. 메일에 담긴 링크는 웹브라우저에서 열립니다. */
+export async function sendPasswordReset(email){
+ await ensureAuthModule();
+ const mail=String(email||'').trim();
+ if(!mail)throw Error('가입한 이메일을 먼저 입력해 주세요.');
+ await A.sendPasswordResetEmail(auth,mail);
+ return mail;
 }
 export async function logout(){if(auth)await A.signOut(auth)}
 export async function fetchProfile(){if(!user||!db)return null;const s=await F.getDoc(F.doc(db,'users',user.uid));profile=s.exists()?s.data():null;emit();return profile}

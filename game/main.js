@@ -1,5 +1,6 @@
-import {renderAccountBody} from './account.js?v=1';
-import {initI18n,langRow} from './i18n.js?v=38';
+import {renderAccountBody} from './account.js?v=2';
+import {renderAppLoginBody} from './app-login.js?v=1';
+import {initI18n,langRow} from './i18n.js?v=39';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=8';
@@ -8,7 +9,7 @@ import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=21';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=22';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=6';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -425,7 +426,7 @@ function renderRecords(tab='logs'){
  if(tab!=='logs')refreshDexFromServer().then(changed=>{if(changed&&panelKind==='records')renderRecords(tab)});
 }
 function renderLogsBody(body,s){
- if(!s.user){body.append(makeParagraph('실천 기록은 로그인하면 볼 수 있어요. 요정 도감과 내 별자리는 이 기기에 저장된 것을 그대로 보여드려요.'),makeButton('Google로 로그인',()=>login().catch(e=>notify(e.message)),{className:'primary'}));return}
+ if(!s.user){body.append(makeParagraph('실천 기록은 로그인하면 볼 수 있어요. 요정 도감과 내 별자리는 이 기기에 저장된 것을 그대로 보여드려요.'),makeButton(isAppShell()?'이메일로 로그인':'Google로 로그인',()=>login().catch(e=>notify(e.message)),{className:'primary'}));return}
  const p=s.profile||{};
  body.append(makeParagraph(`지금까지 ${number(p.missionCount)}번의 실천을 기록했어요.`));
  body.append(makeElement('div','metric',`약 ${Number(p.co2||0).toFixed(2)}kg CO₂`));
@@ -520,6 +521,7 @@ function renderAccount(){
  showPanel('account','내 정보',signedIn?'계정과 기록':'로그인');
  renderAccountBody(el('panelBody'),{
   signedIn,
+  appShell:isAppShell(),
   name:currentUserName(),
   email:s.user?.email||'',
   missionCount:s.profile?.missionCount,
@@ -530,6 +532,29 @@ function renderAccount(){
   onLogout:doLogout,
  });
 }
+/* ── 앱 안 로그인 화면(2026-12-19) ──────────────────────────────────────────
+   앱(뽀송별)에서는 구글 로그인 페이지를 바깥 브라우저로 띄우지 않고, 이 패널 안에서
+   이메일·비밀번호로 로그인하고 새 계정을 만듭니다. 웹브라우저는 지금처럼 구글 로그인입니다.
+   data.js 의 login() 이 앱에서 불리면 'pposong-app-login' 이벤트를 보내 여기서 받습니다. */
+let appLoginMode='signin';
+function renderAppLogin(){
+ const signup=appLoginMode==='signup';
+ showPanel('login',signup?'회원가입':'로그인',signup?'이메일로 새 계정 만들기':'앱 안에서 로그인');
+ renderAppLoginBody(el('panelBody'),{
+  mode:appLoginMode,
+  onMode:m=>{appLoginMode=m;renderAppLogin()},
+  onClose:()=>{closePanel();notify('로그인하지 않고 둘러볼게요.')},
+  notify,
+  onDone:(user,m)=>{notify(m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='signin';renderAccount()},
+ });
+}
+function openAppLogin(mode){
+ if(!isAppShell()){login().catch(e=>notify('로그인 실패: '+(e?.message||'알 수 없는 오류')));return}
+ const s=getSession();if(s.user&&!s.user.isAnonymous){renderAccount();return}
+ if(mode)appLoginMode=mode;
+ renderAppLogin();
+}
+window.addEventListener('pposong-app-login',()=>openAppLogin());
 async function doLogout(){
  try{
   /* 아직 로그인 상태일 때 접속 문서부터 정리합니다. 로그아웃한 뒤에는 권한이 없어 지울 수 없어요. */
@@ -892,9 +917,10 @@ if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();e
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=()=>{const s=getSession();if(s.user&&!s.user.isAnonymous){renderAccount();return}login().catch(e=>notify('로그인 실패: '+(e?.message||'알 수 없는 오류')))};
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const y=engine.yaw,f=[-Math.sin(y),-Math.cos(y)],r=[Math.cos(y),-Math.sin(y)];const v=k==='w'?f:k==='s'?[-f[0],-f[1]]:k==='a'?[-r[0],-r[1]]:r;engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
-observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):'로그인';el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:'Google로 로그인';stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
- /* 로그인·로그아웃이 끝나면 열려 있는 내 정보 화면을 그 상태로 다시 그립니다. */
+observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):'로그인';el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:(isAppShell()?'이메일로 로그인':'Google로 로그인');stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
+ /* 로그인·로그아웃이 끝나면 열려 있는 내 정보·로그인 화면을 그 상태로 다시 그립니다. */
  if(panelKind==='account')renderAccount();
+ if(panelKind==='login'&&signedIn)renderAccount();
  /* 로그인한 회원이면 받은 인사함을 실시간으로 봐요. 로그아웃하면 닫습니다. */
  if(user&&user.uid!==greetingUid){greetingUid=user.uid;greetingPrimed=false;greetingSeen.clear();received=[];startGreetings()}
  if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout();peerChat.clear();stopAllChatPreviews()}

@@ -86,10 +86,11 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
      2026-12-18: 회사 홈페이지에도 한국어/English 전환(루트 i18n.js)을 넣으며 CACHE를 v29로 올렸습니다.
      2026-12-18: 영어 앱 이름을 Puffstar로 바꾸며 game/main.js v30, game/i18n.js v4, CACHE v30 으로 올렸습니다.
      2026-12-18: 회사 홈페이지의 뽀송별 스크린샷을 지금 화면으로 교체하며 CACHE v31 로 올렸습니다.
-     2026-12-18: 앱 번들 호환(앱 안 API 주소·사이트 링크 브라우저 열기·iOS 로그인)으로 main.js v31·data.js v20·CACHE v32 로 올렸습니다. */
+     2026-12-18: 앱 번들 호환(앱 안 API 주소·사이트 링크 브라우저 열기·iOS 로그인)으로 main.js v31·data.js v20·CACHE v32 로 올렸습니다.
+     2026-12-19: 앱 안 로그인(이메일·비밀번호, app-login.js)으로 main.js v52·data.js v22·i18n.js v39·style.css v20·CACHE v47 로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=32'),'game/index.html main.js v31');
-  assert(main.includes("from './i18n.js?v=4'"),'main.js i18n.js v4');
-  assert(main.includes("from './data.js?v=21'"),'main.js data.js v20');
-  assert(/pposong-live-v33-\d{8}/.test(sw),'service-worker CACHE v33');
+  assert(game.includes('./main.js?v=52'),'game/index.html main.js v52');
+  assert(main.includes("from './i18n.js?v=39'"),'main.js i18n.js v39');
+  assert(main.includes("from './data.js?v=22'"),'main.js data.js v22');
+  assert(/pposong-live-v47-\d{8}/.test(sw),'service-worker CACHE v47');
 });

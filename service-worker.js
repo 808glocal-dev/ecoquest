@@ -9,7 +9,8 @@
 // 2026-12-18: 벤치·나무 물 주기·문 두드리기·나비, 분홍 백팩·멜빵, 전체 CO₂ 표시, 물 주기 이슬방울 아이템 — main.js v39, engine.js v11, CACHE v34.
 // 2026-12-18: 시작 직후 labelLayer 초기화 오류(3D 엔진 생성 전 선언 순서) 수정 — main.js v32, data.js v21, CACHE v33.
 // 2026-12-19: 뽀송별 풍경·토끼를 매끈한 3D로 개편(부드러운 셰이더·하늘/원거리 능선·잔디 결 지형·나무/벤치/바위/풍차/집/꽃/구름·토끼) — engine.js v17, main.js v45, style.css v19, CACHE v40.
-const CACHE = 'pposong-live-v46-20261219';
+// 2026-12-19: 앱 안에서 끝나는 이메일·비밀번호 로그인(app-login.js) 추가 — main.js v52, data.js v22, i18n.js v39, style.css v20, CACHE v47.
+const CACHE = 'pposong-live-v47-20261219';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

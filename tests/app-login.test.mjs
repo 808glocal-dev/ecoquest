@@ -71,10 +71,12 @@ test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대�
 
 test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려온다', () => {
   const html = read('../game/index.html');
-  assert(/style\.css\?v=16/.test(html), 'style.css?v=16');
-  assert(/main\.js\?v=32/.test(html), 'main.js?v=32');
+  assert(/style\.css\?v=20/.test(html), 'style.css?v=20');
+  assert(/main\.js\?v=52/.test(html), 'main.js?v=52');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
+  /* 2026-12-19: 앱 안 로그인 화면 스타일 */
+  assert(css.includes('.login-form{'), '로그인 폼 스타일(.login-form)');
 });
 
 test('앱 번들(로컬 오리진)에서도 인증·API·사이트 링크가 맞게 동작한다', () => {
@@ -89,4 +91,77 @@ test('앱 번들(로컬 오리진)에서도 인증·API·사이트 링크가 맞
   const api = read('../api/pposong-verify.js');
   assert(api.includes("'capacitor://localhost'") && api.includes("'https://localhost'"), '앱 출처 CORS 허용');
   assert(api.includes("req.method==='OPTIONS'"), 'CORS 사전 요청(OPTIONS) 응답');
+});
+
+/* ── 2026-12-19: 앱 안에서 끝나는 로그인(이메일·비밀번호) ───────────────────
+   사용자가 "앱에서는 이렇게 로그인 하지 않기로 했잖아"라며 앱에서 구글 로그인 창이
+   바깥으로 나가는 것을 싫어했습니다. 앱 셸에서는 앱 안 로그인 화면을 열고,
+   웹브라우저의 구글 로그인은 그대로 둡니다. */
+test('앱 셸에서는 바깥 브라우저 대신 앱 안 로그인 화면을 연다', () => {
+  const data = read('../game/data.js');
+  const loginFn = data.slice(data.indexOf('export async function login()'), data.indexOf('/* ── 앱 안에서 끝나는 로그인'));
+  assert(loginFn.includes('if(isAppShell())'), '앱 셸인지 먼저 확인합니다');
+  assert(loginFn.includes("dispatchEvent(new CustomEvent('pposong-app-login'))"), '앱에서는 앱 안 로그인 화면을 열도록 알립니다');
+  assert(!loginFn.includes('openAppGoogleLogin('), '앱 로그인에서 구글 바깥 브라우저 창(openAppGoogleLogin)을 더는 부르지 않습니다');
+  assert(loginFn.includes('signInWithRedirect'), '웹브라우저는 지금처럼 구글 리디렉트 로그인을 씁니다');
+  /* 옛 흐름(딥링크·토큰 처리)은 지우지 않고 남겨 둡니다. */
+  assert(data.includes('export async function openAppGoogleLogin'), '옛 구글 로그인 함수는 남겨 둡니다');
+  assert(data.includes('export function completeAppLogin'), '옛 앱 로그인 토큰 처리(completeAppLogin)는 남겨 둡니다');
+  assert(data.includes('signInWithCredential'), '옛 흐름의 자격 증명 세션 만들기는 그대로');
+  const main = read('../game/main.js');
+  assert(main.includes("window.addEventListener('pposong-app-login',()=>openAppLogin())"), 'main.js 가 앱 안 로그인 화면을 엽니다');
+  assert(/import \{renderAppLoginBody\} from '\.\/app-login\.js\?v=\d+'/.test(main), 'app-login.js 를 버전 쿼리와 함께 불러야 합니다');
+});
+
+test('앱 안 로그인은 Firebase 이메일·비밀번호 인증으로 로그인·가입·재설정을 한다', () => {
+  const data = read('../game/data.js');
+  for (const name of ['signInWithEmail', 'signUpWithEmail', 'sendPasswordReset', 'isNicknameTaken']) {
+    assert(new RegExp(`export (async )?function ${name}\\(`).test(data), name + ' 함수가 있어야 합니다');
+  }
+  assert(data.includes('A.signInWithEmailAndPassword(auth,mail,pw)'), '이메일·비밀번호 로그인');
+  assert(data.includes('A.createUserWithEmailAndPassword(auth,mail,pw)'), '이메일·비밀번호 회원가입');
+  assert(data.includes('A.sendPasswordResetEmail(auth,mail)'), '비밀번호 재설정 메일');
+  const appLogin = read('../game/app-login.js');
+  assert(appLogin.includes("from './data.js?v="), 'app-login.js 도 data.js 버전 쿼리를 씁니다');
+  for (const label of ['로그인', '회원가입', '이메일', '비밀번호', '비밀번호 확인', '닉네임', '비밀번호를 잊었어요', '로그인 없이 둘러보기']) {
+    assert(appLogin.includes(`'${label}'`), '화면 문구: ' + label);
+  }
+  assert(appLogin.includes('emailAuthMessage(e)'), '오류는 한국어 안내로 바꿔 보여 줍니다');
+  /* 비밀번호 찾기는 메일 링크가 필요하다는 안내를 남깁니다. */
+  assert(appLogin.includes('메일의 링크는 웹브라우저에서 열려요'), '재설정 메일 링크가 웹에서 열린다는 안내');
+});
+
+test('회원가입은 기존 회원 문서와 같은 모양으로 users/{uid} 를 만들고 닉네임을 저장한다', () => {
+  const data = read('../game/data.js');
+  const fn = data.slice(data.indexOf('async function ensureProfileDocument'), data.indexOf('/* 닉네임 겹침 확인'));
+  for (const k of ['point:0', 'missionCount:0', 'streak:0', 'doneMissions:[]', 'co2:0', 'todayMissions:[]', 'activeChallenges:[]', 'createdAt:F.serverTimestamp()', 'data.nickname=nick']) {
+    assert(fn.includes(k), '회원 문서 초기값: ' + k);
+  }
+  assert(fn.includes('F.setDoc(ref,data)'), 'users/{uid} 생성');
+  assert(fn.includes("stats','global") && fn.includes('totalUsers:F.increment(1)'), '전체 회원 수 증가');
+  assert(data.includes("F.where('nickname','==',nick)"), '닉네임 겹침은 기존 nickname_unique_patch 처럼 users 의 nickname 으로 확인합니다');
+  assert(data.includes('NICKNAME_MIN=2,NICKNAME_MAX=12,PASSWORD_MIN=6'), '닉네임 2~12글자·비밀번호 6자 이상');
+});
+
+test('앱에서는 구글 버튼을 숨기고 이메일 로그인 안내를 보여 주며, 웹의 구글 로그인은 그대로다', () => {
+  const account = read('../game/account.js');
+  assert(account.includes("app ? '이메일로 로그인' : 'Google로 로그인'"), '앱은 이메일로 로그인, 웹은 Google로 로그인');
+  assert(account.includes('이메일로 로그인하면 실천 기록이 서버에 쌓여'), '앱 안내 문구');
+  const main = read('../game/main.js');
+  assert(main.includes("isAppShell()?'이메일로 로그인':'Google로 로그인'"), '실천 기록 화면의 로그인 버튼 문구');
+  assert(main.includes("isAppShell()?'이메일로 로그인':'Google로 로그인'"), '상단 로그인 단추 설명');
+  /* 웹 로그인 화면(app-auth.html)은 지우지 않고 그대로 둡니다. */
+  const html = read('../app-auth.html');
+  assert(html.includes('signInWithRedirect'), '웹/옛 앱용 구글 로그인 페이지는 그대로');
+});
+
+test('앱 안 로그인 문구가 영어로도 자연스럽게 바뀐다', async () => {
+  const { english } = await import('../game/i18n.js');
+  const cases = [
+    ['이메일로 로그인', 'Log in with email'],
+    ['회원가입', 'Sign up'],
+    ['비밀번호를 잊었어요', 'Forgot password?'],
+    ['비밀번호는 6자 이상으로 정해 주세요.', 'Please set a password of 6 characters or more.'],
+  ];
+  for (const [ko, en] of cases) assert.equal(english(ko), en, ko);
 });

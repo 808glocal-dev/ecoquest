@@ -46,7 +46,8 @@ function paintLogout(host, confirming, onLogout) {
 /**
  * @param {HTMLElement} box  패널 본문(#panelBody)
  * @param {object} o
- * @param {boolean} o.signedIn     구글(또는 기존 계정)로 로그인한 상태인지
+ * @param {boolean} o.signedIn     구글·이메일(또는 기존 계정)로 로그인한 상태인지
+ * @param {boolean} [o.appShell]   앱 껍데기 안인지(앱은 앱 안 이메일 로그인 화면을 엽니다)
  * @param {string}  o.name         화면에 보여 줄 이름(닉네임)
  * @param {string}  [o.email]      계정 메일
  * @param {number}  [o.missionCount]
@@ -60,8 +61,11 @@ export function renderAccountBody(box, o = {}) {
   const fmt = typeof o.number === 'function' ? o.number : (n) => String(Number(n) || 0);
 
   if (!o.signedIn) {
-    box.append(makeElement('p', 'subtext', '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 구글 계정으로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'));
-    box.append(makeButton('Google로 로그인', () => { if (o.onLogin) o.onLogin(); }, 'primary'));
+    const app = !!o.appShell;
+    box.append(makeElement('p', 'subtext', app
+      ? '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 이메일로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'
+      : '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 구글 계정으로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'));
+    box.append(makeButton(app ? '이메일로 로그인' : 'Google로 로그인', () => { if (o.onLogin) o.onLogin(); }, 'primary'));
     box.append(makeElement('p', 'note', '가방과 꾸미기는 로그인하지 않아도 이 기기에 저장돼요.'));
     return box;
   }

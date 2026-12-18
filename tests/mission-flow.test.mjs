@@ -88,8 +88,8 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
      2026-12-18: 회사 홈페이지의 뽀송별 스크린샷을 지금 화면으로 교체하며 CACHE v31 로 올렸습니다.
      2026-12-18: 앱 번들 호환(앱 안 API 주소·사이트 링크 브라우저 열기·iOS 로그인)으로 main.js v31·data.js v20·CACHE v32 로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=31'),'game/index.html main.js v31');
+  assert(game.includes('./main.js?v=32'),'game/index.html main.js v31');
   assert(main.includes("from './i18n.js?v=4'"),'main.js i18n.js v4');
-  assert(main.includes("from './data.js?v=20'"),'main.js data.js v20');
-  assert(/pposong-live-v32-\d{8}/.test(sw),'service-worker CACHE v32');
+  assert(main.includes("from './data.js?v=21'"),'main.js data.js v20');
+  assert(/pposong-live-v33-\d{8}/.test(sw),'service-worker CACHE v33');
 });

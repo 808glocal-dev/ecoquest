@@ -323,23 +323,25 @@ export class WorldEngine {
  spawnButterflies(){
   this.butterflies=this.butterflies||[];
   const w=this.world;
-  for(let k=0;k<3;k++){
+  /* 토끼 주위를 맴돌지 않고, 별의 풀밭·꽃 곁에 가만히 머무는 작은 나비 두 마리. */
+  const spots=[[-4.2,5.5],[5.0,3.0]];
+  for(let k=0;k<2;k++){
    const c=[0xfbe3ef,0xfff0b5,w.flower||0xffd1d9][k%3];
-   const body=this.add('sphere',[0,0,0],[.05,.055,.1],0x6f5f58,{butterfly:k,bf:'body'});
-   const wl=this.add('sphere',[0,0,0],[.13,.03,.15],c,{butterfly:k,bf:'wing',bfS:-1});
-   const wr=this.add('sphere',[0,0,0],[.13,.03,.15],c,{butterfly:k,bf:'wing',bfS:1});
-   this.butterflies.push({k,body,wl,wr,r:3.4+k*1.5,ph:k*2.1,alt:1.2+k*.5,sp:.42+k*.11});
+   const body=this.add('sphere',[0,0,0],[.035,.04,.075],0x6f5f58,{butterfly:k,bf:'body'});
+   const wl=this.add('sphere',[0,0,0],[.1,.022,.11],c,{butterfly:k,bf:'wing',bfS:-1});
+   const wr=this.add('sphere',[0,0,0],[.1,.022,.11],c,{butterfly:k,bf:'wing',bfS:1});
+   this.butterflies.push({k,body,wl,wr,ax:spots[k][0],az:spots[k][1],r:1.0+k*.4,ph:k*2.1,alt:.85+k*.25,sp:.22+k*.06});
   }
  }
  updateButterflies(){
   if(!this.butterflies?.length)return;
-  const a=this.avatar,t=this.now;
+  const t=this.now;
   for(const b of this.butterflies){
-   const ang=t*b.sp+b.ph,x=a.x+Math.cos(ang)*b.r+Math.sin(t*2.3+b.ph)*.45,z=a.z+Math.sin(ang)*b.r+Math.cos(t*1.7+b.ph)*.45,y=this.ground(x,z)+b.alt+Math.sin(t*2.6+b.ph)*.28;
-   const hd=ang+Math.PI/2,fl=.55+.45*Math.abs(Math.sin(t*16+b.ph));
+   const ang=t*b.sp+b.ph,x=b.ax+Math.cos(ang)*b.r+Math.sin(t*1.1+b.ph)*.3,z=b.az+Math.sin(ang)*b.r+Math.cos(t*.9+b.ph)*.3,y=this.ground(x,z)+b.alt+Math.sin(t*1.6+b.ph)*.16;
+   const hd=ang+Math.PI/2,fl=.6+.4*Math.abs(Math.sin(t*7+b.ph));
    b.body.pos=[x,y,z];b.body.spin=-hd;
-   b.wl.pos=[x+Math.cos(hd)*-.075*fl,y+.02,z+Math.sin(hd)*-.075*fl];b.wl.size=[.145*fl,.026,.15];
-   b.wr.pos=[x+Math.cos(hd)*.075*fl,y+.02,z+Math.sin(hd)*.075*fl];b.wr.size=[.145*fl,.026,.15];
+   b.wl.pos=[x+Math.cos(hd)*-.06*fl,y+.02,z+Math.sin(hd)*-.06*fl];b.wl.size=[.11*fl,.022,.115];
+   b.wr.pos=[x+Math.cos(hd)*.06*fl,y+.02,z+Math.sin(hd)*.06*fl];b.wr.size=[.11*fl,.022,.115];
   }
  }
  addFx(shape,pos,size,color,life,extra={}){const o=this.add(shape,pos,size,color,extra);o.fxLife=life;o.fxT=0;o.fx0=[...pos];this.fx.push(o);return o}

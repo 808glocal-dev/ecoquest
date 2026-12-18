@@ -3,7 +3,7 @@ import {initI18n,langRow} from './i18n.js?v=4';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=7';
-import {WorldEngine,WORLDS} from './engine.js?v=8';
+import {WorldEngine,WORLDS} from './engine.js?v=9';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';

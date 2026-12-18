@@ -762,35 +762,35 @@ void main(){
   const R=.72;
   const P=(role,shape,offset,size,color,extra={})=>{const o=this.add(shape,[0,0,0],[size[0]*R,size[1]*R,size[2]*R],color,{rabbitOffset:[offset[0]*R,offset[1]*R,offset[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';this.rabbit.push(o);return o};
   const skin=0xf4eadf;
-  P('body','pear',[0,.66,0],[.66,1.12,.62],skin,{gloss:.28});
-  P('head','sphere',[0,1.34,.02],[.76,.68,.70],skin,{gloss:.3});
-  /* 귀: 짧고 통통하게, 바깥으로 살짝 벌림 */
-  P('ear','limb',[-.24,1.94,-.03],[.16,.74,.12],skin,{rot:[-.06,.16],gloss:.25});
-  P('ear','limb',[.24,1.94,-.03],[.16,.74,.12],skin,{rot:[-.06,-.16],gloss:.25});
-  P('inner','limb',[-.23,1.93,.03],[.082,.52,.058],0xeab9c7,{rot:[-.06,.16],gloss:.2});
-  P('inner','limb',[.23,1.93,.03],[.082,.52,.058],0xeab9c7,{rot:[-.06,-.16],gloss:.2});
-  /* 얼굴: 눈은 크게, 볼은 통통하게 */
-  P('muzzle','sphere',[0,1.24,.60],[.22,.16,.12],0xfbf2ea,{gloss:.2});
-  P('eye','sphere',[-.25,1.45,.635],[.10,.12,.06],0x302c39,{gloss:1,shine:90});
-  P('eye','sphere',[.25,1.45,.635],[.10,.12,.06],0x302c39,{gloss:1,shine:90});
-  P('glint','sphere',[-.222,1.500,.688],[.03,.033,.015],0xffffff,{emis:.85});
-  P('glint','sphere',[.278,1.500,.688],[.03,.033,.015],0xffffff,{emis:.85});
-  P('nose','sphere',[0,1.285,.705],[.066,.05,.034],0xe9abc0,{gloss:.5,shine:60});
-  P('cheek','sphere',[-.39,1.26,.565],[.12,.08,.05],0xf6bccb,{gloss:.1});
-  P('cheek','sphere',[.39,1.26,.565],[.12,.08,.05],0xf6bccb,{gloss:.1});
+  P('body','pear',[0,.56,0],[.56,.90,.54],skin,{gloss:.28});
+  P('head','sphere',[0,1.26,.02],[.94,.84,.86],skin,{gloss:.3});
+  /* 귀: 머리에 붙는 짧고 통통한 귀, 바깥으로 살짝 벌림 */
+  P('ear','limb',[-.29,1.80,-.03],[.17,.66,.12],skin,{rot:[-.06,.20],gloss:.25});
+  P('ear','limb',[.29,1.80,-.03],[.17,.66,.12],skin,{rot:[-.06,-.20],gloss:.25});
+  P('inner','limb',[-.28,1.79,.03],[.088,.46,.058],0xeab9c7,{rot:[-.06,.20],gloss:.2});
+  P('inner','limb',[.28,1.79,.03],[.088,.46,.058],0xeab9c7,{rot:[-.06,-.20],gloss:.2});
+  /* 얼굴: 큰 머리에 큰 눈, 통통한 볼 */
+  P('muzzle','sphere',[0,1.12,.60],[.24,.17,.13],0xfbf2ea,{gloss:.2});
+  P('eye','sphere',[-.30,1.34,.615],[.125,.15,.06],0x302c39,{gloss:1,shine:90});
+  P('eye','sphere',[.30,1.34,.615],[.125,.15,.06],0x302c39,{gloss:1,shine:90});
+  P('glint','sphere',[-.265,1.400,.668],[.037,.041,.015],0xffffff,{emis:.85});
+  P('glint','sphere',[.335,1.400,.668],[.037,.041,.015],0xffffff,{emis:.85});
+  P('nose','sphere',[0,1.165,.700],[.072,.055,.034],0xe9abc0,{gloss:.5,shine:60});
+  P('cheek','sphere',[-.46,1.13,.535],[.14,.09,.05],0xf6bccb,{gloss:.1});
+  P('cheek','sphere',[.46,1.13,.535],[.14,.09,.05],0xf6bccb,{gloss:.1});
   /* 팔: 몸 쪽으로 살짝 모은 짧고 통통한 캡슐 */
-  P('arm','limb',[-.5,.86,.02],[.155,.52,.15],skin,{rot:[0,-.16],gloss:.28});
-  P('arm','limb',[.5,.86,.02],[.155,.52,.15],skin,{rot:[0,.16],gloss:.28});
+  P('arm','limb',[-.44,.74,.02],[.15,.46,.145],skin,{rot:[0,-.16],gloss:.28});
+  P('arm','limb',[.44,.74,.02],[.15,.46,.145],skin,{rot:[0,.16],gloss:.28});
   /* 발: 동글동글한 덩어리 */
-  P('foot','sphere',[-.25,.16,.14],[.26,.20,.34],0xd9cbb9,{gloss:.22});
-  P('foot','sphere',[.25,.16,.14],[.26,.20,.34],0xd9cbb9,{gloss:.22});
+  P('foot','sphere',[-.22,.14,.13],[.24,.19,.32],0xd9cbb9,{gloss:.22});
+  P('foot','sphere',[.22,.14,.13],[.24,.19,.32],0xd9cbb9,{gloss:.22});
   /* 뒤에 동그란 꼬리 */
-  P('tail','sphere',[0,.5,-.54],[.18,.18,.17],0xfff8f2,{gloss:.2});
+  P('tail','sphere',[0,.42,-.48],[.17,.17,.16],0xfff8f2,{gloss:.2});
   /* 등에 멘 분홍 가방: 작고 둥글게 */
-  P('bag','rbox',[0,.80,-.60],[.62,.70,.30],0xf3a9bb,{gloss:.3});
-  P('bag','rbox',[0,1.08,-.62],[.64,.18,.34],0xffd7e0,{gloss:.3});
-  P('bag','rbox',[0,.56,-.72],[.30,.22,.09],0xffe6ec,{gloss:.28});
-  P('bag','sphere',[0,.98,-.74],[.05,.06,.035],0xe6b45a,{gloss:.9,shine:80});
+  P('bag','rbox',[0,.70,-.54],[.54,.62,.28],0xf3a9bb,{gloss:.3});
+  P('bag','rbox',[0,.95,-.56],[.56,.16,.32],0xffd7e0,{gloss:.3});
+  P('bag','rbox',[0,.48,-.65],[.27,.20,.09],0xffe6ec,{gloss:.28});
+  P('bag','sphere',[0,.86,-.67],[.045,.055,.032],0xe6b45a,{gloss:.9,shine:80});
   /* 땅에 드리우는 부드러운 그림자 */
   this.avatarShadow=this.add('disc',[0,0,0],[.46,.02,.40],0x0b1a15,{alpha:.3,shadow:true,avatarShadow:true});
  }

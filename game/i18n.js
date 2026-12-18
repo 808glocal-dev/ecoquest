@@ -1,4 +1,4 @@
-/* 뽀송별(EcoCast) — 한국어 / English 화면 번역층  (game/i18n.js)
+/* 뽀송별(Puffstar) — 한국어 / English 화면 번역층  (game/i18n.js)
    ─────────────────────────────────────────────────────────────────────────
    · 게임 규칙·저장값·서버 데이터는 그대로 두고, 화면(DOM)에 그려진 글자만 번역합니다.
    · 언어: 기기에 저장된 선택(localStorage) → 주소의 ?lang=ko|en → 브라우저/기기 언어
@@ -178,10 +178,10 @@ const NAMES={...WORLD_NAMES,...MISSION_NAMES,...FAERIE_NAMES,...ITEM_NAMES,...DE
 /* ── 문장 전체 사전 ─────────────────────────────────────────────────────── */
 const EXACT={
  /* 상단·브랜드·첫 화면 */
- '뽀송별':'EcoCast',
- '뽀송별 ☁️ — 작은 하루가 포근해지는 별':'EcoCast ☁️ — a star that makes your day cozier',
+ '뽀송별':'Puffstar',
+ '뽀송별 ☁️ — 작은 하루가 포근해지는 별':'Puffstar ☁️ — a star that makes your day cozier',
  '포근한 별을 천천히 여행해요. 걸어도 좋고, 쉬어도 좋아요.':'Wander cozy stars at your own pace. Walk, or just rest.',
- '뽀송별 3D 우주 게임':'EcoCast 3D space game',
+ '뽀송별 3D 우주 게임':'Puffstar 3D space game',
  '3D 별 여행 공간':'3D star-travel space',
  '말없이 떠다니는 우주':'Drifting quietly through space',
  '로그인':'Log in',

@@ -1,4 +1,4 @@
-/* 뽀송별(EcoCast) 한국어→English 번역 사전 점검 (2026-12-18).
+/* 뽀송별(Puffstar) 한국어→English 번역 사전 점검 (2026-12-18).
    game/i18n.js의 english()로 화면 문구가 빈 값·한국어 잔존·깨진 값 없이 자연스러운 영어로 바뀌는지 본다.
    브라우저 없이 node:test만으로 돕니다. */
 import test from 'node:test';
@@ -8,8 +8,8 @@ import {english} from '../game/i18n.js';
 
 const CASES=[
  /* 첫 화면·상단 */
- ['뽀송별','EcoCast'],
- ['뽀송별 ☁️ — 작은 하루가 포근해지는 별','EcoCast ☁️ — a star that makes your day cozier'],
+ ['뽀송별','Puffstar'],
+ ['뽀송별 ☁️ — 작은 하루가 포근해지는 별','Puffstar ☁️ — a star that makes your day cozier'],
  ['서두르지 않아도 괜찮아','No need to hurry'],
  ['조용한 우주 여행 시작','Start the quiet space journey'],
  ['로그인','Log in'],
@@ -111,8 +111,8 @@ test('카메라 권한 안내는 <b> 조각이 아니라 한 줄 문장 그대�
   assert.equal(english('① 주소창 왼쪽 aA → 웹사이트 설정 → 카메라 허용'),'① Tap aA at the left of the address bar → Website Settings → Camera → Allow');
 });
 
-test('브랜드 이름은 한국어 뽀송별, 영어 EcoCast', () => {
-  assert.equal(english('뽀송별'),'EcoCast');
+test('브랜드 이름은 한국어 뽀송별, 영어 Puffstar', () => {
+  assert.equal(english('뽀송별'),'Puffstar');
   const ko=english('뽀송별');
   assert.notEqual(ko,'뽀송별');
 });

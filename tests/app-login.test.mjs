@@ -72,7 +72,7 @@ test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대�
 test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려온다', () => {
   const html = read('../game/index.html');
   assert(/style\.css\?v=16/.test(html), 'style.css?v=16');
-  assert(/main\.js\?v=27/.test(html), 'main.js?v=27');
+  assert(/main\.js\?v=28/.test(html), 'main.js?v=28');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
 });

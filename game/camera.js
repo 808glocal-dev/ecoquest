@@ -196,11 +196,14 @@ export function showPermissionGuide(opts = {}, err = null) {
       <div style="font-size:17px;font-weight:800;margin-top:6px;letter-spacing:-.02em">${denied ? '카메라 허용이 필요해요' : '카메라를 열지 못했어요'}</div>
       <div style="font-size:13px;color:#5d6b66;margin-top:8px;line-height:1.7">지금 이 자리에서 찍은 사진으로만 인증할 수 있어요.<br>아래 방법으로 카메라를 켜 주세요.</div>
       <div style="background:#eef6ef;border-radius:14px;padding:14px;margin-top:14px;text-align:left;font-size:12px;color:#2f4a40;line-height:1.9">
+        <div style="font-weight:700">${isIOS ? '📱 아이폰 (사파리)' : '🔒 권한 허용'}</div>
         ${isIOS
-      ? `<b>📱 아이폰 (사파리)</b><br/>① 주소창 왼쪽 <b>aA</b> → <b>웹사이트 설정</b> → 카메라 <b>허용</b><br/>② 또는 <b>설정 앱 → Safari → 카메라 → 허용</b>`
-      : `<b>🔒 권한 허용</b><br/>① 주소창 왼쪽 <b>자물쇠</b> 아이콘을 눌러요<br/>② 카메라를 <b>허용</b>으로 바꾸고 새로고침해요`}
+      ? `<div>① 주소창 왼쪽 aA → 웹사이트 설정 → 카메라 허용</div>
+        <div>② 또는 설정 앱 → Safari → 카메라 → 허용</div>`
+      : `<div>① 주소창 왼쪽 자물쇠 아이콘을 눌러요</div>
+        <div>② 카메라를 허용으로 바꾸고 새로고침해요</div>`}
       </div>
-      ${isIOS ? `<div style="background:#fdf6e3;border-radius:14px;padding:12px;margin-top:10px;text-align:left;font-size:12px;color:#7a6224;line-height:1.75"><b>💡 매번 묻지 않게 하려면</b><br/>사파리 <b>공유(□↑)</b> → <b>홈 화면에 추가</b> 후 그 아이콘으로 열면 권한이 유지돼요.</div>` : ''}
+      ${isIOS ? `<div style="background:#fdf6e3;border-radius:14px;padding:12px;margin-top:10px;text-align:left;font-size:12px;color:#7a6224;line-height:1.75"><div style="font-weight:700">💡 매번 묻지 않게 하려면</div><div>사파리 공유(□↑) → 홈 화면에 추가 후 그 아이콘으로 열면 권한이 유지돼요.</div></div>` : ''}
       <button id="camPermNative" type="button" style="width:100%;margin-top:16px;background:#ecf6e4;border:1px solid #cfe3d2;color:#254840;border-radius:14px;padding:13px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit">기본 카메라로 열기</button>
       <button id="camPermClose" type="button" style="width:100%;margin-top:8px;background:transparent;border:1px solid #d8e2da;color:#5d6b66;border-radius:14px;padding:12px;font-size:13px;cursor:pointer;font-family:inherit">닫기</button>
     </div>`;

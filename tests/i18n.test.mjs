@@ -60,6 +60,15 @@ const CASES=[
  ['🥤 콜라 캔을 주웠어요 · 3/10','🥤 Cola can picked up · 3/10'],
  ['🎉 초록숨별의 쓰레기 10개를 다 주웠어요!','🎉 Picked up all 10 pieces of trash on Greenbreath Star!'],
  ['이번 바퀴에 2개 주웠어요','Picked up 2 this round'],
+ /* 카메라 권한 안내(로그인 상태 확인에서 조각 번역이던 문장) */
+ ['🔒 권한 허용','🔒 Allow permission'],
+ ['① 주소창 왼쪽 자물쇠 아이콘을 눌러요','① Tap the lock icon on the left of the address bar'],
+ ['② 카메라를 허용으로 바꾸고 새로고침해요','② Change Camera to Allow, then refresh the page'],
+ ['📱 아이폰 (사파리)','📱 iPhone (Safari)'],
+ ['① 주소창 왼쪽 aA → 웹사이트 설정 → 카메라 허용','① Tap aA at the left of the address bar → Website Settings → Camera → Allow'],
+ ['② 또는 설정 앱 → Safari → 카메라 → 허용','② Or go to Settings app → Safari → Camera → Allow'],
+ ['💡 매번 묻지 않게 하려면','💡 To stop being asked every time'],
+ ['사파리 공유(□↑) → 홈 화면에 추가 후 그 아이콘으로 열면 권한이 유지돼요.','In Safari, tap Share (□↑) → Add to Home Screen, then open the site from that icon and the permission stays.'],
  /* 안내·계정 */
  ['✦ 우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','✦ Space: drag to look around and scroll to zoom. No need to rush.'],
  ['계정과 기록','Account & records'],
@@ -79,7 +88,8 @@ test('영어 번역에 빈 값·한국어 잔존·깨진 값이 없다', () => {
   assert(src.includes("const NAMES="),'고유명사 표가 있어야 합니다');
   assert(src.includes("initI18n()"),'main.js 배선은 별도 확인');
   const main=fs.readFileSync(new URL('../game/main.js',import.meta.url),'utf8');
-  assert(main.includes("from './i18n.js?v=1'"),'main.js가 i18n.js를 불러야 합니다');
+  assert(/from '\.\/i18n\.js\?v=\d+'/.test(main),'main.js가 i18n.js를 불러야 합니다');
+  assert(/from '\.\/camera\.js\?v=\d+'/.test(main),'main.js가 camera.js를 버전 쿼리와 함께 불러야 합니다');
   const html=fs.readFileSync(new URL('../game/index.html',import.meta.url),'utf8');
   assert(html.includes('id="langBtn"'),'상단 언어 버튼이 있어야 합니다');
   for(const [ko,en] of CASES){
@@ -89,6 +99,14 @@ test('영어 번역에 빈 값·한국어 잔존·깨진 값이 없다', () => {
     assert(!/[\uac00-\ud7a3]/.test(en),'한국어가 남음: '+ko+' => '+en);
     assert(!/undefined|NaN/.test(en),'깨진 값: '+ko+' => '+en);
   }
+});
+
+test('카메라 권한 안내는 <b> 조각이 아니라 한 줄 문장 그대로 번역된다', () => {
+  const cam=fs.readFileSync(new URL('../game/camera.js',import.meta.url),'utf8');
+  assert(cam.includes('<div>① 주소창 왼쪽 aA → 웹사이트 설정 → 카메라 허용</div>'),'iOS 안내 한 줄');
+  assert(cam.includes('<div>① 주소창 왼쪽 자물쇠 아이콘을 눌러요</div>'),'안드로이드 안내 한 줄');
+  assert(!cam.includes('주소창 왼쪽 <b>'),'문장 안에 <b>로 쪼갠 조각이 없어야 합니다');
+  assert.equal(english('① 주소창 왼쪽 aA → 웹사이트 설정 → 카메라 허용'),'① Tap aA at the left of the address bar → Website Settings → Camera → Allow');
 });
 
 test('브랜드 이름은 한국어 뽀송별, 영어 EcoCast', () => {

@@ -262,7 +262,7 @@ export class WorldEngine {
  }
  buildAvatar(){this.rabbit=[];this.myColor=null;const add=(shape,offset,size,color)=>this.rabbit.push(this.add(shape,[0,0,0],size,color,{rabbitOffset:offset}));add('sphere',[0,1,0],[.64,.68,.58],0xf4eadf);add('sphere',[0,.4,0],[.46,.5,.45],0xf1e7db);add('sphere',[-.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[.26,1.87,-.05],[.22,.54,.2],0xf4eadf);add('sphere',[-.26,1.89,.15],[.125,.39,.075],0xeab9c7);add('sphere',[.26,1.89,.15],[.125,.39,.075],0xeab9c7);for(let x of [-.24,.24]){add('sphere',[x,1.08,.49],[.085,.11,.06],0x302c39);add('sphere',[x*.9,.30,.34],[.18,.18,.2],0xd9cbb9)}add('sphere',[0,.89,.58],[.12,.095,.065],0xe9abc0);add('sphere',[-.47,.56,.1],[.19,.32,.18],0xf4eadf);add('sphere',[.47,.56,.1],[.19,.32,.18],0xf4eadf);
   /* 등에 멘 귀여운 백팩: 몸통·덮개·앞주머니·버클·손잡이·멜빵 — 몸통과 겹치지 않게 등 뒤로 띄워요. */
-  add('sphere',[0,.66,-.80],[.40,.46,.22],0xf3a9bb);add('sphere',[0,.96,-.76],[.315,.15,.185],0xffd7e0);add('sphere',[0,.56,-.97],[.24,.19,.10],0xffe6ec);add('sphere',[0,.57,-1.055],[.055,.055,.035],0xfff0b3);add('sphere',[0,1.17,-.74],[.075,.09,.075],0xe08fa3);add('sphere',[-.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[-.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[-.385,.62,-.80],[.07,.13,.10],0xffe6ec);add('sphere',[.385,.62,-.80],[.07,.13,.10],0xffe6ec);for(let sx of [-.34,.34]){add('sphere',[sx,1.44,-.10],[.085,.075,.36],0xe08fa3);add('sphere',[sx*1.06,1.24,-.40],[.075,.30,.07],0xe08fa3);add('sphere',[sx*1.06,1.20,.44],[.075,.28,.055],0xe08fa3);}this.rabbit.forEach((o,i)=>{if(i>=13)o.bagPart=true});}
+  add('sphere',[0,.66,-.80],[.40,.46,.22],0xf3a9bb);add('sphere',[0,.96,-.76],[.315,.15,.185],0xffd7e0);add('sphere',[0,.56,-.97],[.24,.19,.10],0xffe6ec);add('sphere',[0,.57,-1.055],[.055,.055,.035],0xfff0b3);add('sphere',[0,1.17,-.74],[.075,.09,.075],0xe08fa3);add('sphere',[-.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[.085,1.135,-.74],[.05,.055,.06],0xe08fa3);add('sphere',[-.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[.18,.985,-.90],[.06,.055,.12],0xe08fa3);add('sphere',[-.385,.62,-.80],[.07,.13,.10],0xffe6ec);add('sphere',[.385,.62,-.80],[.07,.13,.10],0xffe6ec);for(let sx of [-.34,.34]){add('sphere',[sx,1.44,-.10],[.085,.075,.36],0xe08fa3);add('sphere',[sx*1.06,1.24,-.40],[.075,.30,.07],0xe08fa3);add('sphere',[sx*1.06,1.20,.44],[.075,.28,.055],0xe08fa3);}const roles=['body','belly','ear','ear','inner','inner','eye','foot','eye','foot','nose','arm','arm'];this.rabbit.forEach((o,i)=>{if(i>=13)o.bagPart=true;else o.partRole=roles[i]});}
  collectNearby(key){
   const s=this.stations.find(x=>x.kind==='collect'&&x.collectKey===key);
   if(!s)return false;
@@ -451,7 +451,8 @@ export class WorldEngine {
   for(const m of this.rabbit||[]){const q=m.rabbitOffset;
     const ca=Math.cos(a.angle),sa=Math.sin(a.angle);
     m.pos[0]=a.x+q[0]*ca+q[2]*sa;
-    m.pos[1]=(a.seatId!=null&&m.bagPart)?-9999:this.ground(a.x,a.z)+q[1]+bob+(a.seat||0);
+    const extra=a.seatId!=null?(m.partRole==='foot'?.20:m.partRole==='arm'?.08:0):0;
+    m.pos[1]=(a.seatId!=null&&m.bagPart)?-9999:this.ground(a.x,a.z)+q[1]+extra+bob+(a.seat||0);
     m.pos[2]=a.z-q[0]*sa+q[2]*ca;
     m.spin=a.angle}
   /* 밟으면 자동으로 주워집니다. */

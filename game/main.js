@@ -3,7 +3,7 @@ import {initI18n,langRow} from './i18n.js?v=38';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=8';
-import {WorldEngine,WORLDS} from './engine.js?v=13';
+import {WorldEngine,WORLDS} from './engine.js?v=14';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -301,8 +301,8 @@ function startPhotoCapture(){
  }
  el('photo').click();
 }
-function modeChanged(mode,world){worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
-let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onSit(s){if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기';el('sitBtn').textContent=s?'🌱 일어나기':'🪑 앉기'},onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+function modeChanged(mode,world){worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=true;el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
+let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
 function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;if(chatPeer)endChat()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}

@@ -82,9 +82,10 @@ test('카메라 모달은 게임 엔진을 멈추지 않는다(engine을 건드�
 
 test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-16: 첫 화면이 회사 홈페이지로 바뀌어 게임 화면은 /game/ 한 곳에서만 서비스됩니다.
-     2026-12-17: 내 정보·로그아웃 화면을 넣으며 main.js v26, style.css v14 로 올렸습니다. */
+     2026-12-17: 내 정보·로그아웃 화면을 넣으며 main.js v26, style.css v14 로 올렸습니다.
+     2026-12-18: 회사 홈페이지에도 한국어/English 전환(루트 i18n.js)을 넣으며 CACHE를 v29로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=29'),'game/index.html main.js v29');
   assert(main.includes("from './data.js?v=19'"),'main.js data.js v18');
-  assert(/pposong-live-v28-\d{8}/.test(sw),'service-worker CACHE v28');
+  assert(/pposong-live-v29-\d{8}/.test(sw),'service-worker CACHE v29');
 });

@@ -54,14 +54,16 @@
 /* 2026-12-16 이전에는 이 주소(/)가 뽀송별 게임 화면이었습니다.
    게임으로 바로 들어오던 옛 링크 — 매니페스트의 ?source=pwa, 로그인 복귀 주소의 ?code=&#183;?state=&#183;#access_token= 등 —
    는 주소 뒤에 붙은 값을 그대로 들고 /game/ 으로 이어 줍니다.
-   utm_ 같은 유입 측정 값만 붙은 링크는 홈페이지에 그대로 머무릅니다. */
+   utm_ 같은 유입 측정 값만 붙은 링크는 홈페이지에 그대로 머무릅니다.
+   언어 전환 값(?lang=ko|en)도 홈페이지에 남는 값이라 게임으로 보내지 않습니다. */
 (function(){
   var search=location.search||'',hash=location.hash||'';
   var keys=[];
   try{keys=Array.from(new URLSearchParams(search).keys())}catch(e){}
-  var trackingOnly=keys.length>0&&keys.every(function(k){return /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$)/.test(k)});
+  var stayKeys=keys.filter(function(k){return k!=='lang'});
+  var trackingOnly=stayKeys.length>0&&stayKeys.every(function(k){return /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$)/.test(k)});
   var authHash=/#(access_token|id_token|code|state)=/.test(hash);
-  if((keys.length&&!trackingOnly)||authHash)location.replace('/game/'+search+hash);
+  if((stayKeys.length&&!trackingOnly)||authHash)location.replace('/game/'+search+hash);
 })();
 </script>
 <style>
@@ -307,6 +309,7 @@ footer .legal a{white-space:nowrap}
   *{transition:none!important;animation:none!important}
 }
 </style>
+<script src="/i18n.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>

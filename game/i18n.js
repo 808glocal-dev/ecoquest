@@ -1,0 +1,945 @@
+/* 뽀송별(EcoCast) — 한국어 / English 화면 번역층  (game/i18n.js)
+   ─────────────────────────────────────────────────────────────────────────
+   · 게임 규칙·저장값·서버 데이터는 그대로 두고, 화면(DOM)에 그려진 글자만 번역합니다.
+   · 언어: 기기에 저장된 선택(localStorage) → 주소의 ?lang=ko|en → 브라우저/기기 언어
+     (기본 언어가 ko면 한국어, 그 외는 영어).
+   · 사전 찾기 순서: ① 문장 전체(EXACT) ② 숫자·이름이 끼는 문장(PATTERNS)
+     ③ 고유명사 조각(NAMES: 별 이름·미션 이름·요정 이름·아이템 이름…) 바꿔 끼우기.
+     끝까지 못 찾은 말은 한국어 그대로 둡니다(깨진 글자 금지 · undefined 금지).
+   · 동적으로 다시 그려지는 화면은 MutationObserver로 따라가며 번역합니다.
+   · 새 문구를 추가할 때: EXACT에 "한국어":"English" 한 줄을 넣으면 됩니다.
+   · 언어 바꾸기: 상단 오른쪽 🌐 버튼(#langBtn) 또는 안내 패널의 '한국어 / English'.
+   ───────────────────────────────────────────────────────────────────────── */
+const LANG_KEY='pposong.lang.v1';
+const HANGUL=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
+
+/* ── 고유명사(조각 번역용): 긴 것부터 먼저 바꿔 끼웁니다 ───────────────────── */
+const WORLD_NAMES={
+ '초록숨별':'Greenbreath Star',
+ '물결퐁별':'Wavepop Star',
+ '바람솜별':'Windfluff Star',
+ '반짝집별':'Twinklehome Star',
+ '소풍식탁별':'Picnic Star',
+ '나눔마을별':'Sharing Village Star',
+ '별빛산책별':'Starlight Walk Star',
+};
+const MISSION_NAMES={
+ '텀블러로 카페 이용하기':'Use a tumbler at the café',
+ '대중교통 이용하기':'Take public transit',
+ '채식 메뉴 선택하기':'Choose a vegetarian meal',
+ '불필요한 전등 끄기':'Switch off unused lights',
+ '분리수거 완벽하게':'Sort recyclables properly',
+ '장바구니 사용하기':'Use a reusable shopping bag',
+ '샤워 5분 이내로':'Shower in under 5 minutes',
+ '자전거/도보 이동':'Walk or bike instead',
+ '식물 물 주기':'Water the plants',
+ '전자기기 절전 모드':'Turn on power-saving mode',
+ '줍깅 (쓰레기 줍기)':'Plogging (pick up litter)',
+ '배달앱 일회용품 안 받기':'Skip single-use items on delivery',
+ '용기내 챌린지':'Bring-your-own-container challenge',
+ '멀티탭 전원 끄기':'Switch off the power strip',
+ '음식 남김 없이 먹기':'Finish everything on your plate',
+ '리필스테이션 이용':'Use a refill station',
+ '비건/채식 식당 방문':'Visit a vegan or vegetarian restaurant',
+ '빨대 없이 음료 마시기':'Drink without a straw',
+ '베란다 텃밭/식물 근황':'Check on your balcony garden',
+ '전자영수증 발급받기':'Get an e-receipt',
+ '일회용컵 반환하기':'Return a disposable cup',
+ '무공해차 대여하기':'Rent a zero-emission car',
+ '친환경제품 구매하기':'Buy eco-friendly products',
+ '고품질 재활용품 배출':'Recycle clean, high-quality materials',
+ '폐휴대폰 반납하기':'Recycle an old mobile phone',
+ '미래세대 실천행동':'Take action with the next generation',
+ '나무 심기':'Plant a tree',
+ '베란다 태양광 설치':'Install balcony solar panels',
+ '재생원료 제품 구매':'Buy products made from recycled materials',
+ '개인용기 식품포장':'Pack food in your own container',
+ '자연물에 감사하기':'Be grateful for nature',
+ '자연 속 산책':'Take a walk in nature',
+ '냉난방 온도 지키기':'Keep heating and cooling at the right setting',
+ '음식물 쓰레기 제로':'Zero food waste',
+ '지역 농산물 구매':'Buy local produce',
+ '빗물/재사용수 활용':'Reuse rainwater',
+ '중고/나눔 이용하기':'Buy secondhand or share',
+ '환경 지식 공유':'Share environmental tips',
+ '몸 건강 챙기기':'Take care of your health',
+ '이웃 나눔 실천':'Give to your neighbors',
+};
+const FAERIE_NAMES={
+ '걸음걸음 요정':'Stepper Faerie',
+ '불끄미 요정':'Lights-Out Faerie',
+ '되살이 요정':'Revival Faerie',
+ '장바구니 요정':'Basket Faerie',
+ '그릇비움 요정':'Clean-Plate Faerie',
+ '텀불러 요정':'Tumbler Faerie',
+ '새참 요정':'Veggie Bite Faerie',
+ '물방울 요정':'Droplet Faerie',
+ '새싹 요정':'Sprout Faerie',
+ '조개 요정':'Shell Faerie',
+ '반짝이 요정':'Sparkle Faerie',
+ '나눔 요정':'Sharing Faerie',
+ '쓰담 요정':'Sweep Faerie',
+ '별빛 요정':'Starlight Faerie',
+ '주머니 요정':'Pocket Faerie',
+ '햇살 요정':'Sunbeam Faerie',
+};
+const ITEM_NAMES={
+ '초록숨 잎사귀':'Greenbreath leaf',
+ '물결퐁 조개':'Wavepop shell',
+ '바람솜 깃털':'Windfluff feather',
+ '반짝집 리본':'Twinklehome ribbon',
+ '소풍식탁 사과':'Picnic apple',
+ '나눔마을 꽃':'Sharing Village flower',
+ '별빛 조각':'Starlight shard',
+};
+const DECOR_NAMES={
+ '꽃무늬 돗자리':'Floral picnic mat',
+ '바다빛 화분':'Sea-colored pot',
+ '나무 의자':'Wooden chair',
+ '밤하늘 조명':'Night-sky lamp',
+ '실천의 새싹 화분':'Sprout of action pot',
+ '맑은별 등불':'Clear-star lantern',
+};
+const TRASH_NAMES={
+ '콜라 캔':'Cola can',
+ '종이컵':'Paper cup',
+ '페트병':'Plastic bottle',
+ '비닐봉투':'Plastic bag',
+ '신문·전단지':'Newspaper · flyer',
+ '과자 봉지':'Snack bag',
+ '유리병':'Glass bottle',
+};
+const PLAY_NAMES={
+ '숲의 새싹을 돌봐요':'Tend the forest sprouts',
+ '파도에 떠밀려 온 것들':'Washed in by the waves',
+ '바람과 햇살의 하루':'A day of wind and sunlight',
+ '포근한 집의 절전 놀이':'Cozy home power-saving game',
+ '소풍 뒤의 정리 시간':'Cleanup after the picnic',
+ '버리지 말고 고쳐요':"Fix it, don't toss it",
+ '밤의 작은 정원':'Little garden at night',
+};
+const PLAY_WORDS={
+ '참나무':'Oak','고사리':'Fern','야자나무':'Palm tree','억새':'Silver grass','밤꽃':'Night flower',
+ '태양광':'Solar','풍력':'Wind','소수력':'Small hydro','저장 전력':'Stored power',
+ '종이':'Paper','플라스틱':'Plastic','일반쓰레기':'General waste','음식물':'Food scraps','유리':'Glass',
+ '플라스틱 컵':'Plastic cup','젖지 않은 신문':'Dry newspaper','오염된 빨대':'Used straw','빈 유리병':'Empty glass bottle',
+ '빈 플라스틱 용기':'Empty plastic container','사용한 휴지':'Used tissue','사과 껍질':'Apple peel',
+ '깨끗한 종이상자':'Clean cardboard box','빈 플라스틱 컵':'Empty plastic cup','먹다 남은 빵':'Leftover bread',
+ '다리가 흔들리는 의자':'A wobbly chair','단추가 떨어진 외투':'A coat missing a button','건전지가 다 된 손전등':'A flashlight with dead batteries',
+ '새 의자 사기':'Buy a new chair','나사 조이기':'Tighten the screws','그냥 버리기':'Just throw it away',
+ '단추 다시 달기':'Sew the button back on','새 외투 사기':'Buy a new coat','태워 없애기':'Burn it',
+ '쓰레기통에 버리기':'Throw it in the trash','손전등 버리기':'Toss the flashlight','충전지 확인·교체':'Check or replace the batteries',
+ '물결퐁별':'Wavepop Star',
+};
+const MISSION_KEYWORDS={
+ '텀블러, 개인 컵, 머그컵':'tumbler, personal cup, mug',
+ '버스, 지하철, 기차':'bus, subway, train',
+ '채식, 샐러드, 야채 요리':'vegetarian food, salad, vegetable dish',
+ '꺼진 전등, 절전':'light switched off, saving power',
+ '분리수거통, 재활용':'recycling bin, recycling',
+ '장바구니, 에코백':'shopping basket, reusable bag',
+ '샤워, 타이머, 욕실':'shower, timer, bathroom',
+ '자전거, 도보, 헬멧':'bicycle, walking, helmet',
+ '화분, 식물':'flowerpot, plant',
+ '절전 모드, 배터리':'power-saving mode, battery',
+ '쓰레기봉투, 집게, 줍깅, 플로깅':'trash bag, litter picker, plogging',
+ '배달앱 주문화면, 일회용품 제외, 수저 안 받기':'delivery app order screen, no disposable items, no cutlery',
+ '개인 용기, 다회용기, 포장 용기':'own container, reusable container, takeout box',
+ '멀티탭, 전원 off, 대기전력':'power strip, power off, standby power',
+ '빈 그릇, 음식 다 먹기, 클린 플레이트':'empty plate, clean plate, no leftovers',
+ '리필스테이션, 리필 용기, 세제 리필':'refill station, refill container, detergent refill',
+ '채식 식당, 비건 식당, 메뉴판':'vegetarian restaurant, vegan restaurant, menu',
+ '빨대 없는 컵, 노 스트로우, 음료':'strawless cup, no straw, drink',
+ '베란다 텃밭, 식물, 화분, 새싹':'balcony garden, plant, flowerpot, sprout',
+ '전자영수증, 앱 영수증, 카카오 영수증':'e-receipt, app receipt, digital receipt',
+ '일회용컵 반환, 보증금 반환기':'cup return, deposit return machine',
+ '전기차, 수소차, 무공해차 대여앱':'electric car, hydrogen car, zero-emission rental app',
+ '친환경 인증, 에코 제품, 환경마크':'eco certificate, eco product, eco label',
+ '재활용 수거함, 고품질 분리배출':'recycling bin, cleanly sorted recyclables',
+ '폐휴대폰 수거함, 중고폰 반납':'old phone collection bin, used phone return',
+ '어린이 환경교육, 가족 환경실천':"kids' eco education, family eco action",
+ '나무 심기, 식목일, 묘목':'tree planting, sapling',
+ '베란다 태양광, 미니 태양광 패널':'balcony solar, mini solar panel',
+ '재생원료, 재활용 소재 제품':'recycled material, recycled-content product',
+ '개인 용기, 다회용기 포장':'own container, reusable container',
+ '자연 풍경, 하늘, 나무, 꽃':'natural scenery, sky, tree, flower',
+ '공원, 숲, 산책로, 자연':'park, forest, trail, nature',
+ '온도계, 에어컨, 보일러':'thermometer, air conditioner, boiler',
+ '음식물, 퇴비, 빈 용기':'food scraps, compost, empty container',
+ '전통시장, 로컬푸드, 직거래':'local market, local food, direct trade',
+ '물 받기, 화분, 양동이':'collecting water, flowerpot, bucket',
+ '중고, 당근마켓, 나눔':'secondhand, secondhand market, sharing',
+ '환경 책, 기사, SNS':'eco book, article, social media',
+ '만보기, 운동, 건강한 식사':'pedometer, exercise, healthy meal',
+ '기부, 봉사, 이웃 나눔':'donation, volunteering, neighborly giving',
+};
+const NAMES={...WORLD_NAMES,...MISSION_NAMES,...FAERIE_NAMES,...ITEM_NAMES,...DECOR_NAMES,...TRASH_NAMES,...PLAY_NAMES,...PLAY_WORDS};
+
+/* ── 문장 전체 사전 ─────────────────────────────────────────────────────── */
+const EXACT={
+ /* 상단·브랜드·첫 화면 */
+ '뽀송별':'EcoCast',
+ '뽀송별 ☁️ — 작은 하루가 포근해지는 별':'EcoCast ☁️ — a star that makes your day cozier',
+ '포근한 별을 천천히 여행해요. 걸어도 좋고, 쉬어도 좋아요.':'Wander cozy stars at your own pace. Walk, or just rest.',
+ '뽀송별 3D 우주 게임':'EcoCast 3D space game',
+ '3D 별 여행 공간':'3D star-travel space',
+ '말없이 떠다니는 우주':'Drifting quietly through space',
+ '로그인':'Log in',
+ '서두르지 않아도 괜찮아':'No need to hurry',
+ '별을 만나러 천천히 떠나볼까요?':'Shall we set off slowly to meet the stars?',
+ '조용한 우주 여행 시작':'Start the quiet space journey',
+ '미션을 하지 않아도 언제든 쉬어갈 수 있어요.':'You can rest anytime, even without doing missions.',
+ '조금 더 가까이':'A little closer',
+ '이 별에 착륙하기':'Land on this star',
+ '다른 별 둘러보기':'Look around other stars',
+ '마우스 드래그 · 우주 둘러보기':'Drag to look around space',
+ '휠 · 확대/축소\u3000행성 클릭 · 접근':'Scroll to zoom · Click a planet to approach',
+ '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근':'Drag to look around space  |  Scroll to zoom  |  Click a planet to approach',
+ '🪐 우주로':'🪐 To space',
+ '🪑 앉기':'🪑 Sit',
+ '🌱 일어나기':'🌱 Stand up',
+ '📷 미션 장소':'📷 Mission spot',
+ '🐰 인사':'🐰 Say hi',
+ '🐰 여행자':'🐰 Travelers',
+ '♫ 음악 켜기':'♫ Music on',
+ '♫ 음악 끄기':'♫ Music off',
+ '미션':'Missions',
+ '별놀이':'Play',
+ '가방':'Bag',
+ '꾸미기':'Decor',
+ '기록':'Records',
+ '상점':'Shop',
+ '친구':'Friends',
+ '안내':'Guide',
+ '전체 미션':'All missions',
+ '별에서 하는 환경 게임':'Eco games on the star',
+ '내 가방':'My bag',
+ '쉼터 꾸미기':'Decorate your corner',
+ '내 기록':'My records',
+ '별상점':'Star shop',
+ '여행자':'Travelers',
+ '도움말':'Help',
+ '이동 버튼':'Move buttons',
+ '별에 착륙하고 있어요…':'Landing on the star…',
+ '게임 메뉴':'Game menu',
+ '메뉴':'Menu',
+ '닫기':'Close',
+ '쉼터':'corner',
+ '이 별':'this star',
+ '작은 실천':'Small action',
+ '쓰레기':'Trash',
+
+ /* 쓰레기 줍기 */
+ '별에서 쓰레기 줍기':'Trash picking on the star',
+ '걸어가서 밟거나, 눌러서 주워요':'Walk over it or tap it to pick it up',
+ '한 바퀴를 다 주웠어요. 곧 새 쓰레기가 흩어져요.':'You have picked up the whole round. Fresh trash will scatter soon.',
+ '별을 천천히 걸으면 바닥에 떨어진 쓰레기가 보여요. 밟으면 주워지고, 조금 멀리 있는 쓰레기는 눌러 두면 그 자리로 걸어가 주워요.':"Walk slowly and you'll spot trash on the ground. Step on it to pick it up, or tap a farther piece and the bunny will walk over to get it.",
+ '이번 바퀴에는 아직 못 주웠어요':'None yet this round',
+ '이 놀이는 이 기기에만 기록되고 포인트·CO₂·요정 도감은 바뀌지 않아요.':"This game is saved on this device only and doesn't change your points, CO₂, or faerie dex.",
+ '산책 계속하기':'Keep walking',
+ '🌿 새 쓰레기가 조금씩 흩어졌어요. 다시 주워 볼까요?':'🌿 Fresh trash has scattered around. Pick up some more?',
+ '✨ 줍기':'✨ Pick up',
+ '🎮 환경놀이 시작':'🎮 Start eco game',
+ '📷 여기서 사진 인증':'📷 Verify here with a photo',
+ '📷 장소 살펴보기':'📷 Look around',
+ '🎮 이곳에서 환경놀이를 할 수 있어요.':'🎮 You can play an eco game here.',
+ '✨ 반짝이는 물건이에요. 가까이서 살펴보세요.':'✨ Something sparkly! Take a closer look.',
+ '작은 장소에 도착했어요.':'You arrived at a little spot.',
+
+ /* 미션 목록·상세 */
+ '작은 실천들':'Small actions',
+ '40개의 작은 실천':'40 small actions',
+ '원할 때만 해도 괜찮아요. 미션에 성공하면 기록과 추정 CO₂ 수치가 쌓여요.':'It is fine to do them only when you feel like it. Each completed mission adds a record and an estimated CO₂ figure.',
+ '전체 40개':'All 40',
+ '🐰 토끼가 카메라 장소로 걸어가는 중이에요. 도착하기 전에도 사진을 찍어 인증할 수 있어요.':'🐰 The bunny is walking to the camera spot. You can take a photo and verify even before arriving.',
+ '🚶 카메라 장소로 산책하기':'🚶 Walk to the camera spot',
+ '토끼가 카메라 장소로 걸어가요. 도착하면 인증 화면이 열려요.':'The bunny is walking to the camera spot. The verification screen opens when it arrives.',
+ '착륙한 뒤 이 별의 카메라를 찾아가요.':"After landing, find this star's camera spot.",
+ '미션 목록에서 미션을 누르면 장소에 도착하기 전에도 카메라가 바로 열려요.':'Tap a mission in the list and the camera opens right away, even before you reach the spot.',
+ '기록을 저장하려면 기존 계정으로 로그인해 주세요.':'Log in with your existing account to save records.',
+ '📷 여기서 AI 사진 인증하기':'📷 Verify with AI photo here',
+ '🔐 로그인 후 인증하기':'🔐 Log in to verify',
+ '사진 검증에 성공한 기록만 서버에서 저장하며, 클라이언트는 포인트를 직접 바꾸지 않아요.':'Only records that pass photo verification are stored on the server; points are never changed on the client.',
+ '사진을 살펴보고 있어요':'Looking at your photo',
+ '조용한 인증 시간':'A quiet moment of verification',
+ '사진에 실천 내용이 보이는지 AI가 확인하는 중이에요.':'AI is checking whether your photo shows the action.',
+ '🌿 오늘의 실천이 차곡차곡 기록됐어요.':'🌿 Today’s action has been recorded, layer by layer.',
+ '✦ 요정을 만났어요':'✦ You met a faerie',
+ '기록을 마쳤어요':'Record complete',
+ 'AI 판독 · 판독하기 어려워요':'AI reading · could not read it',
+ 'AI 판독 · 판독하기 어려워요. 기록은 기본 계산식으로 저장했어요.':'AI reading · could not read it. The record was saved with the default estimate.',
+ '✧ 내 별자리 보기':'✧ View my constellation',
+ '초록지구별에 작은 빛이 더해졌어요.':'A little light was added to the Green Earth Star.',
+ '🔐 로그인하기':'🔐 Log in',
+ '다시 미션 보기':'View mission again',
+ '인증 결과를 확인해 주세요.':'Please check the verification result.',
+ '가까이 가고 싶은 행성을 눌러 보세요':'Tap a planet you would like to visit',
+ '도착했어요. 천천히 둘러봐요.':'You have arrived. Take a slow look around.',
+
+ /* 가방·쉼터 */
+ '나의 작은 가방':'My little bag',
+ '산책하며 발견한 것들':'Things you find on your walks',
+ '✨ 반짝이는 물건 가까이에 가서 ‘줍기’를 눌러보세요. 별마다 다른 수집품이 있어요.':'✨ Go close to something sparkly and tap ‘Pick up’. Each star has its own collectible.',
+ '🏡 내 쉼터 꾸미러 가기':'🏡 Go decorate your corner',
+ '가방은 이 브라우저에 저장되는 장식용 데이터입니다. 다른 기기와 자동 동기화되지 않고, 기존 포인트와 무관해요.':'The bag is decorative data saved in this browser. It does not sync to other devices and is not tied to your points.',
+ '나만의 작은 쉼터':'My own little corner',
+ '원할 때 천천히 꾸며요':'Decorate slowly, whenever you like',
+ '별에 착륙하면 시작 지점 근처에 내 꾸미기 소품이 3D로 나타나요. 최대 6개까지 놓을 수 있어요.':'When you land on a star, your decor appears in 3D near the starting point. You can place up to 6 items.',
+ '환경미션 AI 인증 성공으로 얻는 아이템':'An item earned by passing eco-mission AI verification',
+ '↩️ 쉼터에서 치우기':'↩️ Put away',
+ '🏡 쉼터에 놓기':'🏡 Place in your corner',
+ '쉼터에는 여섯 개까지만 놓을 수 있어요.':'You can place up to six items in your corner.',
+ '✨ 재료로 만들기':'✨ Craft from materials',
+ '🔒 실천 인증을 통해 발견할 수 있어요.':'🔒 Unlock it by verifying an action.',
+ '실제 환경 포인트 차감 없음 · 장식 아이템은 이 기기에서만 보관':'No real eco points deducted · Decor is stored on this device only',
+
+ /* 기록·도감·별자리 */
+ '내 별빛 기록':'My starlight records',
+ '작은 실천이 쌓이는 곳':'Where small actions add up',
+ '📜 실천 기록':'📜 Action log',
+ '✧ 내 별자리':'✧ My constellation',
+ '실천 기록은 로그인하면 볼 수 있어요. 요정 도감과 내 별자리는 이 기기에 저장된 것을 그대로 보여드려요.':'Log in to see your action history. Your faerie dex and constellation are shown as saved on this device.',
+ 'Google로 로그인':'Continue with Google',
+ '아래는 최근 미션 기록이에요. 기존 인증 내역을 새로운 데이터로 초기화하지 않습니다.':'Here are your recent mission records. Existing verifications are never reset with new data.',
+ '기록을 불러오는 중…':'Loading records…',
+ '아직 기록이 없어요.':'No records yet.',
+ '· · · 아직 못 만난 요정':'· · · Faerie not met yet',
+ '마지막으로 만난 사진':'Last photo taken',
+ '미션 장소로 걸어가 사진을 한 장 남기면 그 자리의 요정을 만날 수 있어요.':'Walk to a mission spot and snap one photo to meet the faerie there.',
+ '도감은 이 기기에 저장되고, 같은 계정의 서버 인증 기록에서도 다시 채워요.':"The dex is saved on this device and also rebuilt from your account's server records.",
+ '사진을 남긴 자리가 별로 하나씩 켜져요. 한 별에서 두 곳이 이어지면 그 사이로 별자리 선이 그어져요.':'Each place you photographed lights up as a star. When two places on one star connect, a constellation line is drawn between them.',
+ '내 별자리 지도':'My constellation map',
+ '켜진 별을 누르면 그날의 판독이 보여요.':'Tap a lit star to see that day’s reading.',
+ '아직 켜진 별이 없어요. 미션 장소에서 사진을 한 장 남겨 보세요.':'No stars lit yet. Take a photo at a mission spot.',
+
+ /* 상점 */
+ '작은 별상점':'Little star shop',
+ '기존 포인트를 보관하는 곳':'Where your existing points live',
+ '기존에 가지고 있던 포인트와 주문 기록은 그대로 유지돼요. 새 게임에서는 미션 성공 보상을 별도로 주지 않아요.':'Your existing points and order history stay as they are. The new game does not give extra rewards for missions.',
+ '로그인 필요':'Log in required',
+ '⚠️ 구매·결제·배송 기능은 아직 게임 안으로 옮기는 중이어서 이 화면에서는 결제가 실행되지 않아요. 잘못된 주문이나 포인트 차감을 막기 위한 조치예요.':'⚠️ Buying, payment, and delivery are still being moved into the game, so checkout does not run on this screen. This prevents mistaken orders or point deductions.',
+
+ /* 내 정보·로그인 */
+ '내 정보':'My info',
+ '계정과 기록':'Account & records',
+ '로그아웃하지 못했어요.':'Could not log out.',
+ '로그아웃을 마무리하지 못했어요. 잠시 뒤 다시 눌러 주세요.':'Could not finish logging out. Try again in a moment.',
+ '로그아웃했어요. 다음에 다시 로그인하면 기록이 그대로 보여요.':'Logged out. Your records will be right here next time you log in.',
+ '구글 계정으로 로그인했어요':'Signed in with Google',
+ '알 수 없는 오류':'Unknown error',
+ '로그아웃은 이 기기에서만 해요. 서버에 쌓인 실천 기록과 이 기기의 가방·꾸미기는 그대로 남아요.':'Logging out only affects this device. Your action records on the server and this device’s bag and decor stay as they are.',
+ '로그아웃':'Log out',
+ '로그아웃할까요? 다시 로그인하면 기록이 그대로 보여요.':'Log out? When you log back in, your records will be right here.',
+ '그만두기':'Cancel',
+ '로그아웃하기':'Log out',
+ '로그아웃하는 중…':'Logging out…',
+ '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 구글 계정으로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.':'You are traveling the stars without signing in. Log in with a Google account to save your actions on the server and continue on other devices.',
+ '가방과 꾸미기는 로그인하지 않아도 이 기기에 저장돼요.':'Your bag and decor are saved on this device even without logging in.',
+ '📖 내 기록 보기':'📖 View my records',
+
+ /* 여행자·대화 */
+ '🐰 별에 착륙하면 여행자를 만나요':'🐰 Land on a star to meet travelers',
+ '🐰 여행자 연결에 문제가 있어요':'🐰 There is a problem with the traveler connection',
+ '🐰 이 별에서 숨겨져 있어요':'🐰 You are hidden on this star',
+ '🐰 나 혼자 · 나도 보이는 중':'🐰 Just you · you are visible',
+ '대화를 열 권한이 없어요. 관리자가 보안 규칙을 확인해야 해요.':'No permission to open the chat. An admin needs to check the security rules.',
+ '대화를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.':'Could not open the chat. Try again in a moment.',
+ '여행자 접속 저장이 거부됐어요. 관리자가 보안 규칙을 확인해야 해요.':'Saving your traveler presence was refused. An admin needs to check the security rules.',
+ '인터넷 연결이 잠시 끊겨 여행자 목록을 받지 못했어요.':'The internet connection dropped for a moment, so the traveler list could not load.',
+ '로그인이 풀렸어요. 다시 로그인해 주세요.':'You were signed out. Please log in again.',
+ '여행자 연결에 실패했어요. 잠시 뒤 다시 착륙해 보세요.':'Could not connect to travelers. Try landing again in a moment.',
+ '로그인 연결을 만들지 못했어요.':'Could not create the sign-in connection.',
+ '함께 머무는 별':'Star you are sharing',
+ '여행자 만나기':'Meet travelers',
+ '한 별에 착륙하면 만날 수 있어요':'Land on a star to meet them',
+ '먼저 한 별에 착륙해 주세요.':'Land on a star first.',
+ '이 별의 여행자에게 다시 보여요.':'You are visible to this star’s travelers again.',
+ '이 별에서는 보이지 않아요. 착륙할 때마다 숨김으로 시작해요.':'You are hidden on this star. You will start hidden each time you land.',
+ '실천 횟수와 추정 CO₂도 함께 보여요.':'Your action count and estimated CO₂ are shown too.',
+ '실천 기록은 공개하지 않아요.':'Your action history stays private.',
+ '새 메시지 알림 소리를 켰어요.':'New message sound is on.',
+ '새 메시지 알림 소리를 껐어요. 배지는 그대로 보여요.':'New message sound is off. Badges still show.',
+ '소개는 이 기기에 저장했어요. 별에 머물면 함께 보여요.':'Intro saved on this device. It will show while you stay on the star.',
+ '한 줄 소개를 저장했어요.':'Saved your one-line intro.',
+ '접속 시각을 알 수 없어요':'Last seen: unknown',
+ '지금 이 별에 있어요':'Here on this star now',
+ '지금 이 별에 없어요':'Not on this star now',
+ '지금 이 별에 없어서 보내지 못했어요. 이 별로 돌아오면 이어서 이야기할 수 있어요.':'They are not on this star right now, so it was not sent. You can continue when they return.',
+ '대화 보내기가 아직 열리지 않았어요. 관리자 설정이 필요합니다.':'Chat sending is not enabled yet. An admin needs to check the settings.',
+ '지금 이 별에 없어요. 이 사람이 이 별로 돌아오면 이어서 이야기할 수 있어요. 대화는 그대로 남아 있어요.':'They are not on this star now. When they come back you can continue — the conversation is kept.',
+ '아직 주고받은 말이 없어요. 짧게 인사를 건네 보세요.':'No messages yet. Say a quick hello.',
+ '지금은 다른 여행자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.':'Could not load other travelers right now. Please try again in a moment.',
+ '같은 별에 있는 여행자끼리 자동으로 서로 보여요. 숨기고 싶을 때만 아래 버튼을 누르세요.':'Travelers on the same star automatically see each other. Press the button below only if you want to hide.',
+ '먼저 한 별에 착륙하면 그 별의 여행자와 자동으로 서로 보여요.':'Land on a star first, and you will automatically see travelers on that star.',
+ '여행자를 만나려면 먼저 로그인해 주세요. 보이는 것은 닉네임·한 줄 소개·머무는 별뿐이에요.':'Log in to meet travelers. Only your nickname, one-line intro, and current star are shown.',
+ '착륙하면 이 별의 여행자에게 자동으로 보여요.':'When you land, travelers on this star will see you automatically.',
+ '지금 이 별의 여행자에게 보이고 있어요.':'You are visible to travelers on this star.',
+ '지금 이 별에서 숨겨져 있어요.':'You are hidden on this star.',
+ '이 별의 여행자':'Travelers on this star',
+ '받은 인사':'Greetings received',
+ '← 목록':'← List',
+ '보내기':'Send',
+ '✕ 닫기':'✕ Close',
+ '👋 다시 인사':'👋 Greet again',
+ '👋 인사하기':'👋 Say hi',
+ '💬 대화':'💬 Chat',
+ '인사말을 한 글자라도 적어 주세요.':'Write at least one character.',
+ '인사함이 아직 열리지 않았어요. 관리자 설정이 필요합니다.':'The greeting inbox is not enabled yet. An admin needs to check the settings.',
+ '가벼운 인사 한 줄이면 충분해요.':'A light one-line hello is enough.',
+ '로그인하면 이 별에 있는 여행자를 볼 수 있어요.':'Log in to see travelers on this star.',
+ '착륙한 별에서 여행자를 만날 수 있어요.':'You can meet travelers on the star you land on.',
+ '이 별에서 숨기기로 했어요. 위의 ‘다시 보이기’를 누르면 이 별의 여행자가 나타나요.':'You chose to hide on this star. Press ‘Show again’ above to see its travelers.',
+ '여행자 목록을 받지 못했어요. 잠시 뒤 다시 열어 보세요.':'Could not load the traveler list. Try again in a moment.',
+ '지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.':'It is just you on this star right now. Wait a little — another traveler may show up.',
+ '아직 소개를 남기지 않았어요':'No intro yet',
+ '로그인하면 받은 인사를 볼 수 있어요.':'Log in to see greetings you received.',
+ '아직 받은 인사가 없어요.':'No greetings yet.',
+ '예: 오늘은 초록숨별에서 천천히 걷는 중':'e.g. Taking a slow walk on Greenbreath Star today',
+ '짧은 메시지를 적어 보세요':'Write a short message',
+ '짧은 인사를 적어 보세요':'Write a short hello',
+ '소개 저장':'Save intro',
+ '나':'Me',
+ '이 별에서 숨기기':'Hide from this star',
+ '다시 보이기':'Show again',
+ '내 실천 횟수·추정 CO₂도 함께 공개':'Also show my action count and estimated CO₂',
+ '새 메시지 알림 소리':'New message sound',
+ '👋 안녕하세요!':'👋 Hello there!',
+ '🌿 같이 걸어요':"🌿 Let's walk together",
+ '✨ 반가워요':'✨ Nice to meet you',
+ '🐰 조용히 산책 중이에요':'🐰 Just taking a quiet walk',
+ '대화를 열지 못했어요.':'Could not open the chat.',
+
+ /* 안내 */
+ '쉬어 가는 방법':'How to wander here',
+ '게임 안내':'Game guide',
+ '우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.':'Space: drag to look around and scroll to zoom. No need to rush.',
+ '행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.':'Click a planet to approach, then press the landing button.',
+ '지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.':'On the ground: walk with WASD or the arrow keys. You can also click the ground to move.',
+ '별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.':'Each star has its own scenery, and new terrain continues as you walk. Hold Shift to walk a little faster.',
+ '벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.':'Press Sit near a bench, or just stay still.',
+ '미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.':'The 40 missions live at camera spots on each planet. Tap a mission in the list to open the camera right away while the bunny walks there. You can photograph and verify even before arriving. Press Walk in the mission screen and the bunny heads over; the verification screen opens on arrival.',
+ '사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.':'Press photo verification and the in-app camera opens. Allow camera access the first time. Only a photo taken right here counts.',
+ '사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.':'Photo verifications are recorded only after passing server checks. Member records are never changed before confirmation.',
+ '반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.':'Pick up sparkly collectibles into your bag, and use the materials to decorate your corner.',
+ '별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.':'In Star Play 🎮 you can play eco games right on the star, without a photo. Game results are saved on this device only and do not change your real CO₂ or points.',
+ '별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.':'To meet other travelers on a star, press the 🐰 traveler button at the bottom. When you land, travelers on the same star automatically see each other’s nickname and one-line intro. To hide, press ‘Hide from this star’ in the panel. You can leave a short greeting for a traveler nearby.',
+ '아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.':'Items are separate decor data saved on this device only.',
+ '새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화창을 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 여행자 패널에서 끌 수 있어요(배지는 그대로 보입니다).':'When a new message arrives, a number badge appears on the traveler button (🐰), and if the chat is not open you also get a short notification and sound. You can turn the sound off in the traveler panel (badges stay).',
+ '위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.':'Press your nickname at the top (the login button before you log in) to open My Info. You can log out there too.',
+ '회사 소개':'About us',
+ '개인정보처리방침':'Privacy Policy',
+ '이용약관':'Terms of Service',
+ '계정 및 데이터 삭제':'Delete account & data',
+ '에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988':'EcoQuest Korea Co., Ltd. · CEO Hyunji Oh · Business Registration No. 773-87-03988',
+ '👤 내 정보 · 로그아웃':'👤 My info · Log out',
+ '언어 / Language':'Language',
+ '이 브라우저는 음악 재생을 지원하지 않아요':'This browser does not support music playback.',
+ '사진을 읽지 못했어요. 다시 찍어 주세요':'Could not read the photo. Please take it again.',
+ '사진 파일만 사용할 수 있어요':'Only image files can be used.',
+ '12MB 이하의 사진을 선택해 주세요':'Please choose a photo under 12MB.',
+ '새로 만난 요정이에요!':'A faerie you just met!',
+
+ /* 엔진 상태 */
+ '이 기기는 WebGL을 사용할 수 없어 단순 화면으로 보여요':'This device cannot use WebGL, so a simple view is shown.',
+ '행성을 누르면 가까이 다가갈 수 있어요':'Tap a planet to move closer.',
+ '쓰레기를 주우러 걸어갈게요':'Walking over to pick up the trash.',
+ '천천히 걸어가는 중…':'Walking slowly…',
+ '잠시 쉬어 가요.':'Taking a short rest.',
+ '다시 산책해요.':'Walking again.',
+ '가볍게 걷다가 마음에 드는 장소에 머물러 보세요':'Stroll lightly and pause wherever you like.',
+
+ /* 데이터 오류(화면에 뜰 수 있는 것) */
+ '로그인이 필요해요':'Please log in.',
+ '서버 응답을 읽을 수 없어요':'Could not read the server response.',
+ '인증 실패':'Verification failed',
+ '자기 자신에게는 인사를 보낼 수 없어요':'You cannot send a greeting to yourself.',
+ '인사말을 한 글자라도 적어 주세요.':'Write at least one character.',
+ '받은 인사를 읽지 못했어요':'Could not load your greetings.',
+ '자기 자신에게는 보낼 수 없어요':'You cannot send a message to yourself.',
+ '메시지를 한 글자라도 적어 주세요':'Write at least one character.',
+ '대화 상대를 확인하지 못했어요':'Could not identify the chat partner.',
+ '익명 세션을 만들지 못했어요':'Could not create a guest session.',
+ '구글 로그인 결과를 받지 못했습니다':'Did not receive the Google sign-in result.',
+ '로그인 모듈 연결에 실패했습니다':'Could not connect the sign-in module.',
+ '로그인 요청을 확인하지 못했어요. 앱에서 다시 시도해 주세요':'Could not confirm the sign-in request. Please try again in the app.',
+ '로그인 결과를 확인하지 못했어요. 다시 시도해 주세요':'Could not confirm the sign-in result. Please try again.',
+
+ /* 카메라 */
+ '사진 인증 촬영':'Photo verification camera',
+ '📷 지금 이 자리를 찍어 주세요':'📷 Take a photo right here',
+ '촬영 닫기':'Close camera',
+ '카메라를 켜는 중이에요…':'Turning on the camera…',
+ '화면을 한 번 눌러 주세요':'Tap the screen once',
+ '화면이 까맣게 보이면 한 번 눌러 주세요.':'If the screen looks black, tap once.',
+ '카메라가 이어서 켜져요.':'The camera will start right after.',
+ '지금 이 자리에서 찍은 사진만 인증에 쓰여요':'Only a photo taken right here is used for verification.',
+ '카메라 앞뒤 바꾸기':'Switch front/back camera',
+ '사진 찍기':'Take photo',
+ '카메라 안내':'Camera help',
+ '카메라 허용이 필요해요':'Camera permission needed',
+ '카메라를 열지 못했어요':'Could not open the camera',
+ '지금 이 자리에서 찍은 사진으로만 인증할 수 있어요.':'Only a photo taken right here can be verified.',
+ '아래 방법으로 카메라를 켜 주세요.':'Turn on the camera using the steps below.',
+ '기본 카메라로 열기':'Open with default camera',
+ '권한 허용':'Allow permission',
+ '매번 묻지 않게 하려면':'To stop being asked every time',
+ '아이폰 (사파리)':'iPhone (Safari)',
+ '주소창 왼쪽':'left of the address bar',
+ '웹사이트 설정':'Website Settings',
+ '허용':'Allow',
+ '또는':'or',
+ '설정 앱 → Safari → 카메라 → 허용':'Settings app → Safari → Camera → Allow',
+ '자물쇠':'lock',
+ '아이콘을 눌러요':'tap the icon',
+ '카메라를':'camera',
+ '으로 바꾸고 새로고침해요':'and refresh the page',
+ '사파리':'Safari',
+ '공유(□↑)':'Share (□↑)',
+ '홈 화면에 추가':'Add to Home Screen',
+ '후 그 아이콘으로 열면 권한이 유지돼요.':'then open it from that icon and the permission stays.',
+
+ /* 별놀이(play.js) */
+ '별에서 놀아요':'Play on the star',
+ '사진 인증 없이 하는 환경 놀이':'Eco games without photo verification',
+ '토끼가 별에서 직접 환경을 가꾸는 작은 게임들이에요. 실패해도 괜찮고 언제든 그만둘 수 있어요.':'Little games where the bunny tends the environment on the star. Failing is fine, and you can stop anytime.',
+ '다른 행성의 놀이 구경하기':'See games on other planets',
+ '새싹빛은 게임 속 기념 기록이에요. 실제 포인트·CO₂·AI 인증에는 영향을 주지 않아요.':'Sproutlights are just a game keepsake. They do not affect points, CO₂, or AI verification.',
+ '별에서 직접 하는 작은 환경미션':'A little eco mission you play right on the star',
+ '이 게임은 가상의 환경 실천을 다루며 실제 환경 절감량이나 기존 포인트에는 반영되지 않아요.':'This game is a pretend eco activity; it does not count toward real savings or points.',
+ '← 다른 놀이 보기':'← Other games',
+ '작은 별이 한결 포근해졌어요!':'The little star feels a bit cozier!',
+ '한 번 더 돌보기':'Play again',
+ '🌱 별에 작은 변화가 생겼어요. 새싹빛 +1':'🌱 A little change came to the star. Sproutlight +1',
+ '이 별의 기후에 어울리는 토종 식물을 선택한 다음 빈 땅을 눌러 심어 주세요. 자란 식물을 눌러 물을 줘요.':'Pick a native plant that suits this star’s climate, then tap an empty plot to plant it. Tap a sprout to water it.',
+ '어떤 식물을 심어볼까요?':'Which plant shall we try?',
+ '먼저 이 별에 맞는 식물을 선택해 주세요.':'Choose a plant that fits this star first.',
+ '새싹이 올라왔어요! 한 번 더 눌러 물을 주세요.':'A sprout came up! Tap again to water it.',
+ '다시 생각해 볼까요? 어떤 재질인지 살펴보세요.':'Think again? Look closer at what it is made of.',
+ '매번 다른 전력이 필요해요. 전력 공급이 필요한 양 이상이면서 과하게 넘치지 않도록 공급원을 켜보세요.':'Each day needs a different amount of power. Turn on sources so the supply meets the need without going over the limit.',
+ '🌟 오늘의 전력 공급하기':'🌟 Supply today’s power',
+ '필요량보다 부족해요. 조합을 다시 골라보세요.':'That is short of the need. Try another mix.',
+ '필요량보다 많아요. 조합을 다시 골라보세요.':'That is more than the need. Try another mix.',
+ '꼭 필요한 냉장고·물 끓이기·선풍기는 유지하면서 필요 없는 전기만 꺼보세요.':'Keep the essentials — fridge, boiling water, fan — running, and turn off only the power you do not need.',
+ '빈방 조명':'Light in an empty room',
+ '아무도 안 보는 TV':'TV nobody is watching',
+ '냉장고':'Fridge',
+ '필요한 물 끓이기':'Boiling needed water',
+ '대기전력 멀티탭':'Standby power strip',
+ '선풍기':'Fan',
+ '🌱 오늘의 절전 완료':'🌱 Done saving power today',
+ '아직 사용량이 많아요. 사용하지 않는 전기부터 꺼봐요.':'Usage is still high. Try turning off what you do not use first.',
+ '절약도 중요하지만 필요한 생활 기능은 유지해 주세요.':'Saving matters, but keep the essentials running.',
+ '다시 생각해 볼까요? 가능한 한 버리지 않고 고치는 방법을 골라보세요.':'Think again? Choose the way that fixes it instead of tossing it.',
+ '🪑 다리가 흔들리는 의자':'🪑 A wobbly chair',
+ '🧥 단추가 떨어진 외투':'🧥 A coat missing a button',
+ '🔦 건전지가 다 된 손전등':'🔦 A flashlight with dead batteries',
+ '새 의자 사기':'Buy a new chair',
+ '나사 조이기':'Tighten the screws',
+ '그냥 버리기':'Just throw it away',
+ '단추 다시 달기':'Sew the button back on',
+ '새 외투 사기':'Buy a new coat',
+ '태워 없애기':'Burn it',
+ '쓰레기통에 버리기':'Throw it in the trash',
+ '손전등 버리기':'Toss the flashlight',
+ '충전지 확인·교체':'Check or replace the batteries',
+
+ /* 별·아이템 설명 */
+ '이끼 숲, 고사리 길, 깊은 나무 그늘':'Mossy forest, fern paths, deep tree shade',
+ '분홍 산호와 조개 해변, 잔잔한 푸른 물결':'Pink coral and shell beaches, calm blue water',
+ '구름 언덕과 작은 풍차, 끝없는 풀바람':'Cloudy hills, little windmills, endless breeze through the grass',
+ '노을빛 집들이 모인 조용한 골목':'Quiet lanes of sunset-lit houses',
+ '곡식밭과 과수원, 넓은 피크닉 들판':'Grain fields and orchards, wide picnic meadows',
+ '빛나는 광장과 꽃가게, 이웃의 골목':'A glowing square, a flower shop, and neighborly lanes',
+ '별무리, 반짝이는 결정과 자정의 호숫길':'Star clusters, sparkling crystals, and a midnight lakeside path',
+ '숲을 걷다가 발견한 잎사귀':'A leaf found while walking the forest',
+ '물가에서 주운 작은 조개':'A little shell picked up by the water',
+ '언덕에 내려앉은 깃털':'A feather that settled on the hill',
+ '골목의 작은 선물':'A little gift from the lane',
+ '과수원에서 발견한 사과':'An apple found in the orchard',
+ '마을길의 꽃':'A flower from the village path',
+ '밤길에서 반짝인 조각':'A shard that glinted on the night path',
+ '나만의 쉼터에 포근한 돗자리':'A soft mat for your own cozy corner',
+ '물결을 닮은 작은 화분':'A little pot that looks like waves',
+ '가만히 앉아 있어도 좋은 의자':'A chair that is lovely even just to sit in',
+ '별빛이 있는 작은 조명':'A little lamp with starlight',
+ 'AI 환경 인증을 성공하면 받는 장식':'A decoration for passing AI eco verification',
+ '환경 인증을 성공하면 받는 장식':'A decoration for passing eco verification',
+ '한 걸음이 바람을 맑게 해요.':'Every step makes the wind a little clearer.',
+ '스위치 하나로 별이 잘 보여요.':'One switch off and the stars shine brighter.',
+ '버린 것이 다시 태어나는 걸 좋아해요.':'She loves to see discarded things born again.',
+ '가방 속에 바다를 담아 왔어요.':'She brought the sea in her bag.',
+ '남긴 음식이 없으면 쓰레기도 없어요.':'No leftovers, no waste.',
+ '컵 하나가 숲을 조금 더 초록하게 해요.':'One cup makes the forest a little greener.',
+ '초록 한 입이 땅을 가볍게 해요.':'A green bite lightens the earth.',
+ '아껴 쓴 물은 다시 별로 돌아가요.':'Water saved returns to the stars.',
+ '천천히 자라는 걸 기다려 줄래요?':'Will you wait for things to grow slowly?',
+ '빨대 없이 마시면 파도가 웃어요.':'When you skip the straw, the waves smile.',
+ '좋은 물건은 오래 함께해요.':'Good things stay with us a long time.',
+ '나눌수록 마음이 가벼워져요.':'The more you share, the lighter your heart.',
+ '오늘 별이 조금 더 반짝여요.':'The star twinkles a little more today.',
+ '고맙다고 말하면 별이 대답해요.':'Say thank you, and the stars answer.',
+ '안 쓰는 전자도 다시 반짝여요.':'Even unused gadgets shine again.',
+ '햇빛과 바람으로 달려요.':'She runs on sunlight and wind.',
+ '숲의 새싹을 돌봐요':'Tend the forest sprouts',
+ '파도에 떠밀려 온 것들':'Washed in by the waves',
+ '바람과 햇살의 하루':'A day of wind and sunlight',
+ '포근한 집의 절전 놀이':'Cozy home power-saving game',
+ '소풍 뒤의 정리 시간':'Cleanup after the picnic',
+ '버리지 말고 고쳐요':'Fix it, don’t toss it',
+ '밤의 작은 정원':'Little garden at night',
+ '토종 식물을 심고 빗물을 나누어 주세요.':'Plant native species and share the rainwater.',
+ '해변에서 주운 물건을 올바른 수거함에 넣어요.':'Sort what the beach washed up into the right bins.',
+ '발전량을 조절해 별의 작은 등대에 빛을 공급해요.':'Adjust the power output to light the star’s little lighthouse.',
+ '꼭 필요한 생활은 지키면서 전력 사용을 줄여요.':'Cut power use while keeping the essentials running.',
+ '남은 음식과 포장재를 올바르게 정리해요.':'Sort leftovers and packaging the right way.',
+ '오래된 물건을 차근차근 수리해요.':'Repair old things one step at a time.',
+ '밤의 정원에 토종 식물을 심고 물을 주어요.':'Plant native species in the night garden and water them.',
+ '🌳':'🌳',
+ ...MISSION_KEYWORDS,
+ ...NAMES,
+};
+
+/* ── 숫자·이름이 끼는 문장 (정규식 → 바꿀 말). {1} 원문 그대로 · {1:t} 번역해서 끼움 ── */
+const PATTERNS=[
+ /* 상단 숫자 */
+ ['^🌱 (—|[\\d,.]+)회$', (g)=>g==='—'?'🌱 — actions':`🌱 ${g} actions`],
+ ['^약 (—|[\\d.]+)kg CO₂$', '~{1}kg CO₂'],
+ ['^약 ([\\d.]+)kg CO₂$', '~{1}kg CO₂'],
+
+ /* 쓰레기 줍기 */
+ ['^(.+?)에서 주운 쓰레기 (\\d+)개 · 한 바퀴 (\\d+)개$', (a,b,c)=>`${tr(a)} · ${b} trash picked up · ${c} per round`],
+ ['^(.+?)에서 쓰레기 (\\d+)개를 주웠어요\\. 눌러서 자세히 보기$', (a,b)=>`${tr(a)} · ${b} pieces of trash picked up. Tap for details.`],
+ ['^쓰레기를 주웠어요 · (\\d+)/(\\d+)$', 'Picked up trash · {1}/{2}'],
+ ['^(\\S+) (.+?)[을를] 주웠어요 · (\\d+)/(\\d+)$', (e,n,c,t)=>`${e} ${tr(n)} picked up · ${c}/${t}`],
+ ['^🎉 (.+?)의 쓰레기 (\\d+)개를 다 주웠어요!$', (a,b)=>`🎉 Picked up all ${b} pieces of trash on ${tr(a)}!`],
+ ['^(.+?)에서 주운 쓰레기 (\\d+)개 / 한 바퀴 (\\d+)개 · 지금까지 모두 (\\d+)개$', (a,b,c,d)=>`${tr(a)} · trash picked up ${b} / round ${c} · ${d} in total`],
+ ['^이번 바퀴에 (\\d+)개 주웠어요$', 'Picked up {1} this round'],
+ ['^🗑️ (.+)$', (a)=>`🗑️ ${tr(a)}`],
+
+ /* 장소 도착·미션 */
+ ['^📷 (.+?) 장소에 도착했어요\\.(?: (.*))?$', (a,b)=>`📷 You arrived at the ${tr(a)} spot.${b?' '+tr(b):''}`],
+ ['^(\\S+) (.+?)이 기다리고 있어요\\.$', (s,n)=>`${s} ${tr(n)} is waiting for you.`],
+ ['^이 미션은 (.+?)의 작은 카메라 장소에서 진행할 수 있어요\\. 마음이 내킬 때 천천히 찾아가요\\.$', (a)=>`This mission happens at a little camera spot on ${tr(a)}. Take your time heading there whenever you feel like it.`],
+ ['^📸 사진에서 보일 내용: (.+)$', '📸 What the photo should show: {1:t}'],
+ ['^🪐 (.+?)로 여행하기$', (a)=>`🪐 Travel to ${tr(a)}`],
+ ['^(.+) (.+)을\\(를\\) 가방에 넣었어요!$', (e,n)=>`${e} ${tr(n)} added to your bag!`],
+ ['^(.+) 완성!$', (a)=>`${tr(a)} ready!`],
+
+ /* 별·위치·계정 */
+ ['^(.+) · 접근 중$', (a)=>`${tr(a)} · approaching`],
+ ['^(.+) · 어디까지든 천천히 걸어가요\\.\\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전$', (a)=>`${tr(a)} · Walk as far as you like, slowly.\nWASD / arrow keys to walk · click the ground to move · drag to turn`],
+ ['^이 별에서 남긴 실천 ([\\d,]+)회 · 추정 ([\\d.]+)kg CO₂$', 'Actions on this star: {1} · est. {2}kg CO₂'],
+ ['^(.+) · 추정 ([\\d.]+)kg CO₂$', (a,b)=>`${tr(a)} · est. ${b}kg CO₂`],
+ ['^(.+) · 지금 이 별에 있는 사람$', (a)=>`${tr(a)} · Here on this star now`],
+ ['^(.+) · 내 정보와 로그아웃$', (a)=>`${a} · My info & log out`],
+ ['^(.+)으로 머무는 중$', (a)=>`Staying as ${a}`],
+
+ /* 여행자·대화 */
+ ['^🐰 (.+)님에게 인사$', (a)=>`🐰 Say hi to ${a}`],
+ ['^🐰 함께 (\\d+)명 · 나도 보이는 중$', '🐰 {1} here · you are visible too'],
+ ['^🌙 (.+)님이 이 별에 도착했어요$', (a)=>`🌙 ${a} arrived on this star`],
+ ['^💌 (.+)님이 인사를 남겼어요$', (a)=>`💌 ${a} left you a greeting`],
+ ['^(.+)님에게 인사를 남겼어요\\.$', (a)=>`Greeting left for ${a}.`],
+ ['^이 별의 여행자 (\\d+)명\\(나 포함\\)$', 'Travelers on this star: {1} (including me)'],
+ ['^공개한 실천 ([\\d,]+)회$', 'Shared actions: {1}'],
+ ['^💬 새 메시지 (\\d+)개 이상$', '💬 {1}+ new messages'],
+ ['^💬 새 메시지 (\\d+)개$', (n)=>n==='1'?'💬 1 new message':`💬 ${n} new messages`],
+ ['^💬 (.+?): (.+)$', (a,b)=>`💬 ${a}: ${b}`],
+ ['^(\\d+)초 전$', '{1}s ago'],
+ ['^(\\d+)분 전$', '{1} min ago'],
+ ['^보내지 못했어요: (.+)$', 'Could not send: {1}'],
+ ['^대화를 불러오지 못했어요: (.+)$', 'Could not load the chat: {1}'],
+
+ /* 기록·도감·별자리 */
+ ['^✦ 요정 도감 (\\d+)/(\\d+)$', '✦ Faerie dex {1}/{2}'],
+ ['^지금까지 ([\\d,]+)번의 실천을 기록했어요\\.$', 'You have recorded {1} actions so far.'],
+ ['^기존 포인트 잔액 ([\\d,]+)P \\(게임 내 추가 보상 없음\\)$', 'Existing point balance: {1}P (no extra rewards in the game)'],
+ ['^(.*) · 약 ([\\d.]+)kg$', (a,b)=>`${a?tr(a)+' · ':''}~${b}kg`],
+ ['^기록을 읽지 못했어요: (.+)$', 'Could not load records: {1}'],
+ ['^사진 인증을 마치면 그 자리에 살던 요정이 도감에 쌓여요\\. 지금 (\\d+)/(\\d+)종을 만났어요\\.$', 'Finish a photo verification and the faerie living there joins your dex. So far you have met {1}/{2} kinds.'],
+ ['^처음 만난 날 (.+?) · (\\d+)번 만났어요$', 'First met {1} · met {2} times'],
+ ['^지금 (\\d+)/(\\d+)곳이 켜졌어요 · 약 ([\\d.]+)kg CO₂$', 'Lit places: {1}/{2} · ~{3}kg CO₂'],
+ ['^(.+?) · 처음 켜진 날 (.+?) · (\\d+)번$', (n,d,c)=>`${tr(n)} · first lit ${d} · ${c}×`],
+ ['^AI 판독 · “(.+)”$', 'AI reading · “{1}”'],
+ ['^(\\S+) (.+?)이 함께했어요$', (s,n)=>`${s} ${tr(n)} was with you`],
+
+ /* 가방·쉼터·인증 */
+ ['^꾸미기 아이템 (\\d+)개 · 내 쉼터에 설치 (\\d+)개$', 'Decor items: {1} · placed in your corner: {2}'],
+ ['^재료: (.+)$', 'Materials: {1}'],
+ ['^이 요정과 (\\d+)번째 만남이에요$', 'Meeting #{1} with this faerie'],
+ ['^이 장소에 살아요\\. (.+)$', (a)=>`Lives here. ${tr(a)}`],
+ ['^예상 CO₂ 회피량 약 ([\\d.]+)kg · 별 지도에 이 자리가 켜졌어요$', 'Estimated CO₂ avoided ~{1}kg · this spot lit up on your star map'],
+ ['^(.+) 새 꾸미기 아이템: (.+) \\(기기 내 가방에 저장\\)$', (e,n)=>`${e} New decor item: ${tr(n)} (saved in this device’s bag)`],
+ ['^(\\S+) (.+?)을\\(를\\) 만났어요!$', (s,n)=>`${s} You met ${tr(n)}!`],
+ ['^인증을 마무리하지 못했어요\\. (.+)$', 'Could not finish the verification. {1}'],
+ ['^로그인 실패: (.+)$', 'Sign-in failed: {1}'],
+ ['^3D 시작 오류: (.+)$', '3D failed to start: {1}'],
+ ['^로그아웃하지 못했어요: (.+)$', 'Could not log out: {1}'],
+
+ /* 별놀이 */
+ ['^🌱 모은 새싹빛 (\\d+)개 · 별놀이 (\\d+)/7종$', '🌱 Sproutlights collected: {1} · Star Play: {2}/7 games'],
+ ['^(.+?) · (\\d+)전력 (ON|OFF)$', (n,v,s)=>`${tr(n)} · ${v} power ${s}`],
+ ['^빈 땅 (\\d+)$', 'Empty plot {1}'],
+ ['^(.+) · 물주기$', (a)=>`${tr(a)} · water`],
+ ['^(.+) · 자람$', (a)=>`${tr(a)} · growing`],
+ ['^(.+) 씨앗을 골랐어요\\. 빈 땅을 눌러 보세요\\.$', (a)=>`${tr(a)} seeds picked. Tap an empty plot.`],
+ ['^(.+)는 이곳의 토종 식물이 아니에요\\. 다른 식물을 골라보세요\\.$', (a)=>`${tr(a)} is not native here. Try another plant.`],
+ ['^(\\d+)/4그루를 잘 돌봤어요\\.$', '{1}/4 plants cared for.'],
+ ['^새싹빛 \\+1 · 지금까지 (\\d+)개를 모았어요\\.$', 'Sproutlight +1 · {1} collected so far.'],
+ ['^♻️ (.+)$', (a)=>`♻️ ${tr(a)}`],
+ ['^(\\d+)/3일 · 필요한 전력 (\\d+) · 현재 공급 (\\d+) · 적정 범위 (\\d+)~(\\d+)$', 'Day {1}/3 · Need {2} · Supply {3} · Sweet spot {4}–{5}'],
+ ['^현재 전력 (\\d+) / 목표 7 이하 · 필수 기능 (\\d+)/3 유지$', 'Power now {1} / target ≤ 7 · essentials kept {2}/3'],
+ ['^(\\d+)/3 · (.+?) · 오래 쓸 수 있도록 어떤 방법이 좋을까요\\?$', (i,t)=>`${i}/3 · ${tr(t)} · What is the best way to make it last?`],
+ ['^잘 정리했어요! (\\d+)/(\\d+)$', 'Nicely sorted! {1}/{2}'],
+ ['^(\\d+)/(\\d+) · (.+)$', (a,b,c)=>`${a}/${b} · ${tr(c)}`],
+ ['^(\\S+) (\\S+) · (.+?)(?:\\u3000✓ (\\d+)회)?$', (e,w,n,c)=>`${e} ${tr(w)} · ${tr(n)}${c?` · ✓ ${c}×`:''}`],
+ ['^✓ (\\d+)회$', '{1}×'],
+ /* 안내 문단처럼 앞에 '✦ '이 붙은 글 */
+ ['^✦ (.+)$', (a)=>`✦ ${tr(a)}`],
+];
+
+/* ── 실행부 ─────────────────────────────────────────────────────────────── */
+let lang='ko';
+let exactMap=null;
+let patterns=null;
+let nameRe=null;
+let observer=null;
+let started=false;
+let origMeta=null;
+const textState=new WeakMap();   // Text -> {src, out}
+const attrState=new WeakMap();   // Element -> {attr: {src, out}}
+const langRows=new Set();
+const SKIP_TAGS={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEXTAREA:1,TEMPLATE:1};
+const SKIP_SELECTOR='[data-i18n-skip], .chat-bubble';
+
+function escapeRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function initTables(){
+ if(exactMap)return;
+ exactMap=new Map(Object.entries(EXACT));
+ patterns=PATTERNS.map(([src,rep])=>[new RegExp(src),rep]);
+ const keys=Object.keys(NAMES).sort((a,b)=>b.length-a.length);
+ nameRe=new RegExp(keys.map(escapeRe).join('|'),'g');
+}
+/* 한국어 한 덩어리를 영어로. 못 찾으면 그대로 돌려줍니다. */
+function translateCore(core){
+ if(!core||!HANGUL.test(core))return core;
+ if(exactMap.has(core))return exactMap.get(core);
+ for(const [re,rep] of patterns){
+  const m=re.exec(core);
+  if(!m)continue;
+  if(typeof rep==='function'){
+   try{const out=rep(...m.slice(1));if(typeof out==='string')return out}catch(e){return core}
+  }else{
+   return rep.replace(/\{(\d+)(:t)?\}/g,(_,i,trFlag)=>{
+    const g=m[Number(i)]||'';
+    return trFlag?translateCore(g):g;
+   });
+  }
+ }
+ /* ' · '로 이어 붙인 문장: 조각마다 번역되는지 보고 이어 붙입니다 (예: '초록숨별 · 이끼 숲, …') */
+ if(core.includes(' · ')){
+  const parts=core.split(' · ');
+  if(parts.length>1&&parts.length<=5){
+   const out=parts.map(p=>translateCore(p));
+   if(out.some((p,i)=>p!==parts[i]))return out.join(' · ');
+  }
+ }
+ /* 고유명사 조각 바꿔 끼우기 (별·미션·요정·아이템 이름 등) */
+ const mixed=core.replace(nameRe,s=>NAMES[s]);
+ if(mixed!==core)return mixed;
+ return core;
+}
+export function t(text){return lang==='en'?translateCore(String(text??'')):String(text??'')}
+/* 문장 조각 번역(패턴 치환 함수 안에서 씀) */
+const tr=(s)=>translateCore(String(s??''));
+/* 사전 점검용(화면 상태와 무관하게 영어 번역 결과만 돌려줍니다) */
+export function english(text){initTables();return translateCore(String(text??''))}
+
+function translateText(text){
+ if(lang!=='en'||!text||!HANGUL.test(text))return text;
+ const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+ if(!m||!m[2])return text;
+ const out=translateCore(m[2]);
+ return out===m[2]?text:m[1]+out+m[3];
+}
+
+function skipped(node){
+ const el=node.nodeType===1?node:node.parentElement;
+ if(!el||!el.closest)return false;
+ if(el.closest(SKIP_SELECTOR))return true;
+ return false;
+}
+function tagSkipped(node){
+ const el=node.nodeType===1?node:node.parentElement;
+ return !!(el&&SKIP_TAGS[el.tagName]);
+}
+
+/* 텍스트 노드 하나를 현재 언어에 맞춥니다. lang==='ko'면 원문으로 되돌립니다. */
+function applyText(node){
+ if(!node||node.nodeType!==3)return;
+ if(tagSkipped(node)||skipped(node))return;
+ const cur=node.nodeValue;
+ let rec=textState.get(node);
+ if(lang==='en'){
+  /* 앱이 방금 새로 쓴 값이면(우리가 만든 영어가 아니면) 그것이 새 원문입니다. */
+  const src=(rec&&cur===rec.out)?rec.src:cur;
+  const out=translateText(src);
+  textState.set(node,{src,out});
+  if(out!==cur)node.nodeValue=out;
+ }else{
+  /* 한국어로 되돌리기: 우리가 바꿔 둔 값이면 원문 복원 */
+  if(rec&&cur===rec.out){if(rec.src!==cur)node.nodeValue=rec.src;textState.set(node,{src:rec.src,out:rec.src});}
+  else textState.set(node,{src:cur,out:cur});
+ }
+}
+
+const ATTRS=['placeholder','title','aria-label','alt'];
+function applyAttr(el,name){
+ if(!el||el.nodeType!==1||!ATTRS.includes(name))return;
+ if(el.closest&&el.closest(SKIP_SELECTOR))return;
+ if(SKIP_TAGS[el.tagName])return;
+ const cur=el.getAttribute(name);
+ if(cur==null)return;
+ let bag=attrState.get(el);
+ if(!bag){bag={};attrState.set(el,bag)}
+ const rec=bag[name];
+ if(lang==='en'){
+  const src=(rec&&cur===rec.out)?rec.src:cur;
+  const out=translateText(src);
+  bag[name]={src,out};
+  if(out!==cur)el.setAttribute(name,out);
+ }else{
+  if(rec&&cur===rec.out){if(rec.src!==cur)el.setAttribute(name,rec.src);bag[name]={src:rec.src,out:rec.src};}
+  else bag[name]={src:cur,out:cur};
+ }
+}
+
+function walk(root){
+ if(!root)return;
+ try{
+  if(root.nodeType===3){applyText(root);return}
+  if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
+  if(root.nodeType===1){
+   if(SKIP_TAGS[root.tagName])return;
+   if(root.id!=='langBtn'&&root.closest&&root.closest(SKIP_SELECTOR))return;
+   for(const a of ATTRS)if(root.hasAttribute&&root.hasAttribute(a))applyAttr(root,a);
+  }
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  let n=w.currentNode;
+  while(n){
+   if(n.nodeType===3)applyText(n);
+   else if(n.nodeType===1&&n.hasAttribute){
+    for(const a of ATTRS)if(n.hasAttribute(a))applyAttr(n,a);
+   }
+   n=w.nextNode();
+  }
+ }catch(e){console.warn('[i18n] 화면 번역 중 오류',e)}
+}
+
+function syncMeta(){
+ try{
+  const m=document.querySelector('meta[name="description"]');
+  if(!m)return;
+  if(origMeta==null)origMeta=m.getAttribute('content')||'';
+  m.setAttribute('content',lang==='en'?'Wander cozy stars at your own pace. Walk, or just rest.':origMeta);
+ }catch(e){}
+}
+
+function syncLangRows(){
+ for(const row of langRows){
+  if(!row.isConnected){langRows.delete(row);continue}
+  row.querySelectorAll('[data-lang]').forEach(b=>{
+   const on=b.getAttribute('data-lang')===lang;
+   b.classList.toggle('on',on);
+   b.setAttribute('aria-pressed',on?'true':'false');
+  });
+ }
+}
+
+function updateLangBtn(){
+ try{
+  const b=document.getElementById('langBtn');
+  if(!b)return;
+  b.textContent=lang==='ko'?'🌐 English':'🌐 한국어';
+  b.setAttribute('aria-label',lang==='ko'?'Switch language to English':'언어를 한국어로 바꾸기');
+  b.setAttribute('title',lang==='ko'?'English':'한국어');
+ }catch(e){}
+}
+
+function applyLanguage(){
+ initTables();
+ try{document.documentElement.setAttribute('lang',lang==='en'?'en':'ko')}catch(e){}
+ walk(document);
+ syncMeta();
+ syncLangRows();
+ updateLangBtn();
+}
+
+function handleMutations(records){
+ if(lang!=='en')return;
+ for(const r of records){
+  try{
+   if(r.type==='characterData'){applyText(r.target)}
+   else if(r.type==='attributes'){applyAttr(r.target,r.attributeName)}
+   else if(r.type==='childList'){
+    for(const n of r.addedNodes){if(n.nodeType===3)applyText(n);else if(n.nodeType===1)walk(n)}
+   }
+  }catch(e){}
+ }
+}
+
+function detectInitial(){
+ try{
+  const q=new URLSearchParams(location.search).get('lang');
+  if(q==='ko'||q==='en')return {lang:q,persist:false};
+ }catch(e){}
+ try{
+  const saved=localStorage.getItem(LANG_KEY);
+  if(saved==='ko'||saved==='en')return {lang:saved,persist:false};
+ }catch(e){}
+ let primary='';
+ try{primary=(navigator.languages&&navigator.languages[0])||navigator.language||'ko'}catch(e){primary='ko'}
+ return {lang:String(primary).toLowerCase().startsWith('ko')?'ko':'en',persist:false};
+}
+
+export function getLang(){return lang}
+export function setLang(next,{persist=true}={}){
+ if(next!=='ko'&&next!=='en')return lang;
+ lang=next;
+ if(persist){try{localStorage.setItem(LANG_KEY,lang)}catch(e){}}
+ applyLanguage();
+ return lang;
+}
+/* 안내 패널 안의 '한국어 / English' 선택 줄 */
+export function langRow(){
+ const row=document.createElement('div');
+ row.className='row lang-row';
+ row.setAttribute('data-i18n-skip','');
+ [['ko','한국어'],['en','English']].forEach(([code,label])=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='pill lang-opt';b.textContent=label;b.setAttribute('data-lang',code);
+  b.addEventListener('click',()=>setLang(code));
+  row.append(b);
+ });
+ langRows.add(row);
+ syncLangRows();
+ return row;
+}
+export function initI18n(){
+ if(started)return lang;
+ started=true;
+ initTables();
+ const init=detectInitial();
+ lang=init.lang;
+ if(init.persist){try{localStorage.setItem(LANG_KEY,lang)}catch(e){}}
+ try{
+  const btn=document.getElementById('langBtn');
+  if(btn){btn.setAttribute('type','button');btn.addEventListener('click',()=>setLang(lang==='ko'?'en':'ko'))}
+ }catch(e){}
+ applyLanguage();
+ try{
+  observer=new MutationObserver(handleMutations);
+  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+ }catch(e){console.warn('[i18n] 변경 감시를 시작하지 못했어요',e)}
+ return lang;
+}

@@ -1,7 +1,8 @@
 // EcoQuest Service Worker
 // 버전 올릴 때마다 CACHE 이름의 숫자를 바꾸면 사용자 기기에서 자동 갱신됨
 // 2026-12-16: 사이트 첫 화면이 게임에서 회사 홈페이지로 바뀌고 게임은 /game/ 으로 옮겨 가서 v27로 올립니다.
-const CACHE = 'pposong-live-v27-20261216';
+// 2026-12-18: 뽀송별에 한국어/English 언어 전환(i18n.js)을 넣어 v28로 올립니다.
+const CACHE = 'pposong-live-v28-20261218';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

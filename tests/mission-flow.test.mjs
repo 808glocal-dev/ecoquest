@@ -84,10 +84,11 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-16: 첫 화면이 회사 홈페이지로 바뀌어 게임 화면은 /game/ 한 곳에서만 서비스됩니다.
      2026-12-17: 내 정보·로그아웃 화면을 넣으며 main.js v26, style.css v14 로 올렸습니다.
      2026-12-18: 회사 홈페이지에도 한국어/English 전환(루트 i18n.js)을 넣으며 CACHE를 v29로 올렸습니다.
-     2026-12-18: 영어 앱 이름을 Puffstar로 바꾸며 game/main.js v30, game/i18n.js v4, CACHE v30 으로 올렸습니다. */
+     2026-12-18: 영어 앱 이름을 Puffstar로 바꾸며 game/main.js v30, game/i18n.js v4, CACHE v30 으로 올렸습니다.
+     2026-12-18: 회사 홈페이지의 뽀송별 스크린샷을 지금 화면으로 교체하며 CACHE v31 로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=30'),'game/index.html main.js v30');
   assert(main.includes("from './i18n.js?v=4'"),'main.js i18n.js v4');
   assert(main.includes("from './data.js?v=19'"),'main.js data.js v18');
-  assert(/pposong-live-v30-\d{8}/.test(sw),'service-worker CACHE v30');
+  assert(/pposong-live-v31-\d{8}/.test(sw),'service-worker CACHE v31');
 });

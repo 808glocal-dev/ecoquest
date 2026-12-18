@@ -758,41 +758,41 @@ void main(){
  }
  /* 토끼: 구슬을 쌓지 않고, 둥글둥글한 몸통(배 모양 회전체)·머리·살짝 기울인 귀·캡슐 팔·둥근 가방으로 */
  buildAvatar(){this.rabbit=[];this.myColor=null;
-  /* 전체를 작게(0.72배) — 머리를 키우고 눈을 키우고 귀를 짧게 해서 귀여운 비율로 */
-  const R=.72;
-  const P=(role,shape,offset,size,color,extra={})=>{const o=this.add(shape,[0,0,0],[size[0]*R,size[1]*R,size[2]*R],color,{rabbitOffset:[offset[0]*R,offset[1]*R,offset[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';this.rabbit.push(o);return o};
+  /* 전체 0.64배, 머리 묶음 1.12배·몸 0.88배 — 얼굴이 몸에 붙은 채로 커집니다 */
+  const R=.64;
+  const HEADP=new Set(['head','ear','inner','muzzle','eye','glint','nose','cheek']),HK=1.12,HY=1.60,HZ=.02;
+  const P=(role,shape,offset,size,color,extra={})=>{const isH=HEADP.has(role),k=isH?HK:.88,py=isH?HY:0,pz=isH?HZ:0,off=[offset[0]*k,py+(offset[1]-py)*k,pz+(offset[2]-pz)*k],sz=[size[0]*k,size[1]*k,size[2]*k];const o=this.add(shape,[0,0,0],[sz[0]*R,sz[1]*R,sz[2]*R],color,{rabbitOffset:[off[0]*R,off[1]*R,off[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';this.rabbit.push(o);return o};
   const skin=0xf4eadf;
-  P('body','pear',[0,.70,0],[.50,1.10,.48],skin,{gloss:.28});
-  P('head','sphere',[0,1.56,.02],[.72,.63,.66],skin,{gloss:.3});
-  /* 귀: 머리 위에 길게, 살짝 벌림 */
-  P('ear','limb',[-.21,2.40,-.03],[.155,.84,.12],skin,{rot:[-.06,.14],gloss:.25});
-  P('ear','limb',[.21,2.40,-.03],[.155,.84,.12],skin,{rot:[-.06,-.14],gloss:.25});
-  P('inner','limb',[-.20,2.39,.03],[.078,.57,.058],0xeab9c7,{rot:[-.06,.14],gloss:.2});
-  P('inner','limb',[.20,2.39,.03],[.078,.57,.058],0xeab9c7,{rot:[-.06,-.14],gloss:.2});
-  /* 얼굴: 큰 눈·통통한 볼 */
-  P('muzzle','sphere',[0,1.45,.63],[.18,.13,.11],0xfbf2ea,{gloss:.2});
-  P('eye','sphere',[-.235,1.63,.66],[.085,.10,.05],0x302c39,{gloss:1,shine:90});
-  P('eye','sphere',[.235,1.63,.66],[.085,.10,.05],0x302c39,{gloss:1,shine:90});
-  P('glint','sphere',[-.210,1.663,.708],[.024,.026,.012],0xffffff,{emis:.85});
-  P('glint','sphere',[.260,1.663,.708],[.024,.026,.012],0xffffff,{emis:.85});
-  P('nose','sphere',[0,1.475,.715],[.058,.045,.032],0xe9abc0,{gloss:.5,shine:60});
-  P('cheek','sphere',[-.38,1.46,.55],[.105,.068,.05],0xf6bccb,{gloss:.1});
-  P('cheek','sphere',[.38,1.46,.55],[.105,.068,.05],0xf6bccb,{gloss:.1});
-  /* 팔과 둥근 손: 몸 옆으로 보이게 */
-  P('arm','limb',[-.45,.90,.02],[.14,.58,.135],skin,{rot:[0,-.12],gloss:.28});
-  P('arm','limb',[.45,.90,.02],[.14,.58,.135],skin,{rot:[0,.12],gloss:.28});
-  P('arm','sphere',[-.47,.38,.08],[.17,.17,.16],skin,{gloss:.28});
-  P('arm','sphere',[.47,.38,.08],[.17,.17,.16],skin,{gloss:.28});
+  /* 몸통은 조금 줄이고 머리는 조금 키워 머리 큰 비율로. 얼굴 부품은 머리 표면에 붙임. */
+  P('body','pear',[0,.80,0],[.522,1.188,.486],skin,{gloss:.28});
+  P('head','sphere',[0,1.60,.02],[.672,.605,.627],skin,{gloss:.3});
+  /* 귀: 머리 위로 길게, 살짝 벌리고 뒤로 살짝 눌힘 */
+  P('ear','limb',[-.235,2.40,-.04],[.168,1.098,.129],skin,{rot:[-.07,.14],gloss:.25});
+  P('ear','limb',[.235,2.40,-.04],[.168,1.098,.129],skin,{rot:[-.07,-.14],gloss:.25});
+  P('inner','limb',[-.224,2.39,.03],[.084,.739,.062],0xeab9c7,{rot:[-.07,.14],gloss:.2});
+  P('inner','limb',[.224,2.39,.03],[.084,.739,.062],0xeab9c7,{rot:[-.07,-.14],gloss:.2});
+  /* 얼굴 */
+  P('muzzle','sphere',[0,1.49,.59],[.190,.140,.112],0xfbf2ea,{gloss:.2});
+  P('eye','sphere',[-.224,1.67,.612],[.083,.101,.056],0x302c39,{gloss:1,shine:90});
+  P('eye','sphere',[.224,1.67,.612],[.083,.101,.056],0x302c39,{gloss:1,shine:90});
+  P('glint','sphere',[-.200,1.706,.655],[.025,.027,.013],0xffffff,{emis:.85});
+  P('glint','sphere',[.248,1.706,.655],[.025,.027,.013],0xffffff,{emis:.85});
+  P('nose','sphere',[0,1.538,.692],[.062,.047,.034],0xe9abc0,{gloss:.5,shine:60});
+  P('cheek','sphere',[-.358,1.488,.52],[.112,.073,.056],0xf6bccb,{gloss:.1});
+  P('cheek','sphere',[.358,1.488,.52],[.112,.073,.056],0xf6bccb,{gloss:.1});
+  /* 팔: 몸 옆으로 보이게 */
+  P('arm','limb',[-.52,.92,.02],[.145,.62,.14],skin,{rot:[0,-.14],gloss:.28});
+  P('arm','limb',[.52,.92,.02],[.145,.62,.14],skin,{rot:[0,.14],gloss:.28});
   /* 발 */
-  P('foot','sphere',[-.23,.18,.15],[.22,.18,.31],0xd9cbb9,{gloss:.22});
-  P('foot','sphere',[.23,.18,.15],[.22,.18,.31],0xd9cbb9,{gloss:.22});
+  P('foot','sphere',[-.24,.18,.15],[.23,.18,.32],0xd9cbb9,{gloss:.22});
+  P('foot','sphere',[.24,.18,.15],[.23,.18,.32],0xd9cbb9,{gloss:.22});
   /* 꼬리 */
-  P('tail','sphere',[0,.52,-.42],[.15,.15,.14],0xfff8f2,{gloss:.2});
+  P('tail','sphere',[0,.56,-.46],[.15,.15,.14],0xfff8f2,{gloss:.2});
   /* 등에 멘 분홍 가방 */
-  P('bag','rbox',[0,.86,-.50],[.66,.74,.30],0xf3a9bb,{gloss:.3});
-  P('bag','rbox',[0,1.14,-.52],[.68,.17,.32],0xffd7e0,{gloss:.3});
-  P('bag','rbox',[0,.62,-.64],[.32,.22,.09],0xffe6ec,{gloss:.28});
-  P('bag','sphere',[0,1.02,-.66],[.055,.06,.035],0xe6b45a,{gloss:.9,shine:80});
+  P('bag','rbox',[0,.87,-.55],[.666,.738,.306],0xf3a9bb,{gloss:.3});
+  P('bag','rbox',[0,1.15,-.57],[.684,.18,.342],0xffd7e0,{gloss:.3});
+  P('bag','rbox',[0,.63,-.71],[.324,.234,.09],0xffe6ec,{gloss:.28});
+  P('bag','sphere',[0,1.04,-.72],[.054,.063,.036],0xe6b45a,{gloss:.9,shine:80});
   /* 땅에 드리우는 부드러운 그림자 */
   this.avatarShadow=this.add('disc',[0,0,0],[.46,.02,.40],0x0b1a15,{alpha:.3,shadow:true,avatarShadow:true});
  }

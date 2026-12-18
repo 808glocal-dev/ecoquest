@@ -1,9 +1,9 @@
 import {renderAccountBody} from './account.js?v=1';
-import {initI18n,langRow} from './i18n.js?v=4';
+import {initI18n,langRow} from './i18n.js?v=38';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=7';
-import {WorldEngine,WORLDS} from './engine.js?v=10';
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=8';
+import {WorldEngine,WORLDS} from './engine.js?v=11';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -362,7 +362,7 @@ function selectMission(m){
  box.append(makeParagraph('사진 검증에 성공한 기록만 서버에서 저장하며, 클라이언트는 포인트를 직접 바꾸지 않아요.','note'));
 }
 
-function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){engine.waterTree(nearStation);return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
+function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){if(engine.waterTree(nearStation)){bag.materials.dew=(bag.materials.dew||0)+1;storeBag();notify('💧 나무가 이슬방울을 선물했어요! 가방에 넣었어요.');if(panelKind==='bag')renderBag();}return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
 function number(n){return (Number(n)||0).toLocaleString('ko-KR')}
 let globalCo2=null,globalCo2At=0,globalCo2Busy=false;
 function paintGlobalCo2(){const e=el('allCo2Number');if(!e)return;if(globalCo2==null){e.hidden=true;return}e.hidden=false;const kg=Number(globalCo2)||0;e.textContent=kg>=1000?`🌍 함께 ${(kg/1000).toFixed(1)}t CO₂`:`🌍 함께 ${kg.toFixed(1)}kg CO₂`}
@@ -372,7 +372,7 @@ function renderBag(){
  syncBag();showPanel('bag','나의 작은 가방','산책하며 발견한 것들');const b=el('panelBody');
  b.append(makeParagraph('✨ 반짝이는 물건 가까이에 가서 ‘줍기’를 눌러보세요. 별마다 다른 수집품이 있어요.'));
  const list=makeElement('div','group');b.append(list);
- for(const item of Object.values(COLLECT)){const row=makeElement('div','item');row.append(makeElement('strong','',`${item.emoji} ${item.name} × ${bag.materials[item.id]||0}`),makeElement('small','',item.description));list.append(row)}
+ for(const item of Object.values(COLLECT)){if(item.hidden&&!(bag.materials[item.id]>0))continue;const row=makeElement('div','item');row.append(makeElement('strong','',`${item.emoji} ${item.name} × ${bag.materials[item.id]||0}`),makeElement('small','',item.description));list.append(row)}
  b.append(makeParagraph(`꾸미기 아이템 ${bag.owned.length}개 · 내 쉼터에 설치 ${bag.placed.length}개`, 'status'));
  b.append(makeButton('🏡 내 쉼터 꾸미러 가기',renderHome,{className:'primary'}));
  b.append(makeParagraph('가방은 이 브라우저에 저장되는 장식용 데이터입니다. 다른 기기와 자동 동기화되지 않고, 기존 포인트와 무관해요.','note'));

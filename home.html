@@ -880,6 +880,7 @@ label{font-size:12px;color:var(--sub);margin-bottom:6px;display:block}
     <button class="tb" data-page="activity" onclick="goPage('activity')"><span class="ic">📊</span>내활동</button>
     <button class="tb" data-page="my" onclick="goPage('my')"><span class="ic">👤</span>마이</button>
 <button class="tb" id="tb-company" data-page="company" onclick="goPage('company')"><span class="ic">🏢</span>소속</button>
+<button class="tb" id="tb-admin" style="display:none" onclick="openAdmin()"><span class="ic">🔐</span>관리자</button>
   </div>
 </div>
 
@@ -1279,6 +1280,7 @@ onAuthStateChanged(auth,async user=>{
     if(user.photoURL)document.getElementById("uAvatar").innerHTML=`<img src="${user.photoURL}"/>`;
     if(user.email===window.ADMIN){
       document.getElementById("adminArea").style.display="block";
+      var _tbA=document.getElementById("tb-admin"); if(_tbA)_tbA.style.display="";
       // ?admin=1 로 들어오면 관리자 화면을 바로 연다 (관리자 계정에서만)
       if(new URLSearchParams(location.search).get("admin")==="1"){setTimeout(()=>{try{openAdmin();}catch(e){}},600);}
     }

@@ -108,9 +108,9 @@ console.log('PASS: seven worlds, 40 missions, deterministic height, chunks, trav
   assert.equal(eng.visitorAnchors[0].name,'가을');
   assert(Number.isFinite(eng.visitorAnchors[0].y));
   const bodies=eng.objects.filter(o=>o.visitor);
-  assert.equal(bodies.length,2*8,'여행자 한 명당 토끼 부품 8개');
+  assert.equal(bodies.length,2*21,'여행자 한 명당 토끼 부품 21개');
   assert.equal(bodies[0].color,0xf6c6d2,'여행자 몸통은 그 사람의 색');
-  assert.equal(bodies[8].color,0xbcd6f2,'두 번째 여행자는 다른 색');
+  assert.equal(bodies[21].color,0xbcd6f2,'두 번째 여행자는 다른 색');
   eng.setVisitors([]);
   assert.equal(eng.objects.filter(o=>o.visitor).length,0);
   assert.equal(eng.visitorAnchors.length,0);

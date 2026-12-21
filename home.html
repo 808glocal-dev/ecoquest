@@ -1277,7 +1277,11 @@ onAuthStateChanged(auth,async user=>{
     document.getElementById("sName").textContent="🌱 "+n;
     document.getElementById("myName").textContent="🌱 "+n;
     if(user.photoURL)document.getElementById("uAvatar").innerHTML=`<img src="${user.photoURL}"/>`;
-    if(user.email===window.ADMIN)document.getElementById("adminArea").style.display="block";
+    if(user.email===window.ADMIN){
+      document.getElementById("adminArea").style.display="block";
+      // ?admin=1 로 들어오면 관리자 화면을 바로 연다 (관리자 계정에서만)
+      if(new URLSearchParams(location.search).get("admin")==="1"){setTimeout(()=>{try{openAdmin();}catch(e){}},600);}
+    }
     await loadGlobalStats();
     await loadUser(user.uid);
     renderBooks();

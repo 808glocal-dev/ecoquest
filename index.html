@@ -232,13 +232,20 @@ p.body{color:var(--body);max-width:760px}
 
 /* ── 보도·소식 ── */
 .press{display:grid;gap:12px;margin-top:20px}
-.press-item{background:#fbfcfa;border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
-.press-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px;font-size:12.5px;color:#5f6b64}
-.press-outlet{color:var(--green);font-weight:700}
-.press-item h3{font-size:16.5px;margin:0 0 6px}
-.press-item h3 a{color:var(--ink);text-decoration:none}
-.press-item h3 a:hover{color:var(--green);text-decoration:underline;text-underline-offset:3px}
-.press-item p{margin:0;color:var(--body);font-size:14.5px}
+@media(min-width:760px){.press{grid-template-columns:1fr 1fr;gap:14px}}
+.press-item{position:relative;display:grid;gap:7px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px 18px;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.press-item::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:3px;background:var(--green);opacity:0;transition:opacity .16s ease}
+.press-item:hover,.press-item:focus-visible{transform:translateY(-2px);border-color:#bcd7c4;box-shadow:0 12px 26px rgba(23,64,42,.10);outline:none}
+.press-item:hover::before,.press-item:focus-visible::before{opacity:1}
+.press-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;font-size:12.5px;color:#5f6b64}
+.press-outlet{color:var(--green);font-weight:700;background:#eef6f0;border-radius:999px;padding:3px 10px}
+.press-item h3{font-size:16.5px;line-height:1.42;margin:0;color:var(--ink);transition:color .16s ease}
+.press-item:hover h3{color:var(--green)}
+.press-item p{margin:0;color:var(--body);font-size:14.5px;line-height:1.6}
+.press-more{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--green);display:inline-flex;gap:6px;align-items:center}
+.press-more .arrow{transition:transform .16s ease}
+.press-item:hover .press-more{text-decoration:underline;text-underline-offset:3px}
+.press-item:hover .press-more .arrow{transform:translateX(3px)}
 .press-sub{font-size:16px;margin:28px 0 10px}
 .news{list-style:none;margin:0;padding:0}
 .news li{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
@@ -654,21 +661,24 @@ footer .legal a{white-space:nowrap}
     <p class="eyebrow">보도·소식</p>
     <h2 id="press-title">밖에서 전해진 소식</h2>
     <div class="press">
-      <article class="press-item">
+      <a class="press-item" href="https://www.momscareer.co.kr/news/articleView.html?idxno=6502" target="_blank" rel="noopener">
         <p class="press-meta"><span class="press-outlet">맘스커리어</span><time datetime="2026-10-02">2026년 10월 2일</time></p>
-        <h3><a href="https://www.momscareer.co.kr/news/articleView.html?idxno=6502" target="_blank" rel="noopener">강남구 사회적경제마켓 개최…25개 기업 제품·체험 한자리에</a></h3>
+        <h3>강남구 사회적경제마켓 개최…25개 기업 제품·체험 한자리에</h3>
         <p>2026 강남구 사회적경제마켓에서 오현지 대표가 출판 사업 수익을 환경 분야에 쓰는 일과 AI 기반 환경 실천 챌린지 앱을 소개했습니다.</p>
-      </article>
-      <article class="press-item">
+        <span class="press-more">기사 읽기 <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="press-item" href="https://www.shinailbo.co.kr/news/articleView.html?idxno=5044100" target="_blank" rel="noopener">
         <p class="press-meta"><span class="press-outlet">신아일보</span><time datetime="2026-07-24">2026년 7월 24일</time></p>
-        <h3><a href="https://www.shinailbo.co.kr/news/articleView.html?idxno=5044100" target="_blank" rel="noopener">지구·사람 살리는 '서울 예비사회적기업'…뉴올코퍼레이션 등 19개 지정</a></h3>
+        <h3>지구·사람 살리는 ‘서울 예비사회적기업’…뉴올코퍼레이션 등 19개 지정</h3>
         <p>서울시 지역형 예비사회적기업 지정 소식과 함께 에코퀘스트 서비스가 소개됐습니다.</p>
-      </article>
-      <article class="press-item">
-        <p class="press-meta"><span class="press-outlet">서울 기후테크 컨퍼런스 2026</span><time datetime="2026-06">2026년 6월</time></p>
-        <h3><a href="https://sctc.seoul.kr/" target="_blank" rel="noopener">참여기업 사업설명회에 참여했습니다</a></h3>
+        <span class="press-more">기사 읽기 <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="press-item" href="https://sctc.seoul.kr/" target="_blank" rel="noopener">
+        <p class="press-meta"><span class="press-outlet">서울 기후테크 컨퍼런스 2026</span></p>
+        <h3>참여기업 사업설명회에 참여했습니다</h3>
         <p>2026 서울 기후테크 컨퍼런스 참여기업 사업설명회에서 에코퀘스트를 소개했습니다.</p>
-      </article>
+        <span class="press-more">사이트 보기 <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
     </div>
     <h3 class="press-sub">공지</h3>
     <ul class="news">

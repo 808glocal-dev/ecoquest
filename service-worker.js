@@ -3,7 +3,7 @@
 // 2026-12-16: 사이트 첫 화면이 게임에서 회사 홈페이지로 바뀌고 게임은 /game/ 으로 옮겨 가서 v27로 올립니다.
 // 2026-12-18: 뽀송별에 한국어/English 언어 전환(i18n.js)을 넣어 v28로 올립니다.
 // 2026-12-18: 회사 홈페이지에도 한국어/English 전환(루트 i18n.js)을 넣어 v29로 올립니다.
-// 2026-12-18: 영어 앱 이름을 EcoCast → Puffstar로 바꾸며 v30으로 올립니다.
+// 2026-12-18: 영어 앱 이름을 Puffstar로 바꾸며 v30으로 올립니다.
 // 2026-12-18: 회사 홈페이지의 뽀송별 스크린샷을 지금 화면으로 교체하며 v31로 올립니다.
 // 2026-12-18: 앱 번들 호환(앱 안 API 주소·사이트 링크 브라우저 열기·iOS 로그인)으로 v32로 올립니다.
 // 2026-12-18: 벤치·나무 물 주기·문 두드리기·나비, 분홍 백팩·멜빵, 전체 CO₂ 표시, 물 주기 이슬방울 아이템 — main.js v39, engine.js v11, CACHE v34.
@@ -11,17 +11,25 @@
 // 2026-12-19: 뽀송별 풍경·토끼를 매끈한 3D로 개편(부드러운 셰이더·하늘/원거리 능선·잔디 결 지형·나무/벤치/바위/풍차/집/꽃/구름·토끼) — engine.js v17, main.js v45, style.css v19, CACHE v40.
 // 2026-12-19: 앱 안에서 끝나는 이메일·비밀번호 로그인(app-login.js) 추가 — main.js v52, data.js v22, i18n.js v39, style.css v20, CACHE v47.
 // 2026-12-21: 회사 홈페이지 '하는 일'에 탄소 감축사업(배출권 외부사업 개발) 축을 추가하며 CACHE v48로 올립니다.
-// 2026-12-22: 홈페이지에 배출권 외부사업·해남 태양광 발전사업을 사업별 섹션으로 나누어 싣고 i18n.js를 고쳐 CACHE v49로 올립니다.
-const CACHE = 'pposong-live-v49-20261222';
+// 2026-12-22: 홈페이지를 탭별 페이지(index·company·business·program·library·notice·careers·contact)로 나누고 공용 site.css를 넣어 CACHE v50으로 올립니다.
+const CACHE = 'pposong-live-v50-20261222';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [
   '/',
   '/index.html',
+  '/site.css?v=1',
+  '/i18n.js',
+  '/company.html',
+  '/business.html',
+  '/program.html',
+  '/library.html',
+  '/notice.html',
+  '/careers.html',
+  '/contact.html',
   '/game/',
   '/game/index.html',
-  '/manifest.json',
-  '/i18n.js'
+  '/manifest.json'
 ];
 
 self.addEventListener('install', (e) => {

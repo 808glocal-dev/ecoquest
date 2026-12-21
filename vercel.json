@@ -47,6 +47,54 @@
     {
       "source": "/talent/",
       "destination": "/talent.html"
+    },
+    {
+      "source": "/business",
+      "destination": "/business.html"
+    },
+    {
+      "source": "/business/",
+      "destination": "/business.html"
+    },
+    {
+      "source": "/program",
+      "destination": "/program.html"
+    },
+    {
+      "source": "/program/",
+      "destination": "/program.html"
+    },
+    {
+      "source": "/library",
+      "destination": "/library.html"
+    },
+    {
+      "source": "/library/",
+      "destination": "/library.html"
+    },
+    {
+      "source": "/notice",
+      "destination": "/notice.html"
+    },
+    {
+      "source": "/notice/",
+      "destination": "/notice.html"
+    },
+    {
+      "source": "/careers",
+      "destination": "/careers.html"
+    },
+    {
+      "source": "/careers/",
+      "destination": "/careers.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/contact/",
+      "destination": "/contact.html"
     }
   ],
   "redirects": [

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f7f3">
-<title>에코퀘스트코리아 | 환경행동 플랫폼과 뽀송별, 배출권·태양광 사업</title>
-<meta name="description" content="에코퀘스트코리아 유한회사는 일상의 작은 환경 실천을 사진으로 인증해 탄소 감축 기록으로 남기는 환경행동 플랫폼 에코퀘스트와, 그 실천을 게임으로 이어 가는 3D 환경 미션 게임 뽀송별을 만듭니다. 온실가스 배출권거래제 외부사업 개발과 해남 태양광 발전사업을 함께 추진합니다.">
+<title>에코퀘스트코리아 | 뽀송별, 배출권 외부사업, 태양광 발전사업</title>
+<meta name="description" content="에코퀘스트코리아 유한회사는 뽀송별을 만들고, 배출권 외부사업을 하고, 태양광 발전사업을 합니다. 일상의 작은 환경 실천이 기록되고 데이터로 남는 방식을 만드는 서울의 기업입니다.">
 <link rel="canonical" href="https://eco-quest.kr/">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -13,8 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="에코퀘스트코리아">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="에코퀘스트코리아 | 환경행동 플랫폼과 뽀송별, 배출권·태양광 사업">
-<meta property="og:description" content="작은 환경 실천을 기록하고 데이터로 바꿉니다. 환경행동 플랫폼 에코퀘스트와 3D 환경 미션 게임 뽀송별을 만드는 서울의 기업입니다. 온실가스 배출권거래제 외부사업 개발과 해남 태양광 발전사업을 함께 추진합니다.">
+<meta property="og:title" content="에코퀘스트코리아 | 뽀송별, 배출권 외부사업, 태양광 발전사업">
+<meta property="og:description" content="에코퀘스트코리아 유한회사는 뽀송별을 만들고, 배출권 외부사업을 하고, 태양광 발전사업을 합니다. 일상의 작은 환경 실천이 기록되고 데이터로 남는 방식을 만드는 서울의 기업입니다.">
 <meta property="og:url" content="https://eco-quest.kr/">
 <meta property="og:image" content="https://eco-quest.kr/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -31,7 +31,7 @@
   "url": "https://eco-quest.kr/",
   "logo": "https://eco-quest.kr/icons/icon-512.png",
   "image": "https://eco-quest.kr/og-image.png",
-  "description": "환경 미션 인증 플랫폼 에코퀘스트와 3D 환경 미션 게임 뽀송별을 운영하는 서울 소재 기업입니다. 온실가스 배출권거래제 외부사업 개발과 해남 태양광 발전사업을 함께 추진합니다.",
+  "description": "뽀송별을 만들고, 배출권 외부사업을 하고, 태양광 발전사업을 하는 서울 소재 기업입니다.",
   "knowsAbout": ["환경행동 플랫폼", "3D 환경 미션 게임", "온실가스 배출권거래제 외부사업", "태양광 발전사업"],
   "email": "info@eco-quest.kr",
   "telephone": "+82-10-4923-7739",
@@ -67,317 +67,15 @@
   if((stayKeys.length&&!trackingOnly)||authHash)location.replace('/game/'+search+hash);
 })();
 </script>
-<style>
-:root{
-  --ink:#16201b;--body:#3d4842;--line:#dce1d9;--green:#1f5c44;--green-dark:#174634;
-  --tint:#eef2ea;--bg:#f6f7f3;--night:#090f24;--night-soft:#131d38;
-  --radius:14px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;word-break:keep-all;
-  font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,-apple-system,"Malgun Gothic",sans-serif;
-  font-size:16px}
-img{max-width:100%;height:auto;display:block}
-a{color:var(--green)}
-a:focus-visible,button:focus-visible{outline:3px solid #2f7d5f;outline-offset:3px;border-radius:6px}
-.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--ink);padding:10px 16px;z-index:100}
-.skip:focus{left:12px;top:12px}
-h1,h2,h3{letter-spacing:-.02em;line-height:1.35;margin:0}
-p{margin:0 0 14px}
-.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--green);margin:0 0 14px}
-
-/* ── 상단 ── */
-header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-bottom:1px solid var(--line);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.nav{display:flex;align-items:center;gap:14px;padding:12px 20px;max-width:1000px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;
-  min-width:0;flex:1}
-.brand img{width:36px;height:36px;border-radius:10px;flex:none}
-.brand small{display:block;font-size:11.5px;font-weight:500;color:#5b665f;letter-spacing:.01em;line-height:1.3}
-.nav nav{display:none;gap:22px;font-size:15px;font-weight:500}
-.nav nav a{color:var(--body);text-decoration:none}
-.nav nav a:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
-.nav .nav-cta{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;
-  border-radius:999px;background:var(--green);color:#fff;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
-.nav .nav-cta:hover{background:var(--green-dark)}
-.nav .nav-cta .cta-short{display:none}
-
-/* ── 히어로 ── */
-.hero{padding:44px 0 40px;background:#fff;border-bottom:1px solid var(--line)}
-.hero .wrap{display:grid;gap:30px;align-items:center}
-.hero h1{font-size:clamp(27px,6.6vw,40px);margin-bottom:16px}
-.hero .lead{font-size:clamp(15.5px,2.2vw,18px);color:var(--body);max-width:640px}
-.hero .lead strong{color:var(--ink);font-weight:700}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 26px;
-  border-radius:12px;font-size:17px;font-weight:700;text-decoration:none;border:1px solid transparent}
-.btn-primary{background:var(--green);color:#fff;box-shadow:0 10px 22px rgba(31,92,68,.18)}
-.btn-primary:hover{background:var(--green-dark)}
-.btn-quiet{background:#fff;color:var(--green);border-color:#c9d6cd}
-.btn-quiet:hover{background:var(--tint)}
-.hero .note{font-size:13.5px;color:#5f6b64;margin:14px 0 0}
-.hero-visual{display:flex;flex-direction:column;align-items:center;gap:12px}
-.shot{position:relative;width:min(258px,62vw);border-radius:26px;overflow:hidden;background:#0b1224;
-  border:1px solid #26324f;box-shadow:0 18px 40px rgba(9,15,36,.22)}
-.shot img{width:100%;height:auto}
-.hero-visual figcaption{font-size:13px;color:#5f6b64;text-align:center;margin:0}
-.hero-visual figcaption strong{color:var(--green);font-weight:700}
-
-/* ── 본문 공통 ── */
-section{padding:52px 0}
-section h2{font-size:clamp(21px,4.4vw,29px);margin-bottom:18px}
-.band{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.tint{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-p.body{color:var(--body);max-width:760px}
-.grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
-.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-.band .card{background:#fbfcfa}
-.card h3{font-size:18.5px;margin-bottom:8px}
-.card p{color:var(--body);font-size:15px;margin:0}
-.card .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--green);background:#e4eee8;
-  border-radius:999px;padding:3px 10px;margin-bottom:10px}
-.card a{font-weight:600}
-.facts{margin:18px 0 0;padding-left:20px;color:var(--body)}
-.facts li{margin-bottom:6px}
-
-/* ── 가치 배지 ── */
-.hero .values-wrap{display:block;margin-top:0}
-.values{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0}
-.values li{display:inline-flex;align-items:baseline;gap:7px;background:var(--bg);border:1px solid var(--line);
-  border-radius:999px;padding:7px 14px;font-size:13.5px;color:var(--body)}
-.values strong{color:var(--green);font-weight:700;font-size:14px}
-
-/* ── 숫자로 보는 회사 ── */
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
-.stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 15px}
-.tint .stat{background:#fbfcfa}
-.stat .num{margin:0;font-size:clamp(17px,4.4vw,25px);font-weight:800;letter-spacing:-.02em;color:var(--green);line-height:1.2}
-.stat .stat-label{margin:7px 0 0;font-size:14px;font-weight:700;color:var(--ink);line-height:1.45}
-.stat .stat-note{margin:3px 0 0;font-size:13px;color:#5f6b64;line-height:1.55}
-
-/* ── 대표 인사말 ── */
-.letter{margin:22px 0 0}
-.letter blockquote{margin:0;padding:2px 0 2px 18px;border-left:3px solid var(--green)}
-.letter blockquote p{margin:0;color:var(--body);font-size:16.5px}
-.letter figcaption{margin-top:16px;padding-left:21px;font-size:14px;color:#5f6b64}
-.letter figcaption strong{color:var(--ink);font-weight:700}
-
-/* ── 연혁 ── */
-.timeline{list-style:none;margin:22px 0 0;padding:0 0 0 2px;border-left:2px solid #ccd8ce}
-.timeline li{position:relative;padding:0 0 20px 22px}
-.timeline li:last-child{padding-bottom:0}
-.timeline li::before{content:"";position:absolute;left:-8px;top:7px;width:8px;height:8px;border-radius:50%;
-  background:var(--green);box-shadow:0 0 0 3px var(--tint)}
-.timeline .when{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--green)}
-.timeline .what{margin:2px 0 0;color:var(--ink);font-size:15.5px}
-
-/* ── 채용 ── */
-.looking{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-.band .looking{background:#fbfcfa}
-.looking h3{font-size:18.5px;margin-bottom:10px}
-.looking .facts{margin-top:0}
-.looking .mail{margin:18px 0 0}
-.looking .mail a{font-weight:700}
-
-/* ── 채용 링크 ── */
-.hire-links{margin-top:26px}
-.hire-links h3{font-size:18.5px;margin:0 0 12px}
-.hire-grid{display:grid;gap:12px}
-@media(min-width:760px){.hire-grid{grid-template-columns:repeat(3,1fr)}}
-.hire-card{position:relative;display:grid;gap:8px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 18px;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.hire-card:hover,.hire-card:focus-visible{transform:translateY(-2px);border-color:#bcd7c4;box-shadow:0 12px 26px rgba(23,64,42,.10);outline:none}
-.hire-badge{justify-self:start;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:var(--green);border-radius:999px;padding:4px 10px}
-.hire-badge.alt{color:var(--green);background:#eef6f0}
-.hire-card h4{font-size:16px;line-height:1.45;margin:0;color:var(--ink);transition:color .16s ease}
-.hire-card:hover h4{color:var(--green)}
-.hire-card p{margin:0;font-size:14px;color:var(--body);line-height:1.6}
-.hire-go{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--green)}
-.hire-card:hover .hire-go{text-decoration:underline;text-underline-offset:3px}
-.hire-note{margin:12px 0 0;font-size:13px;color:#6b7a72}
-
-/* ── 브랜드 ── */
-.brandkit{display:grid;gap:18px;margin-top:22px}
-.brand-logo{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;
-  display:inline-flex;align-items:center;justify-content:center}
-.brand-logo img{width:96px;height:96px;border-radius:22px}
-.brand-name{margin:0;font-size:17.5px;font-weight:700}
-.brand-en{margin:2px 0 10px;font-size:14px;color:#5f6b64}
-.brandkit p.body{font-size:15px;margin:0}
-.brand-rules{display:grid;gap:20px;margin-top:24px}
-.brand-rules h3{font-size:16px;margin-bottom:8px}
-.swatches{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.swatches li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body)}
-.swatch{flex:none;display:inline-block;width:26px;height:26px;border-radius:8px;border:1px solid #cfd6cd}
-
-/* ── 오시는 길 ── */
-.addr{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--ink)}
-.tight{padding-top:0}
-
-/* ── 자주 묻는 질문 ── */
-.faq{margin-top:18px;border-top:1px solid var(--line)}
-.faq details{border-bottom:1px solid var(--line);padding:16px 0}
-.faq summary{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;cursor:pointer;
-  font-size:16.5px;font-weight:700;color:var(--ink);list-style:none}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";flex:none;color:var(--green);font-size:21px;line-height:1.2}
-.faq details[open] summary::after{content:"–"}
-.faq .answer{padding:10px 0 2px;color:var(--body)}
-.faq .answer p:last-child{margin-bottom:0}
-
-/* ── 프로그램 ── */
-.program{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:16px}
-.program h3{font-size:19px;margin-bottom:8px}
-.program .lead{color:var(--body);font-size:15px;margin-bottom:0}
-.program dl{margin:18px 0 0}
-.program dt{font-size:13px;font-weight:700;color:var(--green);margin:16px 0 6px}
-.program dt:first-child{margin-top:0}
-.program dd{margin:0;color:var(--body);font-size:15px}
-.program dd ul{margin:0;padding-left:18px}
-.program dd li{margin-bottom:4px}
-.program dd strong{color:var(--ink);font-weight:700}
-.program .more{margin:18px 0 0;font-size:14.5px;font-weight:600}
-
-/* ── 사업별 안내 (배출권 외부사업·태양광 발전사업) ── */
-.card .card-links{margin:14px 0 0;font-size:14px;font-weight:600}
-.grid.work-grid{grid-template-columns:1fr}
-@media(min-width:720px){.grid.work-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.biz-lead{color:var(--body);font-size:16px;max-width:780px;margin:0}
-.biz-status{margin:18px 0 0;padding:14px 16px;background:#fff;border:1px solid #c9d6cd;border-left:4px solid var(--green);border-radius:12px;color:var(--body);font-size:14.5px;line-height:1.7}
-.biz-status strong{color:var(--ink);font-weight:700}
-.biz-block{margin-top:36px}
-.biz-block>h3{display:flex;align-items:center;gap:10px;font-size:18.5px;margin:0 0 14px}
-.biz-block>h3::before{content:"";flex:none;width:6px;height:19px;border-radius:3px;background:var(--green)}
-.biz-aside{margin:12px 0 0;font-size:13.5px;color:#5f6b64}
-.biz-hint{margin:-6px 0 14px;font-size:13.5px;color:#5f6b64}
-.who-grid{display:grid;grid-template-columns:1fr;gap:12px}
-.who{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px}
-.band .who,.band .do-list li,.band .checks li,.band .step{background:#fbfcfa}
-.who .num{margin:0 0 4px;font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--green)}
-.who h4{margin:0 0 6px;font-size:16.5px;line-height:1.45}
-.who p:last-child{margin:0;color:var(--body);font-size:14.5px;line-height:1.65}
-.do-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.do-list li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.do-list strong{display:block;color:var(--ink);font-size:15.5px;line-height:1.45;margin-bottom:2px}
-.do-list span{display:block;color:var(--body);font-size:14.5px;line-height:1.65}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.checks li{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px 38px;color:var(--body);font-size:14.5px;line-height:1.6}
-.checks li::before{content:"✓";position:absolute;left:14px;top:9px;color:var(--green);font-weight:800}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:10px}
-.step{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 56px}
-.step .no{position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
-.step strong{display:block;color:var(--ink);font-size:15.5px;line-height:1.4}
-.step .txt{display:block;color:var(--body);font-size:14px;line-height:1.6;margin-top:2px}
-.biz-cta{margin-top:36px;background:var(--ink);color:#fff;border-radius:18px;padding:24px;display:grid;gap:16px;align-items:center}
-.biz-cta strong{display:block;font-size:19px;margin-bottom:4px;color:#fff}
-.biz-cta p{margin:0;color:#cfd8d2;font-size:14.5px}
-.biz-cta .mail{margin-top:6px;font-size:13px;color:#b9c4bd}
-.biz-cta .btn{background:#fff;color:var(--ink);min-height:50px;font-size:15.5px;justify-self:start}
-.biz-cta .btn:hover{background:#e9efe6}
-@media(min-width:720px){
-  .who-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .biz-cta{grid-template-columns:1fr auto;padding:28px 30px}
-}
-
-/* ── 자료실 ── */
-.files{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
-.files li{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;gap:14px}
-.files .file-name{margin:0;font-weight:700;font-size:16px}
-.files .file-note{margin:5px 0 0;font-size:13.5px;color:#5f6b64}
-.files .btn{min-height:48px;font-size:15px;padding:0 20px;justify-self:start}
-
-/* ── 보도·소식 ── */
-.press{display:grid;gap:12px;margin-top:20px}
-@media(min-width:760px){.press{grid-template-columns:1fr 1fr;gap:14px}}
-.press-item{position:relative;display:grid;gap:7px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px 18px;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.press-item::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:3px;background:var(--green);opacity:0;transition:opacity .16s ease}
-.press-item:hover,.press-item:focus-visible{transform:translateY(-2px);border-color:#bcd7c4;box-shadow:0 12px 26px rgba(23,64,42,.10);outline:none}
-.press-item:hover::before,.press-item:focus-visible::before{opacity:1}
-.press-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;font-size:12.5px;color:#5f6b64}
-.press-outlet{color:var(--green);font-weight:700;background:#eef6f0;border-radius:999px;padding:3px 10px}
-.press-item h3{font-size:16.5px;line-height:1.42;margin:0;color:var(--ink);transition:color .16s ease}
-.press-item:hover h3{color:var(--green)}
-.press-item p{margin:0;color:var(--body);font-size:14.5px;line-height:1.6}
-.press-more{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--green);display:inline-flex;gap:6px;align-items:center}
-.press-more .arrow{transition:transform .16s ease}
-.press-item:hover .press-more{text-decoration:underline;text-underline-offset:3px}
-.press-item:hover .press-more .arrow{transform:translateX(3px)}
-.press-sub{font-size:16px;margin:28px 0 10px}
-.news{list-style:none;margin:0;padding:0}
-.news li{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
-.news li:last-child{border-bottom:1px solid var(--line)}
-.news .when{margin:0;font-size:13px;font-weight:700;color:var(--green);min-width:88px}
-.news .what{margin:0;color:var(--ink);font-size:15px}
-.grid.two{grid-template-columns:1fr}
-
-/* ── 뽀송별 ── */
-.pposong{background:var(--night);color:#e7eefb;border-top:1px solid #0d1530;border-bottom:1px solid #0d1530}
-.pposong .eyebrow{color:#8fe0ae}
-.pposong h2{color:#fff}
-.pposong p.body{color:#c3d1e8}
-.pposong .inner{display:grid;gap:26px;align-items:center}
-.pposong .art{display:flex;justify-content:center}
-.pposong .art .shot{border-color:rgba(190,215,255,.22);box-shadow:0 20px 46px rgba(0,0,0,.45);width:min(250px,60vw)}
-.pposong .mood{font-size:15px;color:#9fb4d6;margin:0 0 6px}
-.pposong .mood strong{color:#eaf2ff;font-weight:600}
-.pposong .btn-primary{background:#8fe0ae;color:#0b2418;box-shadow:0 10px 24px rgba(0,0,0,.35)}
-.pposong .btn-primary:hover{background:#a6ecc0}
-.pposong .note{font-size:13.5px;color:#9fb4d6;margin:14px 0 0}
-
-/* ── 문의 ── */
-.contact-card{background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px;display:grid;gap:18px}
-.contact-card p{color:#cfd8d2;margin:0}
-.contact-card strong{display:block;font-size:20px;margin-bottom:4px;color:#fff}
-.contact-card .btn{background:#fff;color:var(--ink);min-height:50px;font-size:15.5px;justify-self:start}
-.contact-card .btn:hover{background:#e9efe6}
-.contact-card .tel{font-size:14px;color:#b9c4bd}
-
-/* ── 하단 ── */
-footer{background:var(--ink);color:#b9c4bd;font-size:13px;padding:34px 0 42px;line-height:1.9}
-footer .co{color:#eaf2ff;font-weight:600;font-size:15px;margin:0 0 2px}
-footer p{margin:0}
-footer a{color:#d3dbd5}
-footer .legal{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
-footer .legal a{white-space:nowrap}
-
-@media(min-width:720px){
-  .grid{grid-template-columns:repeat(3,1fr)}
-  .contact-card{grid-template-columns:1fr auto;align-items:center;padding:34px 32px}
-  .pposong .inner{grid-template-columns:1.15fr .85fr}
-  .hero{padding:64px 0 56px}
-  section{padding:68px 0}
-  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .brandkit{grid-template-columns:auto 1fr;align-items:start;gap:26px}
-  .brand-rules{grid-template-columns:1fr 1fr;gap:26px}
-  .grid.two{grid-template-columns:repeat(2,1fr)}
-  .files li{grid-template-columns:1fr auto;align-items:center}
-}
-@media(min-width:820px){
-  .hero .wrap{grid-template-columns:1.2fr .8fr;gap:36px}
-}
-@media(min-width:1030px){
-  .nav nav{display:flex;gap:10px;font-size:13.5px}
-  .brand span,.brand small{white-space:nowrap}
-}
-@media(max-width:360px){
-  .nav .nav-cta .cta-full{display:none}
-  .nav .nav-cta .cta-short{display:inline}
-}
-@media(max-width:400px){
-  .brand small{display:none}
-  .brand{overflow:hidden}
-  .brand span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-  .brand img{width:32px;height:32px;border-radius:9px}
-  .nav{padding:10px 14px;gap:8px}
-  .nav .nav-cta{padding:0 12px;font-size:13.5px;min-height:38px}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *{transition:none!important;animation:none!important}
-}
-</style>
+<script>
+/* 2026-12-22 탭 구조로 나누기 전의 /#about · /#solar · /#hiring 같은 옛 앵커 주소를 새 페이지의 해당 자리로 이어 줍니다. */
+(function(){
+  var map={about:'/company.html#about',numbers:'/company.html#numbers',values:'/company.html#values',greeting:'/company.html#greeting',history:'/company.html#history',how:'/company.html#how',brand:'/company.html#brand',work:'/business.html',programs:'/program.html',carbon:'/business.html#carbon',solar:'/business.html#solar',pposong:'/business.html#pposong',library:'/library.html',press:'/notice.html',hiring:'/careers.html',location:'/contact.html#location',contact:'/contact.html',faq:'/contact.html#faq'};
+  var h=(location.hash||'').replace(/^#/,'');
+  if(map[h])location.replace(map[h]);
+})();
+</script>
+<link rel="stylesheet" href="/site.css?v=1">
 <script src="/i18n.js" defer></script>
 </head>
 <body>
@@ -389,32 +87,31 @@ footer .legal a{white-space:nowrap}
     <img src="/icons/icon-512.png" alt="" width="36" height="36">
     <span>에코퀘스트코리아<small>Eco Quest Korea LC.</small></span>
   </a>
-  <nav aria-label="주요 메뉴">
-    <a href="#about">회사 소개</a>
-    <a href="#work">하는 일</a>
-    <a href="#carbon">배출권 사업</a>
-    <a href="#solar">태양광 사업</a>
-    <a href="#pposong">뽀송별</a>
-    <a href="#hiring">채용</a>
-    <a href="#contact">문의</a>
+  <nav class="tabs" aria-label="주요 메뉴">
+    <a href="/company.html">회사소개</a>
+    <a href="/business.html">사업분야</a>
+    <a href="/program.html">프로그램</a>
+    <a href="/library.html">자료실</a>
+    <a href="/notice.html">공지사항</a>
+    <a href="/careers.html">채용</a>
+    <a href="/contact.html">문의하기</a>
   </nav>
   <a class="nav-cta" href="https://apps.apple.com/kr/app/id6848208844" aria-label="뽀송별 앱 받기"><span class="cta-full">뽀송별 받기</span><span class="cta-short" aria-hidden="true">뽀송별</span></a>
 </div>
 </header>
 
 <main id="main">
-
 <div class="hero">
   <div class="wrap">
     <div>
       <p class="eyebrow">에코퀘스트코리아 유한회사 · Eco Quest Korea LC.</p>
       <h1>시민의 환경 행동을<br>기록하고 데이터로 바꿉니다</h1>
-      <p class="lead">에코퀘스트코리아는 일상 속 작은 환경 실천을 사진으로 남기면 AI가 확인해 주는 환경행동 플랫폼 <strong>에코퀘스트</strong>, 그 실천을 게임으로 이어 가는 3D 환경 미션 게임 <strong>뽀송별</strong>을 만들고 운영하는 서울의 기업입니다.</p>
+      <p class="lead">에코퀘스트코리아는 뽀송별을 만들고, 배출권 외부사업을 하고, 태양광 발전사업을 합니다. 일상의 작은 환경 실천이 기록되고 데이터로 남는 방식을 만드는 서울의 기업입니다.</p>
       <div class="cta-row">
         <a class="btn btn-primary store-btn" href="https://apps.apple.com/kr/app/id6848208844" rel="noopener"><svg class="store-ico" viewBox="0 0 384 512" width="15" height="15" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.3c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>App Store에서 받기</a>
         <a class="btn btn-primary store-btn" href="https://play.google.com/store/apps/details?id=kr.ecoquest.app" rel="noopener">&#9654; Google Play에서 받기</a>
         <a class="btn btn-quiet" href="/game/">웹에서 바로 하기</a>
-        <a class="btn btn-quiet" href="#about">회사 소개 보기</a>
+        <a class="btn btn-quiet" href="/business.html">사업분야 보기</a>
       </div>
       <p class="note">아이폰은 App Store, 안드로이드는 Google Play에서 무료로 받으실 수 있어요. 설치 없이 웹에서도 바로 할 수 있습니다.</p>
     </div>
@@ -434,734 +131,60 @@ footer .legal a{white-space:nowrap}
   </div>
 </div>
 
-<section id="numbers" class="tint" aria-labelledby="numbers-title">
+<section id="work" class="tint" aria-labelledby="work-title">
   <div class="wrap">
-    <p class="eyebrow">숫자로 보는 회사</p>
-    <h2 id="numbers-title">지금까지 쌓인 것</h2>
-    <div class="stats">
-      <div class="stat">
-        <p class="num">2026.04</p>
-        <p class="stat-label">설립</p>
-        <p class="stat-note">서울 강남구에 법인 설립</p>
-      </div>
-      <div class="stat">
-        <p class="num">7개·40개</p>
-        <p class="stat-label">뽀송별의 별과 미션</p>
-        <p class="stat-note">별 7개, 환경 미션 40개</p>
-      </div>
-      <div class="stat">
-        <p class="num">1건</p>
-        <p class="stat-label">특허 출원</p>
-        <p class="stat-note">AI 신뢰도 기반 인증·배출량 산정</p>
-      </div>
-      <div class="stat">
-        <p class="num">2026.07</p>
-        <p class="stat-label">서울형 예비사회적기업</p>
-        <p class="stat-note">서울시 지정</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="about" aria-labelledby="about-title">
-  <div class="wrap">
-    <p class="eyebrow">회사 소개</p>
-    <h2 id="about-title">기록되지 않던 실천을 남깁니다</h2>
-    <p class="body">환경 실천은 대부분 기록되지 않습니다. 텀블러를 챙기고, 걷고, 자전거를 타고, 안 쓰는 물건을 나누는 일은 매일 일어나지만 어디에도 남지 않습니다. 에코퀘스트코리아는 그 행동을 남기고, 확인하고, 쌓이는 데이터로 보여 주는 일을 합니다.</p>
-    <p class="body">에코퀘스트코리아 유한회사는 2026년 4월 서울 강남구에 설립한 법인입니다. 기술과 사람을 함께 다루는 작은 회사로, 만든 서비스를 끝까지 책임지고 운영합니다.</p>
-    <ul class="facts">
-      <li>AI 신뢰도 기반 인증 및 배출량 산정 방식 — 특허 출원</li>
-      <li>서울형 예비사회적기업 지정 (2026년 7월)</li>
-      <li>나라장터(국가종합전자조달시스템) 등록 기업</li>
-    </ul>
-    <p class="body" style="margin-top:16px"><a href="/company.html">회사 소개 자세히 보기</a></p>
-  </div>
-</section>
-
-<section id="values" class="band" aria-labelledby="values-title">
-  <div class="wrap">
-    <p class="eyebrow">우리가 보는 것</p>
-    <h2 id="values-title">기록하고, 검증하고, 데이터로 남깁니다</h2>
-    <p class="body">환경을 생각하는 마음은 자주 말로만 남습니다. 에코퀘스트코리아는 그 마음이 남는 방식, 다시 확인할 수 있는 방식, 숫자로 보이는 방식을 먼저 생각합니다.</p>
+    <p class="eyebrow">사업분야</p>
+    <h2 id="work-title">세 가지 사업을 합니다</h2>
+    <p class="body">뽀송별을 만들고, 배출권 외부사업을 하고, 태양광 발전사업을 합니다.</p>
     <div class="grid">
       <div class="card">
-        <span class="tag">기록</span>
-        <h3>남겨야 바뀝니다</h3>
-        <p>텀블러를 챙긴 일, 한 정거장 더 걸은 일은 남기지 않으면 사라집니다. 사진 한 장으로 남기는 데서 모든 일이 시작됩니다.</p>
-      </div>
-      <div class="card">
-        <span class="tag">검증</span>
-        <h3>확인해야 데이터가 됩니다</h3>
-        <p>기록은 확인을 거쳐야 쓸 수 있는 데이터가 됩니다. AI가 사진을 보고 신뢰도를 판단하고, 판단이 어려우면 그 사실을 그대로 알려 줍니다.</p>
-      </div>
-      <div class="card">
-        <span class="tag">데이터</span>
-        <h3>쌓이면 쓸 수 있게 됩니다</h3>
-        <p>모인 기록은 탄소 감축량으로 환산됩니다. 개인에게는 하루의 기록이, 기업과 단체에는 정기 리포트가 됩니다.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="greeting" aria-labelledby="greeting-title">
-  <div class="wrap">
-    <p class="eyebrow">대표 인사말</p>
-    <h2 id="greeting-title">기록이 쌓이면 선택이 바뀝니다</h2>
-    <figure class="letter">
-      <blockquote>
-        <p>에코퀘스트코리아는 기록되지 않던 작은 실천을 남기는 일을 합니다. 텀블러를 챙기고 한 걸음 더 걷는 일이 사진과 숫자로 남으면, 그 기록은 다음 선택을 바꾸는 힘이 됩니다. 저는 AI가 판단하는 일도, 사람과 일하는 일도 같은 기준으로 보고 끝까지 책임지려 합니다. 앱과 게임은 맡기지 않고 직접 만들고 운영하며, 현장에서 들은 목소리를 다음 버전에 바로 넣습니다.</p>
-      </blockquote>
-      <figcaption>에코퀘스트코리아 유한회사 대표 <strong>오현지</strong></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section id="history" class="tint" aria-labelledby="history-title">
-  <div class="wrap">
-    <p class="eyebrow">연혁</p>
-    <h2 id="history-title">걸어온 길</h2>
-    <ol class="timeline">
-      <li>
-        <p class="when">2026년 4월</p>
-        <p class="what">서울 강남구에 에코퀘스트코리아 유한회사 설립</p>
-      </li>
-      <li>
-        <p class="when">2026년 7월</p>
-        <p class="what">서울형 예비사회적기업 지정</p>
-      </li>
-      <li>
-        <p class="when">2026년</p>
-        <p class="what">나라장터(국가종합전자조달시스템) 등록</p>
-      </li>
-      <li>
-        <p class="when">2026년</p>
-        <p class="what">AI 신뢰도 기반 인증·배출량 산정 방식 특허 출원</p>
-      </li>
-      <li>
-        <p class="when">2026년 12월</p>
-        <p class="what">뽀송별, iOS 앱스토어·안드로이드 구글 플레이 출시</p>
-      </li>
-    </ol>
-  </div>
-</section>
-
-<section id="work" class="band" aria-labelledby="work-title">
-  <div class="wrap">
-    <p class="eyebrow">하는 일</p>
-    <h2 id="work-title">네 가지 일을 함께 합니다</h2>
-    <p class="body">시민의 환경 행동을 기록하는 플랫폼, 그 기록을 게임으로 이어 가는 서비스, 기업의 감축 활동을 배출권으로 연결하는 사업, 해남의 햇빛으로 전기를 만드는 태양광 발전사업을 합니다.</p>
-    <div class="grid work-grid">
-      <div class="card">
         <span class="tag">환경행동 플랫폼</span>
-        <h3>에코퀘스트</h3>
-        <p>텀블러·줍깅·대중교통 같은 환경 미션을 사진으로 인증하면, AI 비전 모델이 신뢰도를 판단해 검증합니다. 시민이 쌓은 기록은 참여자에게는 탄소 감축 기록이, 기업에는 정기 리포트가 됩니다.</p>
-        <p class="card-links"><a href="#programs">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=에코퀘스트%20캠페인%20문의">문의</a></p>
-      </div>
-      <div class="card">
-        <span class="tag">3D 환경 미션 게임</span>
         <h3>뽀송별</h3>
-        <p>별을 여행하며 환경 미션을 하나씩 해 보는 3D 웹 게임입니다. 7개의 별과 40개의 미션이 있고, 미션을 하지 않아도 언제든 쉬어 갈 수 있게 만들었습니다. 게임에서의 실천은 그대로 기록으로 남습니다.</p>
-        <p class="card-links"><a href="#pposong">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=뽀송별%20문의">문의</a></p>
+        <p>텀블러·줍깅·대중교통 같은 환경 미션을 사진으로 인증하면 AI가 신뢰도를 판단해 검증하고, 별을 여행하며 미션을 하나씩 해 보는 3D 환경 미션 게임으로 이어 갑니다. 게임에서의 실천은 그대로 기록으로 남습니다.</p>
+        <p class="card-links"><a href="/business.html#pposong">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=뽀송별%20문의">문의</a></p>
       </div>
       <div class="card">
         <span class="tag">탄소 감축사업</span>
         <h3>배출권거래제 외부사업</h3>
         <p>사업장 밖에서 이루어지는 감축 활동을 온실가스 배출권거래제 외부사업으로 사업화합니다. 방법론 선정과 사업계획서 작성부터 모니터링, 제3자 검증 대응, 감축실적(KOC) 발행 신청까지 함께합니다.</p>
-        <p class="card-links"><a href="#carbon">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=배출권%20외부사업%20문의">문의</a></p>
+        <p class="card-links"><a href="/business.html#carbon">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=배출권%20외부사업%20문의">문의</a></p>
       </div>
       <div class="card">
         <span class="tag">태양광 발전사업</span>
-        <h3>해남 태양광 발전사업</h3>
-        <p>해남의 땅에서 태양광 발전사업을 추진합니다. 햇빛으로 전기를 생산해 계통에 연결하는 것을 목표로, 지금은 발전사업허가와 계통연계, 인허가를 준비하고 있습니다.</p>
-        <p class="card-links"><a href="#solar">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=해남%20태양광%20사업%20문의">문의</a></p>
+        <h3>태양광 발전사업</h3>
+        <p>태양광 설비로 햇빛에서 전기를 생산하고, 생산한 전기를 한국전력 계통에 연결해 인근 건물과 지역에 공급하는 사업입니다.</p>
+        <p class="card-links"><a href="/business.html#solar">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=태양광%20발전사업%20문의">문의</a></p>
       </div>
     </div>
   </div>
 </section>
 
-<section id="programs" aria-labelledby="programs-title">
+<section id="news" class="band" aria-labelledby="news-title">
   <div class="wrap">
-    <p class="eyebrow">프로그램</p>
-    <h2 id="programs-title">기업과 학교를 위한 프로그램</h2>
-    <p class="body">에코퀘스트코리아가 기업과 학교, 기관에 제공하는 프로그램입니다. 규모와 기간에 따라 견적을 내며, 가격은 메일로 문의해 주시면 안내해 드립니다.</p>
-
-    <div class="program">
-      <h3>1. 기업 환경 행동 캠페인</h3>
-      <p class="lead">임직원이 일상에서 하는 환경 실천을 앱에서 사진으로 인증하면 AI 비전 모델이 신뢰도를 판단해 검증하고, 그 기록을 모아 기업용 리포트로 전달합니다.</p>
-      <dl>
-        <dt>이런 곳에 쓸 수 있습니다</dt>
-        <dd>
-          <ul>
-            <li>ESG·지속가능경영 보고서에 남을 임직원 참여 실적이 필요할 때</li>
-            <li>사내 환경 캠페인을 행사 한 번으로 끝내지 않고 기록으로 남기고 싶을 때</li>
-            <li>탄소 절감 활동을 수치로 보여 주어야 할 때</li>
-          </ul>
-        </dd>
-        <dt>구성</dt>
-        <dd>
-          <ul>
-            <li><strong>캠페인 설계</strong> — 목표·기간·미션 구성, 참여자 안내문</li>
-            <li><strong>운영</strong> — 참여자 초대, 인증 검증, 진행 상황 관리</li>
-            <li><strong>결과</strong> — 참여율·인증 건수·절감량 취합, 정기 리포트</li>
-          </ul>
-        </dd>
-        <dt>진행 방식</dt>
-        <dd>메일로 참여 인원과 기간, 하고 싶은 캠페인을 알려 주시면 설계안과 견적을 드립니다. 운영하는 동안에는 진행 상황을 함께 보고, 캠페인이 끝나면 결과를 정리해 드립니다.</dd>
-        <dt>받는 것</dt>
-        <dd>참여율·인증 건수·탄소 절감량을 정리한 결과 리포트(ESG 보고용)와 캠페인 결과 요약</dd>
-      </dl>
-      <p class="more"><a href="/assets/docs/ecoquest-프로그램-안내-2026.pdf" download>이 프로그램을 PDF로 보기</a></p>
-    </div>
-
-    <div class="program">
-      <h3>2. 학교·기관용 뽀송별 운영</h3>
-      <p class="lead">별을 여행하며 환경 미션을 하나씩 해 보는 3D 웹 게임입니다. 7개의 별과 40개의 미션이 있고, 미션을 하지 않아도 언제든 쉬어 갈 수 있게 만들었습니다. 수업과 기관 프로그램에 그대로 쓸 수 있습니다.</p>
-      <dl>
-        <dt>이런 곳에 쓸 수 있습니다</dt>
-        <dd>
-          <ul>
-            <li>환경 교육 주간·창의적 체험활동 수업</li>
-            <li>도서관·청소년센터·복지관의 환경 프로그램</li>
-            <li>기업·지자체가 주최하는 시민 참여 캠페인</li>
-          </ul>
-        </dd>
-        <dt>구성</dt>
-        <dd>
-          <ul>
-            <li>학급·기관 단위 참여 링크와 진행 안내</li>
-            <li>교사·진행자용 운영 가이드</li>
-            <li>참여 기록 확인(미션 수행 현황)</li>
-          </ul>
-        </dd>
-        <dt>진행 방식</dt>
-        <dd>수업이나 프로그램 일정에 맞춰 참여 링크를 만들고, 진행하시는 분께 운영 가이드를 드립니다. 학생은 각자 기기로 접속해 미션을 고릅니다.</dd>
-        <dt>받는 것</dt>
-        <dd>학급·기관별 참여 기록과 미션 수행 현황</dd>
-      </dl>
-      <p class="more"><a href="/assets/docs/ecoquest-프로그램-안내-2026.pdf" download>이 프로그램을 PDF로 보기</a></p>
-    </div>
-
-    <div class="program">
-      <h3>3. 교실 환경 보드게임</h3>
-      <p class="lead">수업에서 바로 쓰는 환경 보드게임입니다. 게임 한 판으로 자원 순환과 탄소 배출의 기본 개념을 익히고, 이어서 뽀송별이나 에코퀘스트 미션으로 활동을 넓힐 수 있습니다.</p>
-      <dl>
-        <dt>구성</dt>
-        <dd>
-          <ul>
-            <li>보드게임(대여·구매)</li>
-            <li>교사용 지도안과 활동지</li>
-            <li>수업 뒤에 이어 가는 온라인 미션 안내</li>
-          </ul>
-        </dd>
-        <dt>진행 방식</dt>
-        <dd>메일로 인원과 일정, 장소를 알려 주시면 프로그램을 설계하고 견적을 안내합니다. 운영과 진행, 결과 리포트까지 이어집니다.</dd>
-        <dt>받는 것</dt>
-        <dd>대여 또는 구매한 보드게임, 교사용 지도안과 활동지, 수업 뒤에 이어 가는 온라인 미션 안내</dd>
-      </dl>
-      <p class="more"><a href="/assets/docs/ecoquest-프로그램-안내-2026.pdf" download>이 프로그램을 PDF로 보기</a></p>
-    </div>
-
-  </div>
-</section>
-
-<section id="carbon" class="band" aria-labelledby="carbon-title">
-  <div class="wrap">
-    <p class="eyebrow">탄소 감축사업</p>
-    <h2 id="carbon-title">온실가스 배출권거래제 외부사업</h2>
-    <p class="biz-lead">설비를 바꾸고 에너지를 아낀 성과를 배출권으로 연결합니다. 사업장 밖에서 이루어지는 감축 활동을 외부사업으로 기획하고, 방법론 선정부터 사업계획서 작성, 모니터링, 제3자 검증 대응, 감축실적(KOC) 발행 신청까지 함께합니다.</p>
-    <p class="biz-status"><span><strong>지금은 사업을 준비하는 단계입니다.</strong> 아직 승인받은 외부사업은 없으며, 사업장과 감축 활동을 알려 주시면 외부사업으로 추진할 수 있는지 함께 검토합니다.</span></p>
-
-    <div class="biz-block">
-      <h3>이런 기업에 필요합니다</h3>
-      <div class="who-grid">
-        <div class="who">
-          <p class="num">01</p>
-          <h4>감축설비를 도입했거나 도입할 예정인 기업</h4>
-          <p>전기 건설기계, 고효율 조명처럼 설비를 바꾸는 과정에서 줄어든 배출량을 외부사업으로 연결할 수 있습니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">02</p>
-          <h4>외부사업을 처음 추진하는 사업자</h4>
-          <p>방법론 선정부터 등록, 모니터링, 검증, 발행까지의 절차를 처음부터 함께 정리합니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">03</p>
-          <h4>건설·건축 현장의 시공사와 건물주</h4>
-          <p>현장의 전력 건설기계 전환, 건물의 고효율 조명 교체 같은 감축 활동을 외부사업으로 검토합니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">04</p>
-          <h4>할당·목표관리로 배출권이 필요한 기업</h4>
-          <p>자체 감축만으로 목표를 채우기 어려울 때 외부사업 감축실적으로 보완할 수 있습니다.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="biz-block">
-      <h3>하는 일</h3>
-      <ul class="do-list">
-        <li>
-          <strong>감축 활동 발굴</strong>
-          <span>사업장 밖에서 이루어지고 있는 감축 활동을 찾아 외부사업으로 사업화할 수 있는지 검토합니다.</span>
-        </li>
-        <li>
-          <strong>방법론 선정과 사업 경계 검토</strong>
-          <span>감축 활동에 맞는 방법론을 고르고, 사업의 경계와 기준 배출량을 정합니다.</span>
-        </li>
-        <li>
-          <strong>사업계획서·모니터링 계획 작성</strong>
-          <span>외부사업 사업계획서와 모니터링 계획을 작성합니다.</span>
-        </li>
-        <li>
-          <strong>모니터링</strong>
-          <span>계측기 연속 기록 등 방법론이 요구하는 모니터링 자료가 빠짐없이 쌓이도록 챙깁니다.</span>
-        </li>
-        <li>
-          <strong>제3자 검증 대응</strong>
-          <span>제3자 검증기관의 확인에 필요한 자료를 준비하고 대응합니다.</span>
-        </li>
-        <li>
-          <strong>감축실적(KOC) 발행 신청·판매 연결</strong>
-          <span>감축실적(KOC) 발행 신청을 준비하고, 판매가 필요하면 거래와 연결합니다.</span>
-        </li>
-      </ul>
-      <p class="biz-aside">감축실적 판매 수익은 고객사에 돌아가고, 당사는 성과가 난 뒤에만 대행 수수료를 받습니다.</p>
-    </div>
-
-    <div class="biz-block">
-      <h3>주요 결과물</h3>
-      <ul class="checks">
-        <li>적용 방법론과 사업 경계 검토 결과</li>
-        <li>외부사업 사업계획서와 모니터링 계획</li>
-        <li>모니터링 기록과 제3자 검증 대응 자료</li>
-        <li>감축실적(KOC) 발행 신청서</li>
-      </ul>
-    </div>
-
-    <div class="biz-block">
-      <h3>진행 순서</h3>
-      <ol class="steps">
-        <li class="step"><span class="no">01</span><strong>방법론 선정</strong><span class="txt">감축 활동에 맞는 방법론과 사업 경계를 정합니다.</span></li>
-        <li class="step"><span class="no">02</span><strong>사업계획서 작성</strong><span class="txt">사업 내용과 감축량 산정 방법을 정리한 사업계획서를 씁니다.</span></li>
-        <li class="step"><span class="no">03</span><strong>타당성 평가</strong><span class="txt">외부사업 타당성 평가를 거칩니다.</span></li>
-        <li class="step"><span class="no">04</span><strong>승인·등록</strong><span class="txt">외부사업으로 승인·등록합니다.</span></li>
-        <li class="step"><span class="no">05</span><strong>모니터링</strong><span class="txt">계측기 연속 기록으로 모니터링 자료를 쌓습니다.</span></li>
-        <li class="step"><span class="no">06</span><strong>제3자 검증</strong><span class="txt">제3자 검증기관의 확인을 받습니다.</span></li>
-        <li class="step"><span class="no">07</span><strong>KOC 발행·판매</strong><span class="txt">감축실적(KOC)을 발행하고 판매를 연결합니다.</span></li>
-      </ol>
-    </div>
-
-    <div class="biz-block">
-      <h3>미리 준비하면 좋은 자료</h3>
-      <ul class="checks">
-        <li>설비 도입 시점과 사양 (제원표·사양서)</li>
-        <li>에너지 사용량과 운전 기록 (전력 고지서, 가동시간)</li>
-        <li>기존 사업 등록·신청 자료 (있으면)</li>
-      </ul>
-    </div>
-
-    <div class="biz-block">
-      <h3>자주 묻는 질문</h3>
-      <div class="faq">
-        <details>
-          <summary>설비를 도입하면 모두 배출권이 되나요?</summary>
-          <div class="answer">
-            <p>자동으로 발행되지는 않습니다. 적용 방법론, 사업 경계, 추가성, 데이터 확보 가능성을 먼저 확인해야 합니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>어떤 감축 활동을 먼저 검토하나요?</summary>
-          <div class="answer">
-            <p>첫 후보로 전력 건설기계 전환(굴착기·지게차·덤프트럭, 방법론 06A-002)과 건물 고효율 조명 교체(지하주차장·사무실·상가, 방법론 03A-005)를 두고 있습니다.</p>
-            <p>그 밖에 고효율 설비(펌프·변압기·냉난방), 에너지효율관리시스템(BEMS), 신축 건물 등도 방법론을 함께 검토합니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>지금 바로 사업을 진행할 수 있나요?</summary>
-          <div class="answer">
-            <p>지금은 사업을 준비하는 단계이고, 아직 승인받은 외부사업은 없습니다. 사업장과 감축 활동, 보유 자료를 알려 주시면 외부사업으로 추진할 수 있는지 함께 검토하고 필요한 절차를 안내해 드립니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>상담과 비용은 어떻게 되나요?</summary>
-          <div class="answer">
-            <p>최초 상담은 메일로 받습니다. 감축실적 판매 수익은 고객사에 돌아가고, 당사는 성과가 난 뒤에만 대행 수수료를 받습니다. 업무 범위와 일정은 사업장과 보유 자료를 확인한 뒤 안내해 드립니다.</p>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <div class="biz-cta">
-      <div>
-        <strong>배출권 외부사업, 함께 검토해 보세요</strong>
-        <p>사업장과 감축 활동, 보유 자료를 메일로 보내 주시면 외부사업으로 추진할 수 있는지 검토해 안내해 드립니다.</p>
-        <p class="mail">info@eco-quest.kr</p>
-      </div>
-      <a class="btn btn-primary" href="mailto:info@eco-quest.kr?subject=배출권%20외부사업%20문의">메일로 문의하기</a>
-    </div>
-  </div>
-</section>
-
-<section id="solar" aria-labelledby="solar-title">
-  <div class="wrap">
-    <p class="eyebrow">태양광 발전사업</p>
-    <h2 id="solar-title">해남 태양광 발전사업</h2>
-    <p class="biz-lead">에코퀘스트코리아는 해남의 땅에서 태양광 발전사업을 추진합니다. 그 땅에 태양광 설비를 세워 햇빛으로 전기를 생산하고, 생산한 전기를 한국전력 계통에 연결해 인근 건물과 지역에 공급하는 것을 목표로 합니다. 지금은 발전사업허가와 계통연계, 인허가를 준비하는 단계입니다.</p>
-    <p class="biz-status"><span><strong>아직 발전사업허가와 계통연계 전 단계입니다.</strong> 허가와 연계가 끝나는 대로 진행 상황을 이 페이지에 업데이트합니다.</span></p>
-
-    <div class="biz-block">
-      <h3>이런 기업·기관에 필요합니다</h3>
-      <div class="who-grid">
-        <div class="who">
-          <p class="num">01</p>
-          <h4>태양광 발전사업을 검토하는 기업·기관</h4>
-          <p>사업장 지붕·주차장·유휴부지에 태양광 설비를 두고 전기를 생산하려 할 때 도움이 됩니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">02</p>
-          <h4>전력을 직접 쓰거나 계통에 보내려는 사업자</h4>
-          <p>태양광으로 생산한 전력을 자가 소비하거나 계통연계로 판매하려 할 때 함께 검토합니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">03</p>
-          <h4>감축실적을 함께 찾는 기업</h4>
-          <p>태양광 설비·부지·발전사업 자체가 외부사업(방법론 01B-011)으로 감축실적(KOC)을 만들 수 있습니다.</p>
-        </div>
-        <div class="who">
-          <p class="num">04</p>
-          <h4>해남 지역에서 태양광을 함께 추진할 분</h4>
-          <p>해남의 부지 소유자, 지역 기업, 시공사와 함께 사업을 이어 갑니다.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="biz-block">
-      <h3>하는 일</h3>
-      <ul class="do-list">
-        <li>
-          <strong>사업 추진</strong>
-          <span>해남의 땅에서 태양광 발전사업을 직접 추진합니다. 부지와 사업성을 검토하고, 발전사업허가와 계통연계, 농지전용·개발행위 허가 등 인허가 절차를 준비합니다.</span>
-        </li>
-        <li>
-          <strong>설비와 시공</strong>
-          <span>태양광 설비와 시공사를 정하고, 설비가 제대로 설치되고 운영되도록 관리합니다.</span>
-        </li>
-        <li>
-          <strong>발전과 공급</strong>
-          <span>햇빛으로 전기를 생산해 한국전력 계통에 연결하고, 인근 건물과 지역에 전기가 공급되도록 합니다.</span>
-        </li>
-        <li>
-          <strong>외부사업 연계</strong>
-          <span>태양광 발전으로 생산한 전력은 배출권거래제 외부사업(방법론 01B-011)으로 감축실적(KOC)을 인정받을 수 있습니다. 다른 설비·현장의 감축 활동과 함께 검토합니다.</span>
-        </li>
-      </ul>
-    </div>
-
-    <div class="biz-block">
-      <h3>주요 결과물</h3>
-      <p class="biz-hint">사업이 진행되면 만들어지는 것입니다.</p>
-      <ul class="checks">
-        <li>발전사업허가 신청과 취득</li>
-        <li>계통연계 신청과 연결</li>
-        <li>농지전용·개발행위 허가 등 인허가</li>
-        <li>태양광 발전설비 설치와 운영·유지관리</li>
-      </ul>
-    </div>
-
-    <div class="biz-block">
-      <h3>진행 순서</h3>
-      <ol class="steps">
-        <li class="step"><span class="no">01</span><strong>부지·사업성 검토</strong><span class="txt">땅의 면적과 용도, 계통 여유, 일조 등을 확인합니다.</span></li>
-        <li class="step"><span class="no">02</span><strong>발전사업허가 신청</strong><span class="txt">발전사업허가를 신청합니다.</span></li>
-        <li class="step"><span class="no">03</span><strong>계통연계</strong><span class="txt">한국전력에 계통연계를 신청하고 세부 내용을 협의합니다.</span></li>
-        <li class="step"><span class="no">04</span><strong>인허가</strong><span class="txt">농지전용·개발행위 허가 등 필요한 인허가를 받습니다.</span></li>
-        <li class="step"><span class="no">05</span><strong>시공·설비 설치</strong><span class="txt">시공사를 정하고 태양광 설비를 설치합니다.</span></li>
-        <li class="step"><span class="no">06</span><strong>준공·발전 시작</strong><span class="txt">준공검사를 마치고 발전을 시작합니다.</span></li>
-      </ol>
-    </div>
-
-    <div class="biz-block">
-      <h3>미리 준비하면 좋은 자료</h3>
-      <ul class="checks">
-        <li>부지·건물의 주소와 면적, 용도지역</li>
-        <li>토지대장·등기부등본 또는 건축물대장</li>
-        <li>최근 전기요금 고지서 (전력 사용량)</li>
-        <li>기존 태양광 설비·허가·인증 자료 (있으면)</li>
-      </ul>
-    </div>
-
-    <div class="biz-block">
-      <h3>자주 묻는 질문</h3>
-      <div class="faq">
-        <details>
-          <summary>해남 태양광 사업은 지금 어디까지 진행되었나요?</summary>
-          <div class="answer">
-            <p>발전사업허가와 계통연계, 인허가를 준비하는 단계입니다. 아직 허가를 받거나 계통에 연결된 부분은 없으며, 진행 상황은 이 페이지에 업데이트합니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>태양광 설비로도 감축실적을 받을 수 있나요?</summary>
-          <div class="answer">
-            <p>태양광 설비로 생산한 전력을 계통에 연결하거나 자가 소비하는 사업은 배출권거래제 외부사업 방법론 01B-011로 감축실적(KOC)을 인정받을 수 있습니다. 설비 용량과 계통연계 여부, 데이터 확보 가능성을 먼저 확인해야 합니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>우리 회사 부지에도 태양광을 검토할 수 있나요?</summary>
-          <div class="answer">
-            <p>네. 사업장 지붕·주차장·유휴부지를 태양광으로 검토하시는 기업·기관과 상담합니다. 부지 현황과 전기 사용량을 알려 주시면 방법론 01B-011 적용 가능성과 절차를 함께 검토합니다.</p>
-          </div>
-        </details>
-        <details>
-          <summary>태양광 사업은 어떻게 문의하나요?</summary>
-          <div class="answer">
-            <p>info@eco-quest.kr로 메일을 주시면 됩니다. 아래 버튼에서 문의 메일을 바로 보내실 수도 있습니다.</p>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <div class="biz-cta">
-      <div>
-        <strong>해남 태양광 사업, 함께 이야기해요</strong>
-        <p>태양광 발전사업에 관한 문의는 메일로 받습니다. 사업장 부지나 함께 검토할 태양광 설비가 있다면 알려 주세요.</p>
-        <p class="mail">info@eco-quest.kr</p>
-      </div>
-      <a class="btn btn-primary" href="mailto:info@eco-quest.kr?subject=해남%20태양광%20사업%20문의">메일로 문의하기</a>
-    </div>
-  </div>
-</section>
-
-<section id="library" class="tint" aria-labelledby="library-title">
-  <div class="wrap">
-    <p class="eyebrow">자료실</p>
-    <h2 id="library-title">소개서를 내려받으실 수 있습니다</h2>
-    <p class="body">회사와 프로그램을 정리한 안내서입니다. 제안서나 심사 자료에 붙여 쓰셔도 됩니다.</p>
-    <ul class="files">
-      <li>
-        <div>
-          <p class="file-name">에코퀘스트코리아 프로그램 안내 · 2026 (PDF, 6쪽)</p>
-          <p class="file-note">회사 소개 · 기업 환경 행동 캠페인 · 학교·기관용 뽀송별 · 교실 환경 보드게임 · 문의</p>
-        </div>
-        <a class="btn btn-quiet" href="/assets/docs/ecoquest-프로그램-안내-2026.pdf" download>PDF 내려받기</a>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<section id="pposong" class="pposong" aria-labelledby="pposong-title">
-  <div class="wrap inner">
-    <div>
-      <p class="eyebrow">뽀송별 · Pposongbyeol</p>
-      <h2 id="pposong-title">서두르지 않아도 괜찮아</h2>
-      <p class="mood">별을 만나러 천천히 떠나볼까요?</p>
-      <p class="body">별을 여행하며 환경 미션을 하나씩 해 보는 3D 웹 게임입니다. 서두르지 않아도 되고, 미션을 하지 않아도 언제든 쉬어 갈 수 있습니다.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary store-btn" href="https://apps.apple.com/kr/app/id6848208844" rel="noopener"><svg class="store-ico" viewBox="0 0 384 512" width="15" height="15" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.3c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>App Store에서 받기</a>
-        <a class="btn btn-primary store-btn" href="https://play.google.com/store/apps/details?id=kr.ecoquest.app" rel="noopener">&#9654; Google Play에서 받기</a>
-        <a class="btn btn-quiet" href="/game/">웹에서 바로 하기</a>
-      </div>
-      <p class="note">무료 · 아이폰 iOS 16.0 이상, 안드로이드 7.0 이상.</p>
-    </div>
-    <div class="art">
-      <div class="shot">
-        <img src="/assets/pposong/screenshot-land.webp?v=20261218" alt="뽀송별 게임 화면 — 별에 착륙한 토끼 여행자" width="720" height="1280" loading="lazy" decoding="async">
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="press" class="band" aria-labelledby="press-title">
-  <div class="wrap">
-    <p class="eyebrow">보도·소식</p>
-    <h2 id="press-title">밖에서 전해진 소식</h2>
-    <div class="press">
-      <a class="press-item" href="https://www.momscareer.co.kr/news/articleView.html?idxno=6502" target="_blank" rel="noopener">
-        <p class="press-meta"><span class="press-outlet">맘스커리어</span><time datetime="2026-10-02">2026년 10월 2일</time></p>
-        <h3>강남구 사회적경제마켓 개최…25개 기업 제품·체험 한자리에</h3>
-        <p>2026 강남구 사회적경제마켓에서 오현지 대표가 출판 사업 수익을 환경 분야에 쓰는 일과 AI 기반 환경 실천 챌린지 앱을 소개했습니다.</p>
-        <span class="press-more">기사 읽기 <span class="arrow" aria-hidden="true">→</span></span>
-      </a>
-      <a class="press-item" href="https://www.shinailbo.co.kr/news/articleView.html?idxno=5044100" target="_blank" rel="noopener">
-        <p class="press-meta"><span class="press-outlet">신아일보</span><time datetime="2026-07-24">2026년 7월 24일</time></p>
-        <h3>지구·사람 살리는 ‘서울 예비사회적기업’…뉴올코퍼레이션 등 19개 지정</h3>
-        <p>서울시 지역형 예비사회적기업 지정 소식과 함께 에코퀘스트 서비스가 소개됐습니다.</p>
-        <span class="press-more">기사 읽기 <span class="arrow" aria-hidden="true">→</span></span>
-      </a>
-      <a class="press-item" href="https://sctc.seoul.kr/" target="_blank" rel="noopener">
-        <p class="press-meta"><span class="press-outlet">서울 기후테크 컨퍼런스 2026</span></p>
-        <h3>참여기업 사업설명회에 참여했습니다</h3>
-        <p>2026 서울 기후테크 컨퍼런스 참여기업 사업설명회에서 에코퀘스트를 소개했습니다.</p>
-        <span class="press-more">사이트 보기 <span class="arrow" aria-hidden="true">→</span></span>
-      </a>
-    </div>
-    <h3 class="press-sub">공지</h3>
+    <p class="eyebrow">소식</p>
+    <h2 id="news-title">최근 소식</h2>
     <ul class="news">
       <li><p class="when">2026년 12월</p><p class="what">뽀송별, iOS 앱스토어·안드로이드 구글 플레이 출시</p></li>
       <li><p class="when">2026년 7월</p><p class="what">서울형 예비사회적기업 지정</p></li>
       <li><p class="when">2026년</p><p class="what">AI 신뢰도 기반 인증·배출량 산정 방식 특허 출원</p></li>
     </ul>
+    <p class="body" style="margin-top:18px"><a href="/notice.html">공지사항과 보도 소식 더 보기</a></p>
   </div>
 </section>
 
-<section id="how" aria-labelledby="how-title">
-  <div class="wrap">
-    <p class="eyebrow">일하는 방식</p>
-    <h2 id="how-title">작은 팀이 일하는 방식</h2>
-    <p class="body">에코퀘스트코리아는 작은 팀입니다. 일은 대개 한 사람이 처음부터 끝까지 맡습니다. 그래서 회의를 길게 하기보다 결과물을 먼저 봅니다. 무엇을 하려는지, 어디까지 했는지, 무엇이 막혔는지는 글로 남기고, 막히면 혼자 오래 붙들지 않고 바로 묻습니다. 새로 만든 기능은 실제로 써 본 다음에 이야기합니다.</p>
-    <p class="body">앱과 게임을 직접 만들고 운영하기 때문에, 고칠 것이 생기면 오래 미루지 않습니다.</p>
-  </div>
-</section>
-
-<section id="hiring" class="band" aria-labelledby="hiring-title">
-  <div class="wrap">
-    <p class="eyebrow">채용</p>
-    <h2 id="hiring-title">함께할 사람을 찾습니다</h2>
-    <p class="body">지금은 고용24에 채용 공고가 올라와 있습니다. 함께 만들 사람은 늘 찾고 있고, 새 자리가 열리면 이 페이지에 먼저 올립니다.</p>
-    <div class="grid two">
-      <div class="card">
-        <span class="tag">환경행동 플랫폼</span>
-        <h3>에코퀘스트</h3>
-        <p>사진 한 장으로 환경 실천을 확인하는 서비스를 함께 만듭니다. 기획, 개발, 운영 가운데 어느 쪽이든 좋습니다.</p>
-      </div>
-      <div class="card">
-        <span class="tag">3D 환경 미션 게임</span>
-        <h3>뽀송별</h3>
-        <p>별을 여행하는 3D 게임을 만들고 운영합니다. 게임 기획, 3D 그래픽, 프런트엔드 개발을 함께할 사람을 찾습니다.</p>
-      </div>
-    </div>
-    <div class="looking">
-      <h3>이런 태도를 봅니다</h3>
-      <ul class="facts">
-        <li>직접 만들고 끝까지 확인하는 사람</li>
-        <li>기록과 근거를 남기는 사람</li>
-        <li>작은 팀에서 스스로 순서를 정해 일하는 사람</li>
-      </ul>
-      <p class="mail">지원은 <a href="mailto:info@eco-quest.kr?subject=%EC%B1%84%EC%9A%A9%20%EB%AC%B8%EC%9D%98">info@eco-quest.kr</a>로 메일을 주세요. 하고 싶은 일과 지금까지 한 일을 간단히 적어 주시면 됩니다.</p>
-    <div class="hire-links">
-      <h3>지원하실 수 있는 곳</h3>
-      <div class="hire-grid">
-        <a class="hire-card" href="https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K120032612140015" target="_blank" rel="noopener">
-          <span class="hire-badge">진행 중</span>
-          <h4>연구소 업무 전담 · 업무 지원</h4>
-          <p>서울 강남 · 신입 · 연봉 3,000만~3,900만 원 · 채용 시까지</p>
-          <span class="hire-go">고용24에서 보기 →</span>
-        </a>
-        <a class="hire-card" href="https://www.saramin.co.kr/zf_user/company-info/view-job-report/csn/dnBZOGxMMk00dEFoQ2EwcEtxTjBWdz09/company_nm/%EC%97%90%EC%BD%94%ED%80%98%EC%8A%A4%ED%8A%B8%EC%BD%94%EB%A6%AC%EC%95%84(%EC%9C%A0)" target="_blank" rel="noopener">
-          <span class="hire-badge alt">기업정보</span>
-          <h4>사람인에서 회사 살펴보기</h4>
-          <p>채용 공고와 기업 정보를 사람인에서도 확인하실 수 있습니다.</p>
-          <span class="hire-go">사람인에서 보기 →</span>
-        </a>
-        <a class="hire-card" href="https://www.kua.go.kr/" target="_blank" rel="noopener">
-          <span class="hire-badge alt">구직자 안내</span>
-          <h4>국민취업지원제도</h4>
-          <p>구직활동과 함께 취업지원 서비스와 생계비 지원을 받을 수 있는 제도입니다.</p>
-          <span class="hire-go">제도 알아보기 →</span>
-        </a>
-      </div>
-      <p class="hire-note">공고는 상황에 따라 조기 마감될 수 있습니다.</p>
-    </div>
-    </div>
-  </div>
-</section>
-
-<section id="brand" class="tint" aria-labelledby="brand-title">
-  <div class="wrap">
-    <p class="eyebrow">브랜드</p>
-    <h2 id="brand-title">이름과 로고</h2>
-    <div class="brandkit">
-      <div class="brand-logo">
-        <img src="/icons/icon-512.png" alt="에코퀘스트코리아 로고" width="96" height="96" loading="lazy" decoding="async">
-      </div>
-      <div>
-        <p class="brand-name">에코퀘스트코리아 유한회사</p>
-        <p class="brand-en">EcoQuest Korea</p>
-        <p class="body">법인 정식 명칭은 '에코퀘스트코리아 유한회사'이고, 영문 표기는 'EcoQuest Korea'입니다. 서류에 쓰는 영문 법인명은 'Eco Quest Korea LC.'입니다.</p>
-      </div>
-    </div>
-    <div class="brand-rules">
-      <div>
-        <h3>주 색상</h3>
-        <ul class="swatches">
-          <li><span class="swatch" style="background:#1f5c44"></span>에코 그린 #1f5c44</li>
-          <li><span class="swatch" style="background:#f6f7f3"></span>크림 #f6f7f3</li>
-        </ul>
-      </div>
-      <div>
-        <h3>로고 사용</h3>
-        <ul class="facts">
-          <li>로고 둘레에는 로고 높이의 1/4 이상 여백을 둡니다.</li>
-          <li>밝은 바탕에는 원래 색으로, 어두운 바탕에는 흰 바탕을 깔고 올려 사용합니다.</li>
-          <li>로고의 비율과 색을 임의로 바꾸지 않습니다.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="location" aria-labelledby="location-title">
-  <div class="wrap">
-    <p class="eyebrow">오시는 길</p>
-    <h2 id="location-title">사무실 주소와 연락처</h2>
-    <p class="addr">서울특별시 강남구 영동대로 602, 미켈란 107, 6층 n152호</p>
-    <ul class="facts">
-      <li>대표전화 <a href="tel:+821049237739">+82 10-4923-7739</a></li>
-      <li>메일 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a></li>
-      <li>방문을 원하시면 미리 전화나 메일로 예약해 주세요. 예약한 시간에 맞춰 안내해 드립니다.</li>
-    </ul>
-    <div class="cta-row">
-      <a class="btn btn-quiet" href="https://map.naver.com/p/search/%EC%98%81%EB%8F%99%EB%8C%80%EB%A1%9C%20602%20%EB%AF%B8%EC%BC%88%EB%9E%80%20107" target="_blank" rel="noopener">네이버 지도에서 보기</a>
-      <a class="btn btn-quiet" href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C%20%EA%B0%95%EB%82%A8%EA%B5%AC%20%EC%98%81%EB%8F%99%EB%8C%80%EB%A1%9C%20602" target="_blank" rel="noopener">구글 지도에서 보기</a>
-    </div>
-  </div>
-</section>
-
-<section id="contact" class="tight" aria-labelledby="contact-title">
+<section id="contact" class="tight">
   <div class="wrap">
     <div class="contact-card">
       <div>
-        <strong id="contact-title">함께 이야기해요</strong>
+        <strong>함께 이야기해요</strong>
         <p>환경 미션 캠페인, 기업 대상 리포트, 그 밖에 함께할 일 — 무엇이든 아래 메일로 보내 주세요.</p>
         <p class="tel">대표전화 <a href="tel:+821049237739" style="color:#eaf2ff">+82 10-4923-7739</a></p>
       </div>
       <a class="btn" href="mailto:info@eco-quest.kr?subject=%EC%97%90%EC%BD%94%ED%80%98%EC%8A%A4%ED%8A%B8%EC%BD%94%EB%A6%AC%EC%95%84%20%EB%AC%B8%EC%9D%98">info@eco-quest.kr</a>
     </div>
+    <p class="body" style="margin-top:16px"><a href="/contact.html">오시는 길과 문의 안내 보기</a></p>
   </div>
 </section>
-
-<section id="faq" class="band" aria-labelledby="faq-title">
-  <div class="wrap">
-    <p class="eyebrow">자주 묻는 질문</p>
-    <h2 id="faq-title">먼저 궁금해하시는 것들</h2>
-    <div class="faq">
-      <details>
-        <summary>기업이 환경 미션 캠페인을 함께 하려면 어떻게 하나요?</summary>
-        <div class="answer">
-          <p>info@eco-quest.kr로 메일을 주시면 됩니다. 어떤 실천을 캠페인으로 묶을지, 기간과 인원은 어떻게 할지 함께 정합니다. 캠페인이 끝나면 참여율과 탄소 절감량을 정리한 리포트를 드립니다.</p>
-        </div>
-      </details>
-      <details>
-        <summary>뽀송별은 앱으로 언제 나오나요?</summary>
-        <div class="answer">
-          <p>뽀송별은 iOS 앱스토어와 안드로이드 구글 플레이에서 모두 받으실 수 있습니다. 설치 없이 웹에서도 바로 할 수 있습니다.</p>
-        </div>
-      </details>
-      <details>
-        <summary>자료실의 소개서를 외부에 보내도 되나요?</summary>
-        <div class="answer">
-          <p>네. 프로그램 소개서는 제안이나 심사 자료로 자유롭게 보내셔도 됩니다. 내용을 고쳐서 쓰실 때는 출처를 에코퀘스트코리아로 밝혀 주세요.</p>
-        </div>
-      </details>
-      <details>
-        <summary>개인정보와 데이터는 어떻게 다루나요?</summary>
-        <div class="answer">
-          <p>서비스에서 받는 정보의 종류와 쓰는 목적, 보관 기간은 <a href="/privacy">개인정보처리방침</a>에 적어 두었습니다. 계정과 기록의 삭제는 <a href="/account-delete">계정 및 데이터 삭제</a> 안내를 따라 주세요.</p>
-        </div>
-      </details>
-    </div>
-  </div>
-</section>
-
 </main>
 
 <footer>
@@ -1170,7 +193,7 @@ footer .legal a{white-space:nowrap}
     <p>대표 오현지 · 사업자등록번호 773-87-03988</p>
     <p>서울특별시 강남구 영동대로 602, 미켈란 107, 6층 n152호</p>
     <p>대표전화 <a href="tel:+821049237739">+82 10-4923-7739</a> · 문의 <a href="mailto:info@eco-quest.kr">info@eco-quest.kr</a></p>
-    <p><a href="/company.html">회사 소개</a> · <a href="/game/">뽀송별</a> · <a href="#carbon">배출권 외부사업</a> · <a href="#solar">태양광 발전사업</a> · <a href="#hiring">채용</a> · <a href="#library">자료실</a></p>
+    <p><a href="/company.html">회사소개</a> · <a href="/business.html">사업분야</a> · <a href="/program.html">프로그램</a> · <a href="/library.html">자료실</a> · <a href="/notice.html">공지사항</a> · <a href="/careers.html">채용</a> · <a href="/contact.html">문의하기</a> · <a href="/game/">뽀송별</a></p>
     <p class="legal"><a href="/privacy">개인정보처리방침</a> · <a href="/terms">이용약관</a> · <a href="/account-delete">계정 및 데이터 삭제</a></p>
     <p style="margin-top:10px">© 2026 Eco Quest Korea LC. All rights reserved.</p>
   </div>

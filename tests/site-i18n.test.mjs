@@ -17,6 +17,12 @@ const I18N = read('../i18n.js');
 const PAGES = [
   ['../index.html', '/'],
   ['../company.html', '/company.html'],
+  ['../business.html', '/business.html'],
+  ['../program.html', '/program.html'],
+  ['../library.html', '/library.html'],
+  ['../notice.html', '/notice.html'],
+  ['../careers.html', '/careers.html'],
+  ['../contact.html', '/contact.html'],
   ['../talent.html', '/talent.html'],
   ['../privacy.html', '/privacy'],
   ['../terms.html', '/terms'],
@@ -65,7 +71,7 @@ test('i18n.js: 사전 값이 비었거나 undefined가 아니다', () => {
   for (const [k, v] of withHangul) assert.equal(hangulLeft(v), null, '허용 밖 한국어: ' + k + ' → ' + v);
 });
 
-test('여섯 페이지 모두 i18n.js를 싣는다', () => {
+test('홈페이지 열두 페이지 모두 i18n.js를 싣는다', () => {
   for (const [file] of PAGES) {
     const html = read(file);
     assert.match(html, /<script src="\/i18n\.js" defer><\/script>/, file);

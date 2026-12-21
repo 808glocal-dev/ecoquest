@@ -90,10 +90,11 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
      2026-12-19: 앱 안 로그인(이메일·비밀번호, app-login.js)으로 main.js v52·data.js v22·i18n.js v39·style.css v20·CACHE v47 로 올렸습니다.
      2026-12-21: 회사 홈페이지 '하는 일'에 탄소 감축사업 축을 추가하며 CACHE v48 로 올렸습니다.
      2026-12-22: 홈페이지에 배출권 외부사업·태양광 발전사업을 사업별 섹션으로 나누어 싣고 i18n.js를 고쳐 CACHE v49 로 올렸습니다.
-     2026-12-22: 홈페이지를 탭별 페이지로 나누고 공용 site.css를 넣어 CACHE v50 으로 올렸습니다. */
+     2026-12-22: 홈페이지를 탭별 페이지로 나누고 공용 site.css를 넣어 CACHE v50 으로 올렸습니다.
+     2026-12-22: 앵커 도착 지점 scroll-margin 추가(site.css v2)로 CACHE v51 로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=52'),'game/index.html main.js v52');
   assert(main.includes("from './i18n.js?v=39'"),'main.js i18n.js v39');
   assert(main.includes("from './data.js?v=22'"),'main.js data.js v22');
-  assert(/pposong-live-v50-\d{8}/.test(sw),'service-worker CACHE v50');
+  assert(/pposong-live-v51-\d{8}/.test(sw),'service-worker CACHE v51');
 });

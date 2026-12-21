@@ -12,13 +12,14 @@
 // 2026-12-19: 앱 안에서 끝나는 이메일·비밀번호 로그인(app-login.js) 추가 — main.js v52, data.js v22, i18n.js v39, style.css v20, CACHE v47.
 // 2026-12-21: 회사 홈페이지 '하는 일'에 탄소 감축사업(배출권 외부사업 개발) 축을 추가하며 CACHE v48로 올립니다.
 // 2026-12-22: 홈페이지를 탭별 페이지(index·company·business·program·library·notice·careers·contact)로 나누고 공용 site.css를 넣어 CACHE v50으로 올립니다.
-const CACHE = 'pposong-live-v50-20261222';
+// 2026-12-22: 앵커 도착 지점에 scroll-margin을 넣어 site.css를 v2로 올리고 CACHE v51로 올립니다.
+const CACHE = 'pposong-live-v51-20261222';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [
   '/',
   '/index.html',
-  '/site.css?v=1',
+  '/site.css?v=2',
   '/i18n.js',
   '/company.html',
   '/business.html',

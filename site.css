@@ -333,3 +333,6 @@ footer .legal a{white-space:nowrap}
 @media(max-width:600px){
   .info-table th{width:112px;white-space:normal}
 }
+
+/* ── 앵커로 들어올 때 붙어 있는 헤더에 제목이 가리지 않도록 ── */
+section[id],main[id]{scroll-margin-top:76px}

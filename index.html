@@ -181,6 +181,22 @@ p.body{color:var(--body);max-width:760px}
 .looking .mail{margin:18px 0 0}
 .looking .mail a{font-weight:700}
 
+/* ── 채용 링크 ── */
+.hire-links{margin-top:26px}
+.hire-links h3{font-size:18.5px;margin:0 0 12px}
+.hire-grid{display:grid;gap:12px}
+@media(min-width:760px){.hire-grid{grid-template-columns:repeat(3,1fr)}}
+.hire-card{position:relative;display:grid;gap:8px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 18px;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.hire-card:hover,.hire-card:focus-visible{transform:translateY(-2px);border-color:#bcd7c4;box-shadow:0 12px 26px rgba(23,64,42,.10);outline:none}
+.hire-badge{justify-self:start;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:var(--green);border-radius:999px;padding:4px 10px}
+.hire-badge.alt{color:var(--green);background:#eef6f0}
+.hire-card h4{font-size:16px;line-height:1.45;margin:0;color:var(--ink);transition:color .16s ease}
+.hire-card:hover h4{color:var(--green)}
+.hire-card p{margin:0;font-size:14px;color:var(--body);line-height:1.6}
+.hire-go{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--green)}
+.hire-card:hover .hire-go{text-decoration:underline;text-underline-offset:3px}
+.hire-note{margin:12px 0 0;font-size:13px;color:#6b7a72}
+
 /* ── 브랜드 ── */
 .brandkit{display:grid;gap:18px;margin-top:22px}
 .brand-logo{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;
@@ -702,7 +718,7 @@ footer .legal a{white-space:nowrap}
   <div class="wrap">
     <p class="eyebrow">채용</p>
     <h2 id="hiring-title">함께할 사람을 찾습니다</h2>
-    <p class="body">지금은 공개된 채용 공고가 없습니다. 대신 함께 만들 사람은 늘 찾고 있습니다. 새 자리가 열리면 이 페이지에 먼저 올립니다.</p>
+    <p class="body">지금은 고용24에 채용 공고가 올라와 있습니다. 함께 만들 사람은 늘 찾고 있고, 새 자리가 열리면 이 페이지에 먼저 올립니다.</p>
     <div class="grid two">
       <div class="card">
         <span class="tag">환경행동 플랫폼</span>
@@ -723,6 +739,30 @@ footer .legal a{white-space:nowrap}
         <li>작은 팀에서 스스로 순서를 정해 일하는 사람</li>
       </ul>
       <p class="mail">지원은 <a href="mailto:info@eco-quest.kr?subject=%EC%B1%84%EC%9A%A9%20%EB%AC%B8%EC%9D%98">info@eco-quest.kr</a>로 메일을 주세요. 하고 싶은 일과 지금까지 한 일을 간단히 적어 주시면 됩니다.</p>
+    <div class="hire-links">
+      <h3>지원하실 수 있는 곳</h3>
+      <div class="hire-grid">
+        <a class="hire-card" href="https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K120032612140015" target="_blank" rel="noopener">
+          <span class="hire-badge">진행 중</span>
+          <h4>연구소 업무 전담 · 업무 지원</h4>
+          <p>서울 강남 · 신입 · 연봉 3,000만~3,900만 원 · 채용 시까지</p>
+          <span class="hire-go">고용24에서 보기 →</span>
+        </a>
+        <a class="hire-card" href="https://www.saramin.co.kr/zf_user/company-info/view-job-report/csn/dnBZOGxMMk00dEFoQ2EwcEtxTjBWdz09/company_nm/%EC%97%90%EC%BD%94%ED%80%98%EC%8A%A4%ED%8A%B8%EC%BD%94%EB%A6%AC%EC%95%84(%EC%9C%A0)" target="_blank" rel="noopener">
+          <span class="hire-badge alt">기업정보</span>
+          <h4>사람인에서 회사 살펴보기</h4>
+          <p>채용 공고와 기업 정보를 사람인에서도 확인하실 수 있습니다.</p>
+          <span class="hire-go">사람인에서 보기 →</span>
+        </a>
+        <a class="hire-card" href="https://www.kua.go.kr/" target="_blank" rel="noopener">
+          <span class="hire-badge alt">구직자 안내</span>
+          <h4>국민취업지원제도</h4>
+          <p>구직활동과 함께 취업지원 서비스와 생계비 지원을 받을 수 있는 제도입니다.</p>
+          <span class="hire-go">제도 알아보기 →</span>
+        </a>
+      </div>
+      <p class="hire-note">공고는 상황에 따라 조기 마감될 수 있습니다.</p>
+    </div>
     </div>
   </div>
 </section>

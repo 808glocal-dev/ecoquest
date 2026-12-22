@@ -41,14 +41,6 @@
       "destination": "/company.html"
     },
     {
-      "source": "/talent",
-      "destination": "/talent.html"
-    },
-    {
-      "source": "/talent/",
-      "destination": "/talent.html"
-    },
-    {
       "source": "/business",
       "destination": "/business.html"
     },

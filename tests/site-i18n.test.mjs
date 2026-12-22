@@ -23,7 +23,6 @@ const PAGES = [
   ['../notice.html', '/notice.html'],
   ['../careers.html', '/careers.html'],
   ['../contact.html', '/contact.html'],
-  ['../talent.html', '/talent.html'],
   ['../privacy.html', '/privacy'],
   ['../terms.html', '/terms'],
   ['../account-delete.html', '/account-delete'],

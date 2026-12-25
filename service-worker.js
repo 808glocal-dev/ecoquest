@@ -13,7 +13,8 @@
 // 2026-12-21: 회사 홈페이지 '하는 일'에 탄소 감축사업(배출권 외부사업 개발) 축을 추가하며 CACHE v48로 올립니다.
 // 2026-12-22: 홈페이지를 탭별 페이지(index·company·business·program·library·notice·careers·contact)로 나누고 공용 site.css를 넣어 CACHE v50으로 올립니다.
 // 2026-12-22: 앵커 도착 지점에 scroll-margin을 넣어 site.css를 v2로 올리고 CACHE v51로 올립니다.
-const CACHE = 'pposong-live-v51-20261222';
+// 2026-12-25: 함께 머무는 별 패널 축소·☰ 메뉴 위쪽 이동·토끼 위 인사/대화 아이콘 — style.css v21, main.js v53, engine.js v24, travelers.js v7, i18n.js v40, CACHE v52.
+const CACHE = 'pposong-live-v52-20261225';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

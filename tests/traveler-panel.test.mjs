@@ -99,3 +99,35 @@ test('여행자 패널: 로그인·공개·목록·인사·소개',JSDOM?{}:{ski
  panel.update({sharing:false,planetReady:false});
  assert(host.textContent.includes('착륙하면 이 별의 여행자에게 자동으로 보여요'));
 });
+
+test('여행자 패널: 목록이 맨 위, 소개·공개 설정은 접힌 영역, 친구 표시(2026-12-25)',JSDOM?{}:{skip:'jsdom 없음'},async()=>{
+ const dom=new JSDOM('<!doctype html><body><div id="host"></div></body>',{url:'https://eco-quest.test/game/'});
+ globalThis.window=dom.window;
+ globalThis.document=dom.window.document;
+ const {mountTravelerPanel}=await import('../game/travelers.js');
+ const host=document.getElementById('host');
+ const now=Date.now();
+ const panel=mountTravelerPanel(host,{
+  state:{loggedIn:true,sharing:true,travelers:[{uid:'u2',name:'Kミカミ',intro:'같이 걸어요',x:1,z:1,updatedAt:now,missionCount:null}],received:[],planetReady:true,myUid:'u1',friends:['u2'],now},
+ });
+ const listPane=host.querySelector('.list-pane');
+ assert.ok(listPane,'목록 영역');
+ const heading=listPane.querySelector('.travelers-heading');
+ const settings=listPane.querySelector('details.travelers-settings');
+ assert.ok(settings,'접힌 설정 영역');
+ assert.equal(settings.open,false,'로그인한 뒤에는 설정이 접혀 있어야 합니다');
+ /* 목록이 설정보다 앞(위)에 있어야 합니다 */
+ assert(listPane.firstElementChild===heading,'목록 제목이 맨 위에 있어야 합니다');
+ assert(listPane.lastElementChild===settings,'설정은 맨 아래에 있어야 합니다');
+ assert(settings.textContent.includes('내 소개 · 공개 설정'));
+ assert(settings.querySelector('.share-state'),'공개 설정은 설정 영역 안에 있습니다');
+ assert(settings.querySelector('.my-traveler'),'내 소개 편집은 설정 영역 안에 있습니다');
+ /* 줄 안의 인사·대화 버튼과 친구 표시 */
+ const row=host.querySelector('.item.traveler');
+ assert.ok([...row.querySelectorAll('button')].find(b=>b.textContent.includes('인사하기')));
+ assert.ok([...row.querySelectorAll('button')].find(b=>b.textContent.includes('대화')));
+ assert(row.textContent.includes('🤝 친구'),'친구로 기억한 사람에게는 표시가 보입니다');
+ /* 로그인 전에는 로그인 버튼이 보이도록 설정이 펼쳐집니다 */
+ panel.update({loggedIn:false});
+ assert.equal(settings.open,true,'로그인 전에는 로그인 버튼이 보이도록 설정이 열립니다');
+});

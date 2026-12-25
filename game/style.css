@@ -171,3 +171,61 @@
 .login-field .login-note{margin:2px 0 0}
 .login-note.good{color:#a8e6b0}
 .login-note.bad{color:#ffb3b3}
+
+/* 2026-12-25: 함께 머무는 별 패널 축소·정리, ☰ 메뉴를 위쪽으로, 토끼 위 인사·대화 아이콘 */
+#menuBtn{top:calc(70px + env(safe-area-inset-top));bottom:auto;right:12px;width:48px;height:48px;border-radius:15px;font-size:21px;z-index:7}
+#panel{left:auto!important;right:12px!important;top:calc(126px + env(safe-area-inset-top))!important;bottom:auto!important;transform:none!important;width:min(340px,calc(100vw - 40px));max-height:min(56vh,480px);border-radius:20px!important;padding:14px 14px 12px;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+#panel .panel-heading{margin-bottom:10px;flex:0 0 auto}
+#panel h2{font-size:19px;margin:2px 0 0}
+#panel .panel-heading small{font-size:11px}
+#panel .panel-heading button{width:32px;height:32px;font-size:14px;flex:0 0 auto}
+#panelBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}
+#panelBody::-webkit-scrollbar{width:4px}
+#panelBody::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:3px}
+.menu-grid{gap:7px}
+.menu-tile{min-height:58px;padding:7px 3px;border-radius:14px;font-size:11px;gap:3px}
+.menu-tile span{font-size:20px}
+@media(max-width:650px){#actions{max-width:calc(100vw - 16px);bottom:calc(12px + env(safe-area-inset-bottom))}}
+/* 함께 머무는 별: 맨 위에 여행자 목록, 내 소개·공개 설정은 접힌 설정 영역으로 */
+.travelers-heading{font-size:12.5px;margin:0 0 6px}
+#panel .group{gap:7px;margin-bottom:12px}
+#panel .item{padding:9px 11px;border-radius:13px;line-height:1.45;font-size:12.5px}
+#panel .item small{font-size:11px}
+#panel .item.traveler{padding:10px 11px 9px}
+.traveler-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.traveler-head strong{display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;overflow:hidden}
+.traveler-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-mark{flex:0 0 auto;font-size:10px;font-weight:700;color:#ffe9a8;border:1px solid #ffe9a855;background:#ffe9a814;border-radius:8px;padding:2px 5px;line-height:1.2}
+.traveler-actions{gap:5px;flex:0 0 auto;margin-top:0}
+.traveler-actions .pill{padding:6px 9px!important;font-size:11.5px!important;border-radius:11px!important;white-space:nowrap}
+.travelers-note{font-size:12px;line-height:1.55;margin:0 0 8px}
+.travelers .share-state{font-size:12px;gap:6px}
+.travelers .share-state button{padding:6px 10px;font-size:11.5px;border-radius:11px}
+.travelers .opt{font-size:12.5px;padding:5px 0}
+.travelers .opt input{width:17px;height:17px}
+.travelers .opt span{font-size:12.5px}
+.my-traveler{gap:6px}
+.my-traveler strong{font-size:13px}
+.intro-input,.greet-input{padding:8px 10px;font-size:13px;border-radius:10px}
+.my-traveler .pill{padding:8px 12px;font-size:12px;border-radius:11px}
+#panel .primary{font-size:12.5px;min-height:38px;padding:9px 14px;border-radius:14px}
+.greet-box{padding:8px 9px;gap:6px;border-radius:12px}
+.greet-box .row button{padding:6px 8px;font-size:11.5px}
+.travelers-settings{border-top:1px solid #f4faff1f;margin-top:10px;padding-top:8px}
+.travelers-settings summary{cursor:pointer;font-size:12px;color:#cfe6f3;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.travelers-settings summary::-webkit-details-marker{display:none}
+.travelers-settings summary::after{content:'▾';font-size:11px;color:#9fc0d3}
+.travelers-settings[open] summary::after{content:'▴'}
+.travelers-settings .travelers-note{margin-top:8px}
+.travelers .received{margin-bottom:6px}
+.chat-log{height:min(34vh,230px);min-height:110px;padding:8px 2px 6px}
+.chat-bubble{font-size:12.5px;padding:7px 10px}
+.chat-bar{gap:8px}
+.chat-who{font-size:14px}
+.chat-input{padding:9px 11px;font-size:13px}
+.chat-send{padding:9px 14px;font-size:12.5px;min-height:38px}
+/* 토끼를 누르면 그 자리 위에 뜨는 작은 인사·대화 아이콘 */
+.visitor-menu{position:absolute;left:0;top:0;z-index:6;display:flex;gap:6px;align-items:center;padding:5px;border-radius:16px;background:#0b1c33e6;border:1px solid #ffffff45;box-shadow:0 10px 26px #0008;backdrop-filter:blur(8px);will-change:transform;white-space:nowrap}
+.visitor-menu[hidden]{display:none!important}
+.visitor-menu-btn{min-height:40px;padding:7px 11px;border-radius:12px;border:1px solid #d0eeff73;background:#e0f4e7;color:#244d43;font-size:12.5px;font-weight:800;white-space:nowrap}
+.visitor-menu-btn:active{transform:scale(.97)}

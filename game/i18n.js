@@ -457,6 +457,8 @@ const EXACT={
  '✨ 반가워요':'✨ Nice to meet you',
  '🐰 조용히 산책 중이에요':'🐰 Just taking a quiet walk',
  '대화를 열지 못했어요.':'Could not open the chat.',
+ '내 소개 · 공개 설정':'My intro · Sharing settings',
+ '🤝 친구':'🤝 Friend',
 
  /* 안내 */
  '쉬어 가는 방법':'How to wander here',

@@ -758,8 +758,8 @@ void main(){
  }
  /* 토끼: 구슬을 쌓지 않고, 둥글둥글한 몸통(배 모양 회전체)·머리·살짝 기울인 귀·캡슐 팔·둥근 가방으로 */
  buildAvatar(){this.rabbit=[];this.myColor=null;
-  /* 전체 0.64배, 머리 묶음 1.12배·몸 0.88배 — 얼굴이 몸에 붙은 채로 커집니다 */
-  const R=.64;
+  /* 전체 0.56배, 머리 묶음 1.12배·몸 0.88배 — 2026-12-25: 화면에서 토끼가 여전히 커 보여 한 번 더 줄입니다 */
+  const R=.56;
   const HEADP=new Set(['head','ear','inner','muzzle','eye','glint','nose','cheek']),HK=1.12,HY=1.60,HZ=.02;
   const P=(role,shape,offset,size,color,extra={})=>{const isH=HEADP.has(role),k=isH?HK:.88,py=isH?HY:0,pz=isH?HZ:0,off=[offset[0]*k,py+(offset[1]-py)*k,pz+(offset[2]-pz)*k],sz=[size[0]*k,size[1]*k,size[2]*k];const o=this.add(shape,[0,0,0],[sz[0]*R,sz[1]*R,sz[2]*R],color,{rabbitOffset:[off[0]*R,off[1]*R,off[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';this.rabbit.push(o);return o};
   const skin=0xf4eadf;
@@ -829,6 +829,8 @@ void main(){
   this.visitors.slice(0,12).forEach(p=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
    const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
    const hit=this.ground(x,z);
+   /* 2026-12-25: 다른 여행자 토끼가 내 토끼보다 키가 커 보이던 것을 맞춥니다(귀 끝 약 1.93 — 내 토끼와 같은 키). */
+   const VS=.74;
    const parts=[
     ['pear',0,.82,0,.5,1.25,.48,c],['sphere',0,1.56,.02,.55,.5,.52,c],
     ['limb',-.19,2.2,-.03,.13,.82,.1,c],['limb',.19,2.2,-.03,.13,.82,.1,c],
@@ -841,10 +843,24 @@ void main(){
     ['rbox',0,.88,-.5,.6,.68,.26,0xf3a9bb],['rbox',0,1.15,-.52,.62,.16,.3,0xffd7e0],['rbox',0,.68,-.64,.3,.22,.08,0xffe6ec],['sphere',0,1.05,-.66,.05,.055,.03,0xf0c070]
    ];
    for(const [shape,px,py,pz,sx,sy,sz,color] of parts){
-    this.add(shape,[x+px,py+hit,z+pz],[sx,sy,sz],color,{visitor:true,gloss:.22});
+    this.add(shape,[x+px*VS,hit+py*VS,z+pz*VS],[sx*VS,sy*VS,sz*VS],color,{visitor:true,gloss:.22});
    }
-   this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.5,z});
+   this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.05,z});
   });
+ }
+ /* 화면에서 누른 자리에 다른 여행자 토끼가 있는지 찾습니다(2026-12-25: 토끼를 눌러 인사·대화). */
+ visitorAtScreen(x,y){
+  if(!this.visitorAnchors?.length)return null;
+  const scale=(this.w||1)/(this.canvas?.clientWidth||this.w||1);
+  const radius=46*scale;
+  let best=null;
+  for(const a of this.visitorAnchors){
+   const point=this.project([a.x,a.y-1.25,a.z]);
+   if(!point||point.w<=.5)continue;
+   const d=Math.hypot(point.x-x,point.y-y);
+   if(d<radius&&(!best||d<best.d))best={uid:a.uid,d};
+  }
+  return best;
  }
  /* 내 토끼도 내 색으로 물들입니다(다른 사람 눈에 보이는 색과 같게). */
  setMyColor(color){
@@ -941,7 +957,10 @@ void main(){
  hitGround(x,y){const c=this.camera(),f=norm(sub(c.aim,c.eye)),r=norm(cross(f,[0,1,0])),u=norm(cross(r,f)),ndcX=x/this.w*2-1,ndcY=1-y/this.h*2,tan=Math.tan(Math.PI/6),ray=norm(vec(f,vec(mul(r,ndcX*this.w/this.h*tan),mul(u,ndcY*tan))));
  if(ray[1]>=-.001)return null;let t=-c.eye[1]/ray[1];for(let k=0;k<6;k++){let px=c.eye[0]+ray[0]*t,pz=c.eye[2]+ray[2]*t,h=this.ground(px,pz);t=(h-c.eye[1])/ray[1]}
  if(t<0||t>230)return null;return{x:c.eye[0]+ray[0]*t,z:c.eye[2]+ray[2]*t}}
- chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const trash=this.trashAtScreen(x,y);
+ chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const visitor=this.visitorAtScreen(x,y);
+   if(visitor){this.cb.onVisitorTap?.(visitor.uid);return}
+   this.cb.onVisitorTap?.(null);
+   const trash=this.trashAtScreen(x,y);
    if(trash){const d=Math.hypot(trash.x-this.avatar.x,trash.z-this.avatar.z);
     if(d<3.6)this.pickTrash(trash.key);
     else{this.destination={x:trash.x,z:trash.z};this.avatar.sit=false;this.cb.onStatus?.('쓰레기를 주우러 걸어갈게요');}

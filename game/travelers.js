@@ -376,9 +376,13 @@ export function mountTravelerPanel(host,opts={}){
  const receivedHeading=h('strong',{className:'travelers-heading',text:'받은 인사'});
  const receivedBox=h('div',{className:'group received'});
 
+ /* 2026-12-25: 맨 위에 여행자 목록을 두고, 내 소개·공개 설정·알림 소리는 접힌 설정 영역으로 옮깁니다.
+    로그인 전에는 로그인 버튼이 보이도록 설정 영역을 펼쳐 둡니다. */
+ const settings=h('details',{className:'travelers-settings'});
+ settings.append(h('summary',{text:'내 소개 · 공개 설정'}),note,shareRow,statsRow,soundRow,myCard,loginBtn);
  /* 목록 전체를 한 덩어리로 묶어, 대화창이 열리면 이 덩어리만 숨깁니다. */
  const listPane=h('div',{className:'list-pane'});
- listPane.append(note,shareRow,statsRow,soundRow,loginBtn,myCard,h('div',{className:'divider'}),heading,listBox,receivedHeading,receivedBox);
+ listPane.append(heading,listBox,receivedHeading,receivedBox,settings);
 
  /* ── 1:1 대화창 ────────────────────────────────────────────────────────
     같은 별에 있는 사람과만 열립니다. 상대가 별을 떠나면 안내만 남기고 보내기는 막습니다. */
@@ -513,6 +517,7 @@ export function mountTravelerPanel(host,opts={}){
   soundRow.hidden=!s.loggedIn;
   soundBox.checked=s.soundOn!==false;
   loginBtn.hidden=!!s.loggedIn;
+  if(!s.loggedIn)settings.open=true;
   myCard.hidden=!s.loggedIn||!s.planetReady;
   meName.textContent=s.userName?`${s.userName}으로 머무는 중`:'';
   meName.style.setProperty('--me',avatarColor(s.myUid||s.userName||'').hex);
@@ -589,8 +594,12 @@ export function mountTravelerPanel(host,opts={}){
    const color=avatarColor(traveler.uid);
    const row=h('div',{className:'item traveler',role:'button',tabIndex:0});
    row.style.setProperty('--tc',color.hex);
-   const head=h('strong',{className:''},h('span',{className:'dot'}),h('span',{text:`${shortName(traveler.name,MAX_SHOW_NAME)}`}));
-   row.append(head,h('small',{className:'traveler-intro',text:traveler.intro||'아직 소개를 남기지 않았어요'}));
+   const isFriend=Array.isArray(s.friends)?s.friends.includes(traveler.uid):!!(s.friends&&s.friends.has&&s.friends.has(traveler.uid));
+   const head=h('strong',{className:''},h('span',{className:'dot'}),h('span',{className:'traveler-name',text:`${shortName(traveler.name,MAX_SHOW_NAME)}`}),isFriend?h('span',{className:'friend-mark',text:'🤝 친구'}):null);
+   /* 2026-12-25: 인사·대화 아이콘을 이름 옆에 두어 목록에서 한 번에 누를 수 있게 합니다. */
+   const actions=h('div',{className:'traveler-actions'},sendGreetingButton(traveler),talkButton(traveler));
+   const headRow=h('div',{className:'traveler-head'},head,actions);
+   row.append(headRow,h('small',{className:'traveler-intro',text:traveler.intro||'아직 소개를 남기지 않았어요'}));
    const meta=[ageLabel(traveler.updatedAt,s.now)];
    if(traveler.missionCount!=null)meta.push(`공개한 실천 ${Math.round(traveler.missionCount).toLocaleString('ko-KR')}회`);
    row.append(h('small',{text:meta.join(' · ')}));
@@ -606,8 +615,6 @@ export function mountTravelerPanel(host,opts={}){
     if(event.target!==row)return;
     if(event.key==='Enter'||event.key===' '){event.preventDefault();openChat(traveler)}
    });
-   const actions=h('div',{className:'row traveler-actions'},sendGreetingButton(traveler),talkButton(traveler));
-   row.append(actions);
    if(openUid===traveler.uid)row.append(composer(traveler));
    listBox.append(row);
   });

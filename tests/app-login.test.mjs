@@ -71,8 +71,9 @@ test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대�
 
 test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려온다', () => {
   const html = read('../game/index.html');
-  assert(/style\.css\?v=20/.test(html), 'style.css?v=20');
-  assert(/main\.js\?v=52/.test(html), 'main.js?v=52');
+  /* 2026-12-25: 패널 축소·☰ 위쪽 이동·토끼 위 인사/대화 아이콘으로 style.css v21, main.js v53 */
+  assert(/style\.css\?v=21/.test(html), 'style.css?v=21');
+  assert(/main\.js\?v=53/.test(html), 'main.js?v=53');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */

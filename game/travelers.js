@@ -331,202 +331,53 @@ function h(tag,props={},...children){
 }
 function p(text,className='subtext'){return h('p',{className,text})}
 
+/* ── 화면 조각 ─────────────────────────────────────────────────────────────
+   별(3D)이 화면의 주인입니다(2026-12-25). 인사·대화는 패널이 아니라 토끼 머리 위
+   말풍선과 화면 맨 아래 얇은 대화 바에서 이뤄지고, 여기 있는 화면들은 ☰ 메뉴에서
+   필요할 때만 여는 '여행자 목록(받은 인사 포함)'과 '대화 바'입니다. */
+
+/* 인사하기를 누를 때마다 차례로 골라 주는 한 줄 인사. 처음은 늘 '👋 안녕하세요!'. */
+export function nextGreetingChoice(count=0){
+ const n=Math.floor(Number(count)||0);
+ const len=GREETING_CHOICES.length;
+ return GREETING_CHOICES[((n%len)+len)%len];
+}
+
+/* 대화 바에 보여 줄 최근 몇 줄(기본 3줄). 사용자 글이 섞이므로 화면에서는 번역하지 않습니다. */
+export function chatDockLines(messages,{selfLabel='나',peerLabel='여행자',max=3}={}){
+ const list=(messages||[]).filter(m=>m&&m.text);
+ return list.slice(-Math.max(1,max)).map(m=>({
+  mine:!!m.mine,
+  label:m.mine?selfLabel:shortName(peerLabel,MAX_SHOW_NAME),
+  text:cleanChat(m.text),
+ }));
+}
+
+/* ── 여행자 목록 화면(☰ 메뉴 → 여행자 목록) ────────────────────────────────
+   같은 별에 있는 사람과 '받은 인사'를 봅니다. 인사·대화 버튼은 별 위로 돌아가
+   토끼 머리 위 말풍선·화면 아래 대화 바로 이어집니다(콜백으로 main.js 가 처리). */
 export function mountTravelerPanel(host,opts={}){
- const {
-  onToggleShare=()=>{},onToggleStats=()=>{},onToggleSound=()=>{},onSaveIntro=()=>{},onGreet=()=>{},onLogin=()=>{},
-  onOpenChat=()=>{},onCloseChat=()=>{},onSendChat=()=>{},
- }=opts;
- const state={loggedIn:false,sharing:false,publishStats:false,soundOn:true,intro:'',travelers:[],received:[],unread:{},userName:'',myUid:'',planetReady:false,denied:false,focusUid:null,now:Date.now()};
+ const {onGreet=()=>{},onOpenChat=()=>{}}=opts;
+ const state={loggedIn:false,sharing:false,travelers:[],received:[],unread:{},userName:'',myUid:'',planetReady:false,denied:false,error:'',focusUid:null,now:Date.now()};
  let openUid=null,draft='',greeted=new Set(),flash='',flashTimer=null;
- /* 열려 있는 대화: {uid,name,color,present,messages,error,notice}. 목록 위에 겹쳐 보입니다. */
- let chat=null,chatSig='';
  function setFlash(text){
   flash=text;drawList();
   if(flashTimer)clearTimeout(flashTimer);
   flashTimer=setTimeout(()=>{if(flash===text){flash='';drawList()}},5000);
  }
 
- const wrap=h('div',{className:'travelers'});
- const note=p('','travelers-note');
- /* 공개는 체크박스 없이 기본입니다. 숨기고 싶은 사람만 작은 버튼으로 숨깁니다. */
- const shareRow=h('div',{className:'opt share-state'});
- const shareText=h('span',{text:''});
- const shareBtn=h('button',{className:'pill',text:'이 별에서 숨기기'});
- shareBtn.type='button';
- shareRow.append(shareText,shareBtn);
- const statsRow=h('label',{className:'opt'});
- const statsBox=h('input',{type:'checkbox'});
- statsRow.append(statsBox,h('span',{text:'내 실천 횟수·추정 CO₂도 함께 공개'}));
- /* 새 메시지 알림 소리: 기본 켜짐, 끄면 이 기기에 기억됩니다(배지·토스트는 그대로). */
- const soundRow=h('label',{className:'opt'});
- const soundBox=h('input',{type:'checkbox'});
- soundRow.append(soundBox,h('span',{text:'새 메시지 알림 소리'}));
- const loginBtn=h('button',{className:'primary',text:'Google로 로그인'});
- loginBtn.type='button';
-
- const introInput=h('input',{className:'intro-input',type:'text',maxLength:MAX_INTRO,placeholder:'예: 오늘은 초록숨별에서 천천히 걷는 중'});
- const introCount=h('small',{className:'intro-count',text:'0/40'});
- const introSave=h('button',{className:'pill',text:'소개 저장'});
- const myCard=h('div',{className:'item my-traveler'},h('strong',{text:'나'}),introInput,introCount,introSave);
- const meName=h('small',{className:'me-name',text:''});
- myCard.insertBefore(meName,introInput);
-
+ const wrap=h('div',{className:'travelers list-pane'});
  const heading=h('strong',{className:'travelers-heading',text:'이 별의 여행자'});
  const listBox=h('div',{className:'group'});
  const receivedHeading=h('strong',{className:'travelers-heading',text:'받은 인사'});
  const receivedBox=h('div',{className:'group received'});
-
- /* 2026-12-25: 맨 위에 여행자 목록을 두고, 내 소개·공개 설정·알림 소리는 접힌 설정 영역으로 옮깁니다.
-    로그인 전에는 로그인 버튼이 보이도록 설정 영역을 펼쳐 둡니다. */
- const settings=h('details',{className:'travelers-settings'});
- settings.append(h('summary',{text:'내 소개 · 공개 설정'}),note,shareRow,statsRow,soundRow,myCard,loginBtn);
- /* 목록 전체를 한 덩어리로 묶어, 대화창이 열리면 이 덩어리만 숨깁니다. */
- const listPane=h('div',{className:'list-pane'});
- listPane.append(heading,listBox,receivedHeading,receivedBox,settings);
-
- /* ── 1:1 대화창 ────────────────────────────────────────────────────────
-    같은 별에 있는 사람과만 열립니다. 상대가 별을 떠나면 안내만 남기고 보내기는 막습니다. */
- const chatView=h('div',{className:'chat-view',hidden:true});
- const chatBack=h('button',{className:'pill chat-back',text:'← 목록'});
- chatBack.type='button';
- const chatDot=h('span',{className:'chat-dot'});
- const chatNameEl=h('span',{className:'chat-name',text:''});
- const chatWho=h('strong',{className:'chat-who'},chatDot,chatNameEl);
- const chatPresence=h('small',{className:'chat-presence',text:''});
- const chatBar=h('div',{className:'chat-bar'},chatBack,h('div',{className:'chat-title'},chatWho,chatPresence));
- const chatLog=h('div',{className:'chat-log'});
- const chatNotice=p('','chat-notice');
- const chatError=h('small',{className:'chat-error',text:''});
- const chatInput=h('input',{className:'chat-input',type:'text',maxLength:MAX_CHAT,placeholder:'짧은 메시지를 적어 보세요'});
- chatInput.setAttribute('autocomplete','off');
- const chatCount=h('small',{className:'chat-count',text:`0/${MAX_CHAT}`});
- const chatSend=h('button',{className:'primary chat-send',text:'보내기'});
- chatSend.type='button';
- const chatForm=h('div',{className:'chat-form'},chatInput,chatSend);
- const chatFoot=h('div',{className:'chat-foot'},chatNotice,chatError,chatForm,chatCount);
- chatView.append(chatBar,chatLog,chatFoot);
- wrap.append(listPane,chatView);
+ const hint=p('내 소개·공개 설정·알림 소리·자신 숨기기는 ☰ 메뉴에서 열 수 있어요.','note menu-hint');
+ wrap.append(heading,listBox,receivedHeading,receivedBox,hint);
  host.append(wrap);
-
- chatBack.addEventListener('click',()=>closeChat());
- chatInput.addEventListener('input',()=>updateChatCount());
- /* 휴대폰에서 키보드가 올라올 때 입력창이 가리지 않게 살짝 밀어 올립니다. */
- chatInput.addEventListener('focus',()=>{setTimeout(()=>{try{chatInput.scrollIntoView({block:'nearest'})}catch(e){}},260)});
- chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});
- chatSend.addEventListener('click',()=>sendChatMessage());
- shareBtn.addEventListener('click',()=>onToggleShare(!state.sharing));
- statsBox.addEventListener('change',()=>{onToggleStats(!!statsBox.checked)});
- soundBox.addEventListener('change',()=>{state.soundOn=!!soundBox.checked;onToggleSound(state.soundOn)});
- loginBtn.addEventListener('click',()=>onLogin());
- introInput.addEventListener('input',()=>{introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`});
- introInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();introSave.click()}});
- introSave.addEventListener('click',()=>{const text=cleanIntro(introInput.value);introInput.value=text;introCount.textContent=`${Array.from(text).length}/${MAX_INTRO}`;onSaveIntro(text)});
-
- function updateChatCount(){
-  chatCount.textContent=`${Array.from(chatInput.value).length}/${MAX_CHAT}`;
-  chatSend.disabled=!chat||chat.present===false||!chatInput.value.trim();
- }
-
- function sendChatMessage(){
-  if(!chat)return;
-  const text=cleanChat(chatInput.value);
-  if(!text){chatInput.focus();return}
-  if(chat.present===false){chat.error='지금 이 별에 없어서 보내지 못했어요. 이 별로 돌아오면 이어서 이야기할 수 있어요.';drawChat(true);return}
-  chat.error='';chat.sending=true;chatSig='';
-  chatInput.value='';updateChatCount();
-  Promise.resolve(onSendChat({uid:chat.uid,name:chat.name},text)).then(()=>{
-   if(chat)chat.sending=false;
-   drawChat(true);
-  }).catch(err=>{
-   if(!chat)return;
-   chat.sending=false;
-   chat.error=err?.code==='permission-denied'
-    ? '대화 보내기가 아직 열리지 않았어요. 관리자 설정이 필요합니다.'
-    : `보내지 못했어요: ${err?.message||err}`;
-   drawChat(true);
-  });
- }
-
- function drawChat(force=false){
-  if(!chat){chatView.hidden=true;listPane.hidden=false;return}
-  listPane.hidden=true;chatView.hidden=false;
-  const sig=[chat.uid,chat.messages.length,(chat.messages.at(-1)||{}).id||'',chat.present,chat.error,chat.sending].join('|');
-  chatDot.style.background=chat.color?.hex||'#cfe6b4';
-  chatNameEl.textContent=shortName(chat.name,MAX_SHOW_NAME);
-  chatPresence.textContent=chat.present?'지금 이 별에 있어요':'지금 이 별에 없어요';
-  chatPresence.classList.toggle('away',chat.present===false);
-  chatNotice.textContent=chat.present===false?'지금 이 별에 없어요. 이 사람이 이 별로 돌아오면 이어서 이야기할 수 있어요. 대화는 그대로 남아 있어요.':'';
-  chatNotice.hidden=chat.present!==false;
-  chatError.textContent=chat.error||'';
-  chatError.hidden=!chat.error;
-  chatSend.disabled=chat.present===false||!chatInput.value.trim();
-  if(!force&&sig===chatSig)return;
-  chatSig=sig;
-  const log=chatLog;
-  const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<56;
-  log.replaceChildren();
-  if(!chat.messages.length)log.append(p('아직 주고받은 말이 없어요. 짧게 인사를 건네 보세요.','note chat-empty'));
-  for(const message of chat.messages){
-   const row=h('div',{className:`chat-msg${message.mine?' mine':''}`});
-   row.append(h('div',{className:'chat-bubble',text:message.text}),h('small',{className:'chat-time',text:clockLabel(message.createdAt)}));
-   log.append(row);
-  }
-  if(nearBottom||force)log.scrollTop=log.scrollHeight;
- }
-
- function openChat(traveler){
-  if(!traveler||!traveler.uid)return;
-  chat={uid:traveler.uid,name:cleanName(traveler.name),color:avatarColor(traveler.uid),present:traveler.present!==false,messages:[],error:'',sending:false};
-  chatSig='';
-  openUid=null;draft='';
-  chatInput.value='';updateChatCount();
-  syncChrome();drawChat(true);
-  onOpenChat({uid:chat.uid,name:chat.name});
- }
- function closeChat(){
-  if(!chat)return;
-  chat=null;chatSig='';
-  chatInput.value='';
-  syncChrome();drawList();drawReceived();
-  onCloseChat();
- }
- function updateChat(next={}){
-  if(!chat)return;
-  Object.assign(chat,next||{});
-  drawChat(false);
- }
 
  function syncChrome(){
   const s=state;
-  note.textContent=s.loggedIn
-   ? (s.planetReady
-      ? (s.denied
-         ? (s.error||'지금은 다른 여행자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.')
-         : '같은 별에 있는 여행자끼리 자동으로 서로 보여요. 숨기고 싶을 때만 아래 버튼을 누르세요.')
-      : '먼저 한 별에 착륙하면 그 별의 여행자와 자동으로 서로 보여요.')
-   : '여행자를 만나려면 먼저 로그인해 주세요. 보이는 것은 닉네임·한 줄 소개·머무는 별뿐이에요.';
   heading.textContent=s.planetReady&&s.sharing?`이 별의 여행자 ${s.travelers.length+1}명(나 포함)`:'이 별의 여행자';
-  shareRow.hidden=!s.loggedIn;
-  shareText.textContent=!s.planetReady
-   ? '착륙하면 이 별의 여행자에게 자동으로 보여요.'
-   : (s.sharing?'지금 이 별의 여행자에게 보이고 있어요.':'지금 이 별에서 숨겨져 있어요.');
-  shareBtn.textContent=s.sharing?'이 별에서 숨기기':'다시 보이기';
-  shareBtn.hidden=!s.planetReady;
-  statsRow.hidden=!s.loggedIn||!s.sharing;
-  statsBox.checked=!!s.publishStats;
-  soundRow.hidden=!s.loggedIn;
-  soundBox.checked=s.soundOn!==false;
-  loginBtn.hidden=!!s.loggedIn;
-  if(!s.loggedIn)settings.open=true;
-  myCard.hidden=!s.loggedIn||!s.planetReady;
-  meName.textContent=s.userName?`${s.userName}으로 머무는 중`:'';
-  meName.style.setProperty('--me',avatarColor(s.myUid||s.userName||'').hex);
-  listPane.hidden=!!chat;
-  chatView.hidden=!chat;
-  if(document.activeElement!==introInput){
-   introInput.value=s.intro||'';
-   introCount.textContent=`${Array.from(introInput.value).length}/${MAX_INTRO}`;
-  }
  }
 
  function sendGreetingButton(traveler){
@@ -544,7 +395,7 @@ export function mountTravelerPanel(host,opts={}){
  function talkButton(traveler){
   const button=h('button',{className:'pill talk-btn',text:'💬 대화'});
   button.type='button';
-  button.addEventListener('click',()=>openChat(traveler));
+  button.addEventListener('click',()=>onOpenChat(traveler));
   return button;
  }
 
@@ -586,7 +437,7 @@ export function mountTravelerPanel(host,opts={}){
   listBox.replaceChildren();
   if(!s.loggedIn){listBox.append(p('로그인하면 이 별에 있는 여행자를 볼 수 있어요.'));return}
   if(!s.planetReady){listBox.append(p('착륙한 별에서 여행자를 만날 수 있어요.'));return}
-  if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. 위의 ‘다시 보이기’를 누르면 이 별의 여행자가 나타나요.'));return}
+  if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. ☰ 메뉴의 ‘자신 숨기기’에서 다시 보이기로 바꿀 수 있어요.'));return}
   if(s.denied&&!s.travelers.length){listBox.append(p(s.error||'여행자 목록을 받지 못했어요. 잠시 뒤 다시 열어 보세요.','status'));return}
   if(flash)listBox.append(p(flash,'status'));
   if(!s.travelers.length){listBox.append(p('지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.'));return}
@@ -596,7 +447,6 @@ export function mountTravelerPanel(host,opts={}){
    row.style.setProperty('--tc',color.hex);
    const isFriend=Array.isArray(s.friends)?s.friends.includes(traveler.uid):!!(s.friends&&s.friends.has&&s.friends.has(traveler.uid));
    const head=h('strong',{className:''},h('span',{className:'dot'}),h('span',{className:'traveler-name',text:`${shortName(traveler.name,MAX_SHOW_NAME)}`}),isFriend?h('span',{className:'friend-mark',text:'🤝 친구'}):null);
-   /* 2026-12-25: 인사·대화 아이콘을 이름 옆에 두어 목록에서 한 번에 누를 수 있게 합니다. */
    const actions=h('div',{className:'traveler-actions'},sendGreetingButton(traveler),talkButton(traveler));
    const headRow=h('div',{className:'traveler-head'},head,actions);
    row.append(headRow,h('small',{className:'traveler-intro',text:traveler.intro||'아직 소개를 남기지 않았어요'}));
@@ -606,14 +456,14 @@ export function mountTravelerPanel(host,opts={}){
    /* 안 읽은 메시지가 있으면 줄에도 표시합니다(배지와 같은 숫자). */
    const unread=Number(s.unread?.[traveler.uid])||0;
    if(unread>0){row.classList.add('has-unread');row.append(h('small',{className:'unread-line',text:`💬 새 메시지 ${unread>BADGE_MAX?`${BADGE_MAX}개 이상`:`${unread}개`}`}))}
-   /* 여행자를 누르면 대화창이 열립니다. 인사 버튼은 그 위에서 따로 동작해요. */
+   /* 여행자를 누르면 별 위 토끼 옆 대화 바가 열립니다(패널 대화창은 없앴습니다). */
    row.addEventListener('click',event=>{
     if(event.target.closest('button'))return;
-    openChat(traveler);
+    onOpenChat(traveler);
    });
    row.addEventListener('keydown',event=>{
     if(event.target!==row)return;
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();openChat(traveler)}
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();onOpenChat(traveler)}
    });
    if(openUid===traveler.uid)row.append(composer(traveler));
    listBox.append(row);
@@ -637,12 +487,105 @@ export function mountTravelerPanel(host,opts={}){
   const focus=state.focusUid;
   if(focus&&focus!==openUid){openUid=focus;draft='';state.focusUid=null}
   syncChrome();
-  /* 인사말·소개·대화를 쓰는 중에는 목록을 다시 그리지 않아 입력하던 글이 끊기지 않게 합니다. */
+  /* 인사말을 쓰는 중에는 목록을 다시 그리지 않아 입력하던 글이 끊기지 않게 합니다. */
   const typing=document.activeElement&&host.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
-  if(chat){drawChat(false);return}
   if(!typing){drawList();drawReceived()}
  }
 
  update(opts.state||{});
- return {update,openChat,updateChat,closeChat};
+ return {update};
+}
+
+/* ── 화면 맨 아래 얇은 대화 바 ─────────────────────────────────────────────
+   최근 2~3줄 반투명 스트립 + 입력 한 줄. 별과 토끼는 그대로 보입니다.
+   말풍선은 별 위 토끼 머리 위에 따로 뜨고(main.js), 여기는 최근 말만 보여 줍니다. */
+export function mountChatDock(host,opts={}){
+ const {onSend=()=>{},onClose=()=>{},onError=()=>{},maxLines=3}=opts;
+ const state={open:false,peer:null,messages:[],present:true,sending:false};
+
+ const head=h('div',{className:'chat-dock-head'});
+ const dot=h('span',{className:'chat-dot'});
+ const nameEl=h('strong',{className:'chat-dock-name',text:''});
+ const presenceEl=h('small',{className:'chat-dock-presence',text:''});
+ const closeBtn=h('button',{className:'chat-dock-close',type:'button',text:'✕'});
+ closeBtn.setAttribute('aria-label','대화 닫기');
+ head.append(dot,nameEl,presenceEl,closeBtn);
+ const log=h('div',{className:'chat-dock-log'});
+ const input=h('input',{className:'chat-dock-input',type:'text',maxLength:MAX_CHAT,placeholder:'짧은 메시지를 적어 보세요'});
+ input.setAttribute('autocomplete','off');
+ const sendBtn=h('button',{className:'primary chat-dock-send',type:'button',text:'보내기'});
+ const form=h('div',{className:'chat-dock-form'},input,sendBtn);
+ host.append(head,log,form);
+ host.hidden=true;
+
+ function render(){
+  if(!state.open||!state.peer){host.hidden=true;return}
+  host.hidden=false;
+  dot.style.background=avatarColor(state.peer.uid).hex||'#cfe6b4';
+  nameEl.textContent=shortName(state.peer.name,MAX_SHOW_NAME);
+  presenceEl.textContent=state.present?'지금 이 별에 있어요':'지금 이 별에 없어요';
+  presenceEl.classList.toggle('away',!state.present);
+  const lines=chatDockLines(state.messages,{peerLabel:state.peer.name,max:maxLines});
+  log.replaceChildren();
+  if(!lines.length)log.append(h('p',{className:'chat-dock-empty',text:'아직 주고받은 말이 없어요. 짧게 인사를 건네 보세요.'}));
+  for(const line of lines){
+   const row=h('div',{className:'chat-dock-line'+(line.mine?' mine':'')});
+   row.append(h('b',{text:line.label}));
+   const span=h('span',{className:'chat-dock-text',text:line.text});
+   span.setAttribute('data-i18n-skip','');
+   row.append(span);
+   log.append(row);
+  }
+  sendBtn.disabled=!state.present||state.sending||!input.value.trim();
+ }
+
+ function send(){
+  if(!state.open||!state.peer||state.sending)return;
+  const text=cleanChat(input.value);
+  if(!text){input.focus();return}
+  if(!state.present){onError('지금 이 별에 없어서 보내지 못했어요. 이 별로 돌아오면 이어서 이야기할 수 있어요.');return}
+  state.sending=true;
+  input.value='';
+  render();
+  const peer={uid:state.peer.uid,name:state.peer.name};
+  Promise.resolve(onSend(peer,text)).then(()=>{
+   state.sending=false;
+   render();
+  }).catch(err=>{
+   state.sending=false;
+   render();
+   onError(err?.code==='permission-denied'?'대화 보내기가 아직 열리지 않았어요. 관리자 설정이 필요합니다.':`보내지 못했어요: ${err?.message||err}`);
+  });
+ }
+
+ input.addEventListener('input',()=>render());
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+ sendBtn.addEventListener('click',()=>send());
+ closeBtn.addEventListener('click',()=>{close();onClose()});
+
+ function open(peer){
+  if(!peer||!peer.uid)return;
+  state.open=true;
+  state.peer={uid:peer.uid,name:cleanName(peer.name)};
+  state.messages=[];
+  state.present=peer.present!==false;
+  state.sending=false;
+  input.value='';
+  render();
+ }
+
+ function close(){
+  state.open=false;state.peer=null;state.messages=[];state.present=true;state.sending=false;
+  render();
+ }
+
+ function update(next={}){
+  if(!state.open)return;
+  if(next.messages)state.messages=next.messages;
+  if(next.present!==undefined)state.present=!!next.present;
+  render();
+ }
+
+ render();
+ return {open,close,update,isOpen:()=>state.open,peer:()=>state.peer,messages:()=>state.messages,input,sendBtn};
 }

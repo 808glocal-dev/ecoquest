@@ -229,3 +229,48 @@
 .visitor-menu[hidden]{display:none!important}
 .visitor-menu-btn{min-height:40px;padding:7px 11px;border-radius:12px;border:1px solid #d0eeff73;background:#e0f4e7;color:#244d43;font-size:12.5px;font-weight:800;white-space:nowrap}
 .visitor-menu-btn:active{transform:scale(.97)}
+
+/* 2026-12-25: 토끼 머리 위 말풍선(인사·대화) — 별과 토끼가 늘 화면의 주인입니다 */
+.bubble-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.bubble{position:absolute;left:0;top:0;display:none;max-width:min(62vw,210px);padding:6px 10px;border-radius:14px;background:#12233ef2;border:1px solid #ffffff4d;color:#f6fcff;font-size:12.5px;line-height:1.35;text-align:center;white-space:pre-wrap;word-break:break-word;box-shadow:0 8px 20px #0007;backdrop-filter:blur(6px);will-change:transform}
+.bubble.show{display:block}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#12233ef2;border-right:1px solid #ffffff4d;border-bottom:1px solid #ffffff4d;transform:rotate(45deg)}
+.bubble[data-kind="greet"]{background:#fff3cfef;color:#4a3a12;border-color:#ffe9a8a8}
+.bubble[data-kind="greet"]::after{background:#fff3cfef;border-color:#ffe9a8a8}
+.bubble[data-kind="mine"]{background:#e9f7e4f0;color:#22483f;border-color:#d7ead9}
+.bubble[data-kind="mine"]::after{background:#e9f7e4f0;border-color:#d7ead9}
+.bubble.pop{animation:bubblePop .28s ease-out}
+@keyframes bubblePop{0%{scale:.62;opacity:0}60%{scale:1.06;opacity:1}100%{scale:1}}
+@media(prefers-reduced-motion:reduce){.bubble.pop{animation:none}}
+
+/* 2026-12-25: 화면 맨 아래 얇은 대화 바 — 최근 2~3줄 반투명 스트립 + 입력 한 줄 */
+.chat-dock{position:absolute;left:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b1a3052,#081326e6 42%);border-top:1px solid #ffffff26;backdrop-filter:blur(8px);pointer-events:auto}
+.chat-dock[hidden]{display:none!important}
+.chat-dock-head{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px;color:#eaf6ff}
+.chat-dock-name{font-size:12.5px;font-weight:750;color:#f4fbff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.chat-dock-presence{font-size:10.5px;color:#9fdbc0;white-space:nowrap}
+.chat-dock-presence.away{color:#ffd9a8}
+.chat-dock-close{margin-left:auto;flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff3d;background:#ffffff14;color:#fff;font-size:12.5px;line-height:1}
+.chat-dock-log{display:flex;flex-direction:column;gap:1px;max-height:calc(3 * 1.5em + 2px);overflow:hidden;padding:0 2px;font-size:11.5px;line-height:1.5;color:#d5e6f2}
+.chat-dock-line{display:flex;gap:4px;min-width:0;white-space:nowrap}
+.chat-dock-line b{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:750;color:#f3fbff}
+.chat-dock-line.mine b{color:#bde9c8}
+.chat-dock-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-dock-empty{margin:0;font-size:11.5px;line-height:1.5;color:#b6cfdd}
+.chat-dock-form{display:flex;gap:6px;align-items:center}
+.chat-dock-input{flex:1;min-width:0;height:40px;border-radius:13px;border:1px solid #cfe7f552;background:#0a1c33d9;color:#f2fbff;padding:8px 11px;font-size:14px;outline:none;-webkit-appearance:none}
+.chat-dock-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.chat-dock-send{flex:0 0 auto;height:40px;min-height:40px;padding:8px 14px;border-radius:13px;font-size:12.5px}
+.chat-dock-send:disabled{opacity:.5}
+#world.chat-open #actions{display:none!important}
+@media(max-height:720px){.chat-dock-log{max-height:calc(2 * 1.5em + 2px)}}
+@media(max-width:650px){.chat-dock{padding-left:8px;padding-right:8px}.chat-dock-send{padding:8px 12px}}
+
+/* 2026-12-25: ☰ 메뉴 안 '함께 머무는 별' 별도 화면으로 가는 작은 단추들 */
+.menu-sub{margin-top:10px}
+.menu-sub-title{display:block;font-size:11.5px;color:#cfe6f3;margin:0 2px 5px;font-weight:700}
+.menu-sub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.menu-sub-tile{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:6px 4px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff10;color:#f4fbff;font-size:11.5px;white-space:nowrap}
+.menu-sub-tile span{font-size:16px;line-height:1}
+.menu-sub-tile:active{background:#ffffff26}
+.menu-hint{margin:2px 0 0}

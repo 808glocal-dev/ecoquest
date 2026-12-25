@@ -1,21 +1,23 @@
 import {renderAccountBody} from './account.js?v=2';
 import {renderAppLoginBody} from './app-login.js?v=1';
-import {initI18n,langRow} from './i18n.js?v=40';
+import {initI18n,langRow} from './i18n.js?v=41';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=8';
-import {WorldEngine,WORLDS} from './engine.js?v=24';
+import {WorldEngine,WORLDS} from './engine.js?v=25';
 import {MISSIONS} from './missions.js?v=7';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=22';
-import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=7';
+import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
+/* 토끼 머리 위 말풍선 층도 엔진 생성 전(초기 정리에서 clearBubbles)에 준비해 둡니다. */
+const bubbleLayer=el('bubbleLayer'),bubbles=new Map();
 let bag=loadBag(null),bagUID=null;
 function currentBagUid(){return getSession().user?.uid||null}
 /* 가방 저장: 이 기기에 쓰지 못하면(용량·시크릿 모드) 화면 기록은 그대로 두고 잠시 뒤 다시 시도합니다. */
@@ -38,11 +40,11 @@ const SHARE_PREF_KEY='pposong.travelers.show';
 const STATS_PREF_KEY='pposong.travelers.stats';
 const introKey=uid=>'pposong.travelers.intro.'+uid;
 let received=[],shareDenied=false,shareError='',travelerPanel=null,nearTraveler=null,nearTravelerFocus=null;
-/* 열려 있는 1:1 대화 상대(같은 별에 있는 사람만). 목록에서 사라지면 안내만 하고 대화 기록은 남깁니다. */
-let chatPeer=null;
+/* 열려 있는 1:1 대화 상대(같은 별에 있는 사람만). 화면 아래 대화 바에 최근 2~3줄을 보여 줍니다. */
+let chatPeer=null,chatMessages=[],chatPresent=true,chatLastBubbleId=null,chatSnapshotPrimed=false,chatDock=null;
 /* 토끼를 눌렀을 때 띄우는 인사·대화 아이콘의 대상 여행자(2026-12-25). 초기 modeChanged에서도 닫도록 미리 둡니다. */
 let visitorMenuUid=null;
-const travelerClock=createServerClock(),travelerKnown=new Set(),greetingSeen=new Set();
+const travelerClock=createServerClock(),travelerKnown=new Set(),greetingSeen=new Set(),greetingBubbled=new Set();
 let greetingPrimed=false,greetingUid=null;
 function currentUserName(){const s=getSession();return String(s.profile?.nickname||s.user?.displayName||'여행자').slice(0,20)}
 function readIntro(uid){try{return cleanIntro(localStorage.getItem(introKey(uid))||'')}catch(e){return ''}}
@@ -139,7 +141,11 @@ function onChatPreview(peerUid,docs){
  refreshTravelerViews();
  /* 처음 받아 온 기록(이미 쌓여 있던 메시지)은 배지만 보여 주고 토스트는 띄우지 않습니다.
     그리고 정말 새로 온 남의 말일 때만(이전에 본 것보다 뒤) 한 번 알립니다. */
- if(primed&&newestUnread&&newestUnread.createdAt>prevMax&&!(chatPeer&&chatPeer.uid===peerUid))announceChat(peerUid,toastText(peerName(peerUid),newestUnread.text));
+ if(primed&&newestUnread&&newestUnread.createdAt>prevMax&&!(chatPeer&&chatPeer.uid===peerUid)){
+  announceChat(peerUid,toastText(peerName(peerUid),newestUnread.text));
+  /* 대화 바를 열지 않았어도 보낸 토끼 머리 위에 새 말을 띄웁니다(2026-12-25). */
+  showBubble(peerUid,newestUnread.text,{kind:'chat',ms:5000});
+ }
 }
 /* 같은 별에 있는 사람마다 구독을 하나씩 맞춥니다(열려 있는 대화 상대는 대화창이 대신 봅니다). */
 function syncChatPreviews(){
@@ -312,8 +318,12 @@ function startPhotoCapture(){
 }
 function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';el('sitBtn').hidden=true;el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
 let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+/* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
+if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
+/* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
+chatDock=el('chatDock')?mountChatDock(el('chatDock'),{onSend:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),onClose:()=>endChat(),onError:msg=>notify(msg)}):null;
 function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
-function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu();if(chatPeer)endChat()}
+function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
@@ -596,39 +606,65 @@ function refreshTravelerViews(){
  renderUnreadBadges();
  const s=getSession();
  travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),friends:readFriends(),planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
- /* 대화창이 열려 있으면 상대가 아직 이 별에 있는지 함께 알려 줍니다. */
- if(chatPeer)travelerPanel?.updateChat({present:peerPresent(chatPeer.uid)});
+ /* 대화 바가 열려 있으면 상대가 아직 이 별에 있는지 함께 알려 줍니다. */
+ if(chatPeer)updateChatDock({present:peerPresent(chatPeer.uid)});
  applyMyColor();
 }
 function peerPresent(uid){return travelers.some(t=>t.uid===uid)}
 function applyMyColor(){try{engine?.setMyColor(avatarColor(getSession().user?.uid||'').num)}catch(e){}}
-/* ── 1:1 대화 연결 ─────────────────────────────────────────────────────
-   같은 별에 있는 사람과만 열립니다. 상대가 별을 떠나도 기록은 남고 보내기만 막습니다. */
+/* ── 1:1 대화 연결(2026-12-25: 패널 대화창 → 화면 아래 대화 바) ──────
+   같은 별에 있는 사람과만 엽니다. 상대가 별을 떠나도 기록은 남고 보내기만 막습니다.
+   별(3D)과 토끼는 그대로 보이고, 새 메시지는 토끼 머리 위 말풍선으로도 띄웁니다. */
+function openChatDock(uid){
+ const target=travelers.find(t=>t.uid===uid);
+ if(!target){notify('지금 이 별에 없는 여행자예요.');return}
+ closeVisitorMenu();
+ if(chatPeer)endChat();
+ if(panelKind)closePanel();
+ startChatWith({uid:target.uid,name:target.name});
+ chatMessages=[];chatPresent=peerPresent(target.uid);chatSnapshotPrimed=false;chatLastBubbleId=null;
+ chatDock?.open({uid:target.uid,name:target.name,present:chatPresent});
+ document.getElementById('world')?.classList.add('chat-open');
+}
 function startChatWith(peer){
  if(!peer||!peer.uid)return;
  addFriend(peer.uid);
  chatPeer={uid:peer.uid,name:peer.name||'여행자'};
- /* 대화창이 이 사람의 메시지를 직접 보므로, 미리보기 구독은 잠시 닫아 둡니다(읽기 중복 방지). */
+ /* 대화 바가 이 사람의 메시지를 직접 보므로, 미리보기 구독은 잠시 닫아 둡니다(읽기 중복 방지). */
  stopChatPreview(peer.uid);
  const preview=peerChat.get(peer.uid);
  if(preview)preview.live=false;
- travelerPanel?.updateChat({present:peerPresent(peer.uid)});
  try{
   watchChat(peer.uid,docs=>{
    const messages=chatFromDocs(docs,{selfUid:getSession().user?.uid});
    markPeerSeen(peer.uid,messages);
-   travelerPanel?.updateChat({messages,present:peerPresent(peer.uid)});
+   const first=!chatSnapshotPrimed;chatSnapshotPrimed=true;
+   updateChatDock({messages,present:peerPresent(peer.uid),initial:first});
   },err=>{
-   travelerPanel?.updateChat({error:err?.code==='permission-denied'?'대화를 열 권한이 없어요. 관리자가 보안 규칙을 확인해야 해요.':`대화를 불러오지 못했어요: ${err?.message||err}`});
+   notify(err?.code==='permission-denied'?'대화를 열 권한이 없어요. 관리자가 보안 규칙을 확인해야 해요.':`대화를 불러오지 못했어요: ${err?.message||err}`);
   });
  }catch(e){
   console.warn('[chat] 대화를 열지 못했어요',e?.code||e);
-  travelerPanel?.updateChat({error:'대화를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.'});
+  notify('대화를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
  }
 }
-function endChat(){chatPeer=null;stopChat();syncChatPreviews()}
+/* 대화 바와 토끼 위 말풍선을 함께 갱신합니다. 처음 받아 온 기록은 말풍선 없이 보여 줍니다. */
+function updateChatDock(next={}){
+ if(!chatPeer)return;
+ if(next.messages)chatMessages=next.messages;
+ if(next.present!==undefined)chatPresent=!!next.present;
+ chatDock?.update({messages:chatMessages,present:chatPresent});
+ const last=chatMessages.at(-1),lastId=last?.id||null;
+ if(next.initial){chatLastBubbleId=lastId;return}
+ if(lastId&&lastId!==chatLastBubbleId){
+  chatLastBubbleId=lastId;
+  if(last.mine)showBubble('me',last.text,{kind:'mine',ms:6000});
+  else{showBubble(chatPeer.uid,last.text,{kind:'chat',ms:6000});pingSound()}
+ }
+}
+function endChat(){chatPeer=null;stopChat();chatMessages=[];chatLastBubbleId=null;chatSnapshotPrimed=false;chatDock?.close();document.getElementById('world')?.classList.remove('chat-open');syncChatPreviews()}
 function resetTravelerList(){
- travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);syncVisitorLabels();
+ travelers=[];travelerKnown.clear();nearTraveler=null;engine?.setVisitors([]);setNearTraveler(null);syncVisitorLabels();clearBubbles();
 }
 function setNearTraveler(traveler){
  nearTraveler=traveler||null;
@@ -681,11 +717,61 @@ function visitorLabelTick(ts){
  visitorLabelTick.last=ts;
  placeVisitorLabels();
  placeVisitorMenu();
+ placeBubbles();
 }
 requestAnimationFrame(visitorLabelTick);
+/* ── 토끼 머리 위 말풍선(2026-12-25) ──────────────────────────────────────
+   인사·대화가 패널이 아니라 별 위에서 이루어지도록, 말은 그 토끼 머리 위에
+   말풍선으로 띄웁니다. key는 여행자 uid, 내 토끼는 'me'. 시간이 지나면 스스로 사라집니다. */
+function showBubble(key,text,{kind='chat',ms=3600}={}){
+ const id=String(key||''),value=String(text||'').trim();
+ if(!id||!value||!bubbleLayer)return;
+ let b=bubbles.get(id);
+ if(!b){
+  const node=document.createElement('div');node.className='bubble';
+  const span=document.createElement('span');span.className='bubble-text';
+  node.append(span);bubbleLayer.append(node);
+  b={node,span};bubbles.set(id,b);
+ }
+ b.span.textContent=value;
+ /* 대화 내용은 사용자가 쓴 글이므로 화면 번역에서 건너뜁니다. */
+ if(kind==='chat'||kind==='mine')b.span.setAttribute('data-i18n-skip','');
+ else b.span.removeAttribute('data-i18n-skip');
+ b.node.dataset.kind=kind;
+ b.until=Date.now()+ms;
+ b.node.classList.remove('show','pop');
+ b.node.classList.add('show');
+ void b.node.offsetWidth;
+ b.node.classList.add('pop');
+}
+function clearBubbles(){for(const [,b] of bubbles)b.node.remove();bubbles.clear()}
+function bubbleAnchor(key){
+ if(!engine||worldMode!=='land')return null;
+ if(key==='me'){const a=engine.avatar;return [a.x,engine.ground(a.x,a.z)+2.26,a.z]}
+ const anchor=(engine.visitorAnchors||[]).find(a=>a.uid===key);
+ return anchor?[anchor.x,anchor.y+.58,anchor.z]:null;
+}
+function placeBubbles(){
+ const now=Date.now();
+ for(const [key,b] of bubbles){
+  if(now>=b.until){b.node.remove();bubbles.delete(key);continue}
+  const pos=bubbleAnchor(key);
+  if(!pos){b.node.classList.remove('show');continue}
+  const point=engine.project(pos);
+  if(!point||point.w<=.6){b.node.classList.remove('show');continue}
+  const cw=engine.canvas?.clientWidth||window.innerWidth,ch=engine.canvas?.clientHeight||window.innerHeight;
+  const ratioX=cw/(engine.w||1),ratioY=ch/(engine.h||1);
+  const bw=b.node.offsetWidth||120;
+  const x=Math.max(bw/2+4,Math.min(cw-bw/2-4,point.x*ratioX)),y=Math.max(38,point.y*ratioY);
+  if(y>ch){b.node.classList.remove('show');continue}
+  b.node.classList.add('show');
+  b.node.style.transform=`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+ }
+}
 /* ── 토끼를 누르면 뜨는 작은 인사·대화 아이콘(2026-12-25) ──────────────────
    별 위의 다른 여행자 토끼를 누르면 그 자리 위에 두 버튼이 뜨고,
-   누르면 바로 그 사람과의 인사 입력창 또는 대화창이 열립니다. */
+   👋 인사하기를 누르면 토끼가 손을 흔들며 머리 위 말풍선으로 인사를 전하고,
+   💬 대화를 누르면 화면 맨 아래 얇은 대화 바가 열립니다. 큰 패널은 열리지 않습니다. */
 function closeVisitorMenu(){visitorMenuUid=null;const box=el('visitorMenu');if(box)box.hidden=true}
 function handleVisitorTap(uid){
  if(!uid||worldMode!=='land'){closeVisitorMenu();return}
@@ -707,6 +793,34 @@ function placeVisitorMenu(){
  const ratioX=(engine.canvas?.clientWidth||1)/(engine.w||1),ratioY=(engine.canvas?.clientHeight||1)/(engine.h||1);
  box.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`;
 }
+/* ── 한 번에 보내는 인사(2026-12-25) ────────────────────────────────────
+   누른 토끼와 내 토끼가 손을 흔들고, 누른 토끼 머리 위에 짧은 인사 말풍선을 띄우며
+   실제로 인사를 보냅니다. 차례로 '👋 안녕하세요!' → '🌿 같이 걸어요' … */
+const greetCounts=new Map();
+function greetEffects(uid,text){
+ try{engine?.waveVisitor?.(uid,2800);engine?.waveOwn?.(2400)}catch(e){console.warn('[greet] 손 흔들기 실패',e)}
+ showBubble(uid,text,{kind:'greet',ms:3200});
+}
+function greetVisitor(uid){
+ const target=travelers.find(t=>t.uid===uid);
+ if(!target)return;
+ closeVisitorMenu();
+ const text=nextGreetingChoice(greetCounts.get(uid)||0);
+ greetCounts.set(uid,(greetCounts.get(uid)||0)+1);
+ greetEffects(uid,text);
+ sendGreeting(uid,{planet:engine?.world?.id,fromName:currentUserName(),text}).then(()=>{
+  addFriend(uid);refreshTravelerViews();
+  notify(`👋 ${shortName(target.name,MAX_SHOW_NAME)}님에게 인사를 보냈어요`);
+ }).catch(err=>{
+  console.warn('[greet] 인사를 보내지 못했어요',err?.code||err);
+  notify(err?.code==='permission-denied'?'인사함이 아직 열리지 않았어요. 관리자 설정이 필요합니다.':`인사를 보내지 못했어요: ${err?.message||err}`);
+ });
+}
+function sendGreet(traveler,text){
+ if(!traveler||!traveler.uid)return Promise.resolve();
+ greetEffects(traveler.uid,text);
+ return sendGreeting(traveler.uid,{planet:engine?.world?.id,fromName:currentUserName(),text}).then(saved=>{addFriend(traveler.uid);refreshTravelerViews();return saved});
+}
 if(el('visitorMenu')){
  el('visitorMenu').addEventListener('click',event=>{
   const btn=event.target.closest('[data-act]');
@@ -714,8 +828,8 @@ if(el('visitorMenu')){
   const uid=visitorMenuUid;
   closeVisitorMenu();
   if(!uid)return;
-  if(btn.dataset.act==='greet')renderFriends({greetUid:uid});
-  else if(btn.dataset.act==='chat')renderFriends({chatUid:uid});
+  if(btn.dataset.act==='greet')greetVisitor(uid);
+  else if(btn.dataset.act==='chat')openChatDock(uid);
  });
 }
 function onTravelerDocs(docs,err,selfUpdatedAt){
@@ -736,6 +850,16 @@ function onTravelerDocs(docs,err,selfUpdatedAt){
  syncVisitorLabels();
  applyMyColor();
  if(!firstLoad&&arrived.length&&panelKind!=='friends')notify(`🌙 ${arrived[0].name}님이 이 별에 도착했어요`);
+ /* 이 별에 막 도착한 사람에게서 최근 받은 인사가 있으면 그 토끼 머리 위에 말풍선으로 띄웁니다. */
+ if(arrived.length&&received.length){
+  for(const g of received){
+   if(greetingBubbled.has(g.fromUid)||!arrived.some(t=>t.uid===g.fromUid))continue;
+   if(g.ageMs!=null&&g.ageMs>5*60*1000)continue;
+   greetingBubbled.add(g.fromUid);
+   try{engine?.waveVisitor?.(g.fromUid,2600)}catch(e){}
+   showBubble(g.fromUid,`💌 ${g.text}`,{kind:'greet',ms:4500});
+  }
+ }
  refreshTravelerViews();
  syncChatPreviews();
 }
@@ -794,9 +918,21 @@ function startGreetings(){
   const first=!greetingPrimed;
   list.forEach(g=>greetingSeen.add(g.fromUid));
   greetingPrimed=true;received=list;
+  /* 이 별에 있는 사람이 보낸 인사는 그 토끼 머리 위 말풍선으로 띄우고, 토끼가 손을 흔들어 답합니다. */
+  const showOnBunny=g=>{
+   if(!travelers.some(t=>t.uid===g.fromUid))return false;
+   greetingBubbled.add(g.fromUid);
+   try{engine?.waveVisitor?.(g.fromUid,2600)}catch(e){}
+   showBubble(g.fromUid,`💌 ${g.text}`,{kind:'greet',ms:4500});
+   return true;
+  };
   if(!first&&fresh.length){
    document.querySelector('#side [data-panel="friends"]')?.classList.add('has-new');
+   fresh.forEach(g=>showOnBunny(g));
    if(panelKind!=='friends')notify(`💌 ${fresh[0].fromName}님이 인사를 남겼어요`);
+  }else if(first){
+   /* 별에 막 착륙했을 때: 최근 5분 안에 받은 인사라면 그 토끼 머리 위에 보여 줍니다. */
+   list.filter(g=>g.ageMs==null||g.ageMs<5*60*1000).forEach(g=>showOnBunny(g));
   }
   refreshTravelerViews();
  },()=>{});
@@ -810,61 +946,126 @@ function travelersTick(){
  /* 목록의 ‘몇 초 전’ 표시는 12초에 한 번만 다시 그립니다. */
  if(travelerPanel&&++travelerTickCount%3===0)travelerPanel.update({travelers,received,now:travelerClock.now()});
 }
-function renderFriends(opts={}){
+/* ── 함께 머무는 별: ☰ 메뉴에서 필요할 때만 여는 화면들(2026-12-25) ────────
+   큰 패널에서 인사·대화를 하지 않고, 여행자 목록·내 소개·공개 설정·알림 소리·
+   자신 숨기기·로그인은 각각 따로 연 화면에서 다룹니다. */
+async function toggleShare(next){
+ const session=getSession();
+ if(!session.user){notify('먼저 로그인해 주세요.');return}
+ if(next){
+  setSharePref(true);
+  if(worldMode!=='land'){notify('먼저 한 별에 착륙해 주세요.');refreshTravelerViews();return}
+  if(await startTravelers(true))notify('이 별의 여행자에게 다시 보여요.');
+ }else{
+  setSharePref(false);
+  await stopTravelers();
+  notify('이 별에서는 보이지 않아요. 착륙할 때마다 숨김으로 시작해요.');
+ }
+ refreshTravelerViews();
+}
+async function togglePublishStats(next){
+ publishStats=!!next;
+ setStatsPref(publishStats);
+ try{await updateSharedProfile({publishStats})}catch(e){console.warn('[travelers] 공개 설정 저장 실패',e?.code||e)}
+ refreshTravelerViews();
+ notify(publishStats?'실천 횟수와 추정 CO₂도 함께 보여요.':'실천 기록은 공개하지 않아요.');
+}
+function openAccountOrLogin(){
+ const s=getSession();
+ if(s.user&&!s.user.isAnonymous){renderAccount();return}
+ login().catch(e=>notify('로그인 실패: '+(e?.message||'알 수 없는 오류')));
+}
+function renderFriends(){
  const landed=worldMode==='land',s=getSession();
  closeVisitorMenu();
- showPanel('friends',landed?'함께 머무는 별':'여행자 만나기',landed?`${engine.world.name} · 지금 이 별에 있는 사람`:'한 별에 착륙하면 만날 수 있어요');
+ showPanel('friends','여행자 목록',landed?`${engine.world.name} · 지금 이 별에 있는 사람`:'한 별에 착륙하면 만날 수 있어요');
  travelerPanel=mountTravelerPanel(el('panelBody'),{
-  state:{loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),friends:readFriends(),planetReady:landed,denied:shareDenied,error:shareError,focusUid:nearTravelerFocus,now:travelerClock.now()},
-  onToggleShare:async next=>{
-   const session=getSession();
-   if(!session.user){renderFriends();return}
-   if(next){
-    setSharePref(true);
-    if(worldMode!=='land'){notify('먼저 한 별에 착륙해 주세요.');refreshTravelerViews();return}
-    if(await startTravelers(true))notify('이 별의 여행자에게 다시 보여요.');
-   }else{
-    setSharePref(false);
-    await stopTravelers();
-    notify('이 별에서는 보이지 않아요. 착륙할 때마다 숨김으로 시작해요.');
-   }
-   refreshTravelerViews();
-  },
-  onToggleStats:async next=>{
-   publishStats=!!next;
-   setStatsPref(publishStats);
-   try{await updateSharedProfile({publishStats})}catch(e){console.warn('[travelers] 공개 설정 저장 실패',e?.code||e)}
-   refreshTravelerViews();
-   notify(publishStats?'실천 횟수와 추정 CO₂도 함께 보여요.':'실천 기록은 공개하지 않아요.');
-  },
-  onToggleSound:next=>{
-   setSoundPref(next);
-   refreshTravelerViews();
-   notify(next?'새 메시지 알림 소리를 켰어요.':'새 메시지 알림 소리를 껐어요. 배지는 그대로 보여요.');
-   if(next)pingSound();
-  },
-  onSaveIntro:text=>{
-   const session=getSession();if(!session.user)return;
-   writeIntro(session.user.uid,text);
-   updateSharedProfile({intro:text}).then(saved=>{if(!saved)notify('소개는 이 기기에 저장했어요. 별에 머물면 함께 보여요.')}).catch(()=>{});
-   refreshTravelerViews();
-   notify('한 줄 소개를 저장했어요.');
-  },
-  onGreet:(traveler,text)=>sendGreeting(traveler.uid,{planet:engine?.world?.id,fromName:currentUserName(),text}).then(saved=>{addFriend(traveler.uid);refreshTravelerViews();return saved}),
-  onOpenChat:peer=>startChatWith(peer),
-  onCloseChat:()=>endChat(),
-  onSendChat:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),
-  onLogin:()=>login().catch(e=>notify('로그인 실패: '+e.message)),
+  state:{loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),friends:readFriends(),planetReady:landed,denied:shareDenied,error:shareError,now:travelerClock.now()},
+  /* 인사·대화를 누르면 패널을 닫고 별 위로 돌아가 토끼 머리 위 말풍선·아래 대화 바로 이어집니다. */
+  onGreet:(traveler,text)=>sendGreet(traveler,text),
+  onOpenChat:peer=>openChatDock(peer.uid),
  });
- nearTravelerFocus=null;
- /* 토끼를 눌러 인사·대화를 골랐으면 그 사람에게 맞는 화면을 바로 엽니다. */
- if(opts&&opts.chatUid){const target=travelers.find(t=>t.uid===opts.chatUid);if(target)travelerPanel.openChat(target)}
- else if(opts&&opts.greetUid)travelerPanel.update({focusUid:opts.greetUid});
  /* 패널을 열 때 한 번은 바로 조회합니다. 실시간 구독이 잠시 끊겼거나 오래됐어도 최신 목록을 봅니다. */
  if(landed&&share)readSharedPlanet(engine?.world?.id).then(r=>{if(r)onTravelerDocs(r.docs,null,r.selfUpdatedAt)}).catch(e=>console.warn('[travelers] 목록 새로고침 실패',e?.code||e));
  document.querySelector('#side [data-panel="friends"]')?.classList.remove('has-new');
 }
-function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자를 만나려면 화면 아래 🐰 여행자 만나기 버튼을 눌러요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요. 숨기고 싶으면 패널의 ‘이 별에서 숨기기’를 누르세요. 가까이 있는 여행자에게는 짧은 인사를 남길 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화창을 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 여행자 패널에서 끌 수 있어요(배지는 그대로 보입니다).','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user&&!getSession().user.isAnonymous)b.append(makeButton('👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
+function renderIntroScreen(){
+ const s=getSession();
+ showPanel('intro','내 소개','이 별의 여행자에게 한 줄로 보여요');
+ const box=el('panelBody');
+ if(!s.user){
+  box.append(makeParagraph('로그인하면 한 줄 소개를 남길 수 있어요.'));
+  box.append(makeButton(isAppShell()?'이메일로 로그인':'Google로 로그인',openAccountOrLogin,{className:'primary'}));
+  return;
+ }
+ const input=document.createElement('input');
+ input.className='intro-input';input.type='text';input.maxLength=MAX_INTRO;input.placeholder='예: 오늘은 초록숨별에서 천천히 걷는 중';input.value=readIntro(s.user.uid);
+ const count=makeElement('small','intro-count',`${Array.from(input.value).length}/${MAX_INTRO}`);
+ const save=makeButton('소개 저장',()=>{
+  const text=cleanIntro(input.value);input.value=text;count.textContent=`${Array.from(text).length}/${MAX_INTRO}`;
+  writeIntro(s.user.uid,text);
+  updateSharedProfile({intro:text}).then(saved=>{if(!saved)notify('소개는 이 기기에 저장했어요. 별에 머물면 함께 보여요.')}).catch(()=>{});
+  refreshTravelerViews();
+  notify('한 줄 소개를 저장했어요.');
+ },{className:'primary wide'});
+ input.addEventListener('input',()=>{count.textContent=`${Array.from(input.value).length}/${MAX_INTRO}`});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save.click()}});
+ box.append(makeParagraph('같은 별에 있는 여행자에게 닉네임과 함께 보여요. 비워 두면 소개가 없는 상태로 보여요.'));
+ box.append(input,count,save);
+ box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
+}
+function renderShareScreen(){
+ const s=getSession();
+ showPanel('share','공개 설정','실천 기록을 함께 보여 줄지 정해요');
+ const box=el('panelBody');
+ if(!s.user){
+  box.append(makeParagraph('로그인하면 실천 기록 공개 여부를 정할 수 있어요.'));
+  box.append(makeButton(isAppShell()?'이메일로 로그인':'Google로 로그인',openAccountOrLogin,{className:'primary'}));
+  return;
+ }
+ box.append(makeParagraph('닉네임과 한 줄 소개는 같은 별의 여행자에게 기본으로 보여요. 실천 횟수와 추정 CO₂는 이 설정을 켰을 때만 함께 보여요.'));
+ const label=makeElement('label','opt');
+ const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!publishStats;
+ cb.addEventListener('change',()=>togglePublishStats(!!cb.checked));
+ label.append(cb,makeElement('span','','내 실천 횟수·추정 CO₂도 함께 공개'));
+ box.append(label);
+ box.append(makeParagraph('이 선택은 이 기기에도 저장되어 다음에 착륙할 때 그대로 적용돼요.','note'));
+ box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
+}
+function renderVisibilityScreen(){
+ const s=getSession(),landed=worldMode==='land';
+ showPanel('visibility','자신 숨기기','이 별의 여행자에게 보일지 정해요');
+ const box=el('panelBody');
+ box.append(makeParagraph(landed?(share?'지금 이 별의 여행자에게 보이고 있어요.':'지금 이 별에서 숨겨져 있어요.'):'착륙하면 이 별의 여행자에게 자동으로 보여요.'));
+ if(!s.user){
+  box.append(makeParagraph('여행자에게 보이려면 먼저 로그인해 주세요.'));
+  box.append(makeButton(isAppShell()?'이메일로 로그인':'Google로 로그인',openAccountOrLogin,{className:'primary'}));
+  return;
+ }
+ if(landed){
+  box.append(makeButton(share?'🙈 이 별에서 숨기기':'👀 다시 보이기',async()=>{await toggleShare(!share);if(panelKind==='visibility')renderVisibilityScreen()},{className:'primary wide'}));
+  box.append(makeParagraph('숨기면 이 별의 여행자 목록에서 내 토끼와 이름표가 보이지 않아요. 착륙할 때마다 이 기기에 저장한 선택대로 시작해요.','note'));
+ }else{
+  box.append(makeParagraph('한 별에 착륙하면 여기서 보이기·숨기기를 바꿀 수 있어요.','note'));
+ }
+ box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
+}
+function renderSoundScreen(){
+ showPanel('sound','알림 소리','새 메시지가 왔을 때 알려 줘요');
+ const box=el('panelBody');
+ const label=makeElement('label','opt');
+ const cb=document.createElement('input');cb.type='checkbox';cb.checked=soundOn!==false;
+ cb.addEventListener('change',()=>{
+  setSoundPref(!!cb.checked);refreshTravelerViews();
+  notify(cb.checked?'새 메시지 알림 소리를 켰어요.':'새 메시지 알림 소리를 껐어요. 배지는 그대로 보여요.');
+  if(cb.checked)pingSound();
+ });
+ label.append(cb,makeElement('span','','새 메시지 알림 소리'));
+ box.append(label);
+ box.append(makeParagraph('꺼도 새 메시지 배지와 토끼 위 말풍선은 그대로 보여요.','note'));
+ box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
+}
+function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인은 ☰ 메뉴에서 열 수 있어요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 ☰ 메뉴의 알림 소리 화면에서 끌 수 있어요(배지는 그대로 보입니다).','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user&&!getSession().user.isAnonymous)b.append(makeButton('👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
 /* 잔잔한 배경 음악 — 파일 없이 WebAudio로 바로 켜니다. 우주에서는 별빛처럼 느리고 넓게, 별에 내리면 숲과 계절의 음을 냅니다. */
 let musicTimer=null,musicPad=[];
 function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audio){const c=audio;audio=null;try{c.gainNode.gain.linearRampToValueAtTime(0,c.currentTime+.2)}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},320)}el('musicBtn').textContent='♫ 음악 켜기'}
@@ -957,13 +1158,28 @@ el('photo').addEventListener('change',e=>{const file=e.target.files?.[0];e.targe
 document.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;const href=a.getAttribute('href')||'';if(isAppShell()&&href.startsWith('/')&&!href.startsWith('//')){ev.preventDefault();openSitePath(href)}});
 el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();notify('가까이 가고 싶은 행성을 눌러 보세요')};el('landBtn').onclick=()=>{el('landBtn').disabled=true;el('landingFX').classList.add('show');setTimeout(()=>{engine.land();closePanel();el('landingFX').classList.remove('show');el('landBtn').disabled=false;notify('도착했어요. 천천히 둘러봐요.')},680)};el('backOrbit').onclick=()=>engine.setOrbit();el('orbitBtn').onclick=()=>{engine.setOrbit();closePanel()};el('sitBtn').onclick=()=>{engine.sit();el('sitBtn').textContent=engine.avatar.sit?'🌱 일어나기':'🪑 앉기'};el('nearBtn').onclick=openStation;
 /* 요소가 잠시 없더라도(화면 판본 차이) 여기서 멈춰 다른 메뉴까지 막히지 않게 합니다. */
-if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{nearTravelerFocus=nearTraveler?.uid||null;renderFriends()};
+if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{if(nearTraveler)greetVisitor(nearTraveler.uid)};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
-const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide};
-function renderMenuHome(){showPanel('menu','메뉴','뽀송별');const b=el('panelBody');const grid=document.createElement('div');grid.className='menu-grid';const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['friends','🐰','친구'],['guide','⚙️','안내'],['music','🎵','음악']];for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}b.append(grid)}
+const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,guide:renderGuide};
+const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:renderShareScreen,sound:renderSoundScreen,visibility:renderVisibilityScreen,account:openAccountOrLogin};
+function renderMenuHome(){
+ showPanel('menu','메뉴','뽀송별');const b=el('panelBody');
+ const grid=document.createElement('div');grid.className='menu-grid';
+ const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['guide','⚙️','안내'],['music','🎵','음악']];
+ for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}
+ b.append(grid);
+ /* 함께 머무는 별의 설정은 각각 따로 연 화면에서 다룹니다(2026-12-25). */
+ const sub=document.createElement('div');sub.className='menu-sub';
+ sub.append(makeElement('strong','menu-sub-title','🐰 함께 머무는 별'));
+ const subGrid=document.createElement('div');subGrid.className='menu-sub-grid';
+ const signedIn=!!(getSession().user&&!getSession().user.isAnonymous);
+ const subItems=[['friends','🐰','여행자 목록'],['intro','✏️','내 소개'],['share','👁️','공개 설정'],['sound','🔔','알림 소리'],['visibility','🙈','자신 숨기기'],['account','🔐',signedIn?'내 정보':'로그인']];
+ for(const [k,ic,label] of subItems){const btn=document.createElement('button');btn.type='button';btn.className='menu-sub-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>friendScreens[k]();subGrid.append(btn)}
+ sub.append(subGrid);b.append(sub);
+}
 if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();else renderMenuHome()};
-if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=()=>{const s=getSession();if(s.user&&!s.user.isAnonymous){renderAccount();return}login().catch(e=>notify('로그인 실패: '+(e?.message||'알 수 없는 오류')))};
+if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const y=engine.yaw,f=[-Math.sin(y),-Math.cos(y)],r=[Math.cos(y),-Math.sin(y)];const v=k==='w'?f:k==='s'?[-f[0],-f[1]]:k==='a'?[-r[0],-r[1]]:r;engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
 observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):'로그인';el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:(isAppShell()?'이메일로 로그인':'Google로 로그인');stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
@@ -971,8 +1187,9 @@ observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.
  if(panelKind==='account')renderAccount();
  if(panelKind==='login'&&signedIn)renderAccount();
  /* 로그인한 회원이면 받은 인사함을 실시간으로 봐요. 로그아웃하면 닫습니다. */
- if(user&&user.uid!==greetingUid){greetingUid=user.uid;greetingPrimed=false;greetingSeen.clear();received=[];startGreetings()}
+ if(user&&user.uid!==greetingUid){greetingUid=user.uid;greetingPrimed=false;greetingSeen.clear();greetingBubbled.clear();received=[];startGreetings()}
  if(!user&&greetingUid){greetingUid=null;stopGreetings();received=[];stopTravelersOnLogout();peerChat.clear();stopAllChatPreviews()}
+ if(!user&&chatPeer)endChat();
  /* 별에 착륙한 뒤 로그인한 경우에도 바로 보이게: 공개 접속을 이어서 시작합니다. */
  if(user&&worldMode==='land'&&!share&&sharePrefOn()&&!travelerStart)startTravelers();
  refreshTravelerViews()});

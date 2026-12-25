@@ -92,10 +92,11 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
      2026-12-22: 홈페이지에 배출권 외부사업·태양광 발전사업을 사업별 섹션으로 나누어 싣고 i18n.js를 고쳐 CACHE v49 로 올렸습니다.
      2026-12-22: 홈페이지를 탭별 페이지로 나누고 공용 site.css를 넣어 CACHE v50 으로 올렸습니다.
      2026-12-22: 앵커 도착 지점 scroll-margin 추가(site.css v2)로 CACHE v51 로 올렸습니다.
-     2026-12-25: 함께 머무는 별 패널 축소·☰ 메뉴 위쪽 이동·토끼 위 인사/대화 아이콘으로 main.js v53·i18n.js v40·style.css v21·CACHE v52 로 올렸습니다. */
+     2026-12-25: 함께 머무는 별 패널 축소·☰ 메뉴 위쪽 이동·토끼 위 인사/대화 아이콘으로 main.js v53·i18n.js v40·style.css v21·CACHE v52 로 올렸습니다.
+     2026-12-25: 인사·대화를 별 위로(토끼 손 흔들기·머리 위 말풍선·아래 대화 바, ☰ 메뉴 별도 화면) 옮기며 main.js v54·i18n.js v41·style.css v22·engine.js v25·travelers.js v8·CACHE v53 으로 올렸습니다. */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=53'),'game/index.html main.js v53');
-  assert(main.includes("from './i18n.js?v=40'"),'main.js i18n.js v40');
+  assert(game.includes('./main.js?v=54'),'game/index.html main.js v54');
+  assert(main.includes("from './i18n.js?v=41'"),'main.js i18n.js v41');
   assert(main.includes("from './data.js?v=22'"),'main.js data.js v22');
-  assert(/pposong-live-v52-\d{8}/.test(sw),'service-worker CACHE v52');
+  assert(/pposong-live-v53-\d{8}/.test(sw),'service-worker CACHE v53');
 });

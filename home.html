@@ -61,6 +61,24 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);max-width:480px;
 .tb .ic{font-size:22px;line-height:1;transition:transform .2s}
 .tb.on .ic{transform:scale(1.1)}
 .page{display:none;padding-bottom:20px;animation:fadeIn .2s ease}
+/* 내 지갑 */
+.wal-hero{margin:12px;border-radius:16px;padding:16px;background:linear-gradient(135deg,#1a6b3a,#2E7D4F);color:#fff}
+.wal-hero .t{font-size:11px;color:#cdebd8}
+.wal-hero .v{font-size:26px;font-weight:900;margin-top:2px;line-height:1.1}
+.wal-row{display:flex;gap:10px;margin-top:12px}
+.wal-row .c{flex:1}
+.wal-row .c .v{font-size:16px}
+.wal-note{font-size:10px;color:#cdebd8;margin-top:10px;line-height:1.6}
+.wal-item{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--bdr);border-radius:14px;padding:12px;margin:0 12px 8px}
+.wal-ic{width:34px;height:34px;border-radius:10px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:15px;color:#1a6b3a;flex-shrink:0}
+.wal-info{flex:1;min-width:0}
+.wal-name{font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wal-meta{font-size:10px;color:var(--sub);margin-top:2px}
+.wal-amt{text-align:right;flex-shrink:0}
+.wal-amt .a{font-size:14px;font-weight:900;color:var(--txt)}
+.wal-amt .p{font-size:11px;font-weight:700;color:var(--g2);margin-top:2px}
+.wal-badge{display:inline-block;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;border-radius:8px;padding:2px 8px;margin-left:6px}
+
 .page.on{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes growTree{from{opacity:0;transform:scale(0) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
@@ -703,6 +721,29 @@ label{font-size:12px;color:var(--sub);margin-bottom:6px;display:block}
     <div id="bookList"></div>
   </div>
 
+  <div class="page" id="page-wallet">
+    <div style="padding:14px 14px 0">
+      <div style="font-size:18px;font-weight:900;color:var(--txt)">💳 내 지갑</div>
+      <div style="font-size:12px;color:var(--sub);margin-top:4px">카드로 결제하면 전자영수증이 여기에 저절로 쌓여요</div>
+    </div>
+    <div class="wal-hero">
+      <div class="t">이번 달 전자영수증</div>
+      <div class="v" id="walCount">0건</div>
+      <div class="wal-row">
+        <div class="c"><div class="t">탄소중립포인트</div><div class="v" id="walPoint">0원</div></div>
+        <div class="c"><div class="t">탄소 감축량(참고)</div><div class="v" id="walCo2">-</div></div>
+      </div>
+      <div class="wal-note">· 탄소 감축량은 참고 표시용이고, 기준 수치는 공식 확인 중이에요.</div>
+    </div>
+    <div class="sec" style="display:flex;align-items:center;justify-content:space-between">
+      <div class="sec-t">🧾 전자영수증 내역</div><span class="wal-badge" id="walDemoTag">예시 화면</span>
+    </div>
+    <div id="walletList"></div>
+    <div style="margin:8px 12px 20px;padding:10px 12px;background:#f0fbf4;border:1px solid var(--bdr);border-radius:12px;font-size:11px;color:var(--sub);line-height:1.7">
+      지금은 화면 예시예요. 참여 매장에서 카드로 결제하면 승인내역을 받아 전자영수증이 자동으로 발급되고, 탄소중립포인트 10원이 붙어요.
+    </div>
+  </div>
+
   <div class="page" id="page-my">
     <div class="stat-card" style="margin-top:12px">
       <div class="stat-row">
@@ -879,6 +920,7 @@ label{font-size:12px;color:var(--sub);margin-bottom:6px;display:block}
     <button class="tb" data-page="map" onclick="goPage('map')"><span class="ic">🌍</span>지도</button>
     <button class="tb" data-page="activity" onclick="goPage('activity')"><span class="ic">📊</span>내활동</button>
     <button class="tb" data-page="my" onclick="goPage('my')"><span class="ic">👤</span>마이</button>
+    <button class="tb" data-page="wallet" onclick="goPage('wallet')"><span class="ic">💳</span>지갑</button>
 <button class="tb" id="tb-company" data-page="company" onclick="goPage('company')"><span class="ic">🏢</span>소속</button>
 <button class="tb" id="tb-admin" style="display:none" onclick="openAdmin()"><span class="ic">🔐</span>관리자</button>
 
@@ -1855,6 +1897,24 @@ const BOOKS=[
   {id:"b7",emoji:"📦",title:"라니 시리즈 전권 세트",author:"출판사마저",desc:"전권 묶음 특별 선물세트",price:50000,tag:"🎁 세트"},
 ];
 
+// 내 지갑 — 지금은 예시 데이터(전자영수증 발급 연동 전)
+const WALLET_DEMO=[
+  {name:"○○카페 삼성점 (예시)",meta:"12.26 14:12 · 승인 04512831",amt:6500,pt:10},
+  {name:"○○생협 강남점 (예시)",meta:"12.26 11:03 · 승인 04491172",amt:12300,pt:10},
+  {name:"○○카페 역삼점 (예시)",meta:"12.25 16:40 · 승인 04410598",amt:4800,pt:10},
+  {name:"○○베이커리 논현점 (예시)",meta:"12.25 09:22 · 승인 04402733",amt:8200,pt:10},
+  {name:"○○카페 대치점 (예시)",meta:"12.24 15:05 · 승인 04371902",amt:5500,pt:10}
+];
+function renderWallet(){
+  const list=document.getElementById("walletList");
+  if(!list)return;
+  const rows=WALLET_DEMO;
+  list.innerHTML=rows.map(r=>`<div class="wal-item"><div class="wal-ic">✓</div><div class="wal-info"><div class="wal-name">${r.name}</div><div class="wal-meta">${r.meta}</div></div><div class="wal-amt"><div class="a">${r.amt.toLocaleString()}원</div><div class="p">+${r.pt}원</div></div></div>`).join("");
+  document.getElementById("walCount").textContent=rows.length+"건";
+  document.getElementById("walPoint").textContent=rows.reduce((a,b)=>a+b.pt,0).toLocaleString()+"원";
+  document.getElementById("walCo2").textContent="-";
+}
+window.renderWallet=renderWallet;
 function goPage(name){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
   document.querySelectorAll(".tb").forEach(b=>b.classList.remove("on"));
@@ -1865,6 +1925,7 @@ function goPage(name){
   window.scrollTo({top:0,behavior:"smooth"});
   if(name==="map")setTimeout(drawMap,100);
   if(name==="activity")renderActivity();
+  if(name==="wallet")renderWallet();
   if(name==="chal"){const s=document.getElementById("sec-room");if(s&&s.style.display!=="none"){loadMyRooms();loadPubRooms();}}
 }
 window.goPage=goPage;

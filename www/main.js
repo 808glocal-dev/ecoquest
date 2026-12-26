@@ -519,10 +519,11 @@ const WALLET_DEMO=[
  {emoji:'🥐',name:'○○베이커리 논현점',meta:'12.25 09:22 · 승인 04402733',amt:8200,pt:10},
  {emoji:'☕',name:'○○카페 대치점',meta:'12.24 15:05 · 승인 04371902',amt:5500,pt:10}
 ];
-function walletCountUp(node,to,suffix='',ms=650){
+function walletCountUp(node,to,suffix='',ms=650,dec=0,unit=''){
  const n=Number(to)||0,start=performance.now();
- node.textContent='0'+suffix;
- const step=t=>{const k=Math.min(1,(t-start)/ms),e=1-Math.pow(1-k,3);node.textContent=Math.round(n*e).toLocaleString('ko-KR')+suffix;if(k<1)requestAnimationFrame(step)};
+ const fmt=v=>dec?(Number(v).toFixed(dec).replace(/\.0$/,'.0')):Math.round(v).toLocaleString('ko-KR');
+ node.textContent=fmt(0)+unit+suffix;
+ const step=t=>{const k=Math.min(1,(t-start)/ms),e=1-Math.pow(1-k,3);node.textContent=fmt(n*e)+unit+suffix;if(k<1)requestAnimationFrame(step)};
  requestAnimationFrame(step);
 }
 function walletBurst(host){
@@ -539,13 +540,14 @@ function renderWallet(){
  const big=makeElement('div','wal-big','0건');
  const row=makeElement('div','wal-cells');
  const c1=makeElement('div','wal-cell');c1.append(makeElement('small','','탄소중립포인트'),makeElement('strong','','0원'));
- const c2=makeElement('div','wal-cell');c2.append(makeElement('small','','탄소 감축(참고)'),makeElement('strong','','—'));
+ const c2=makeElement('div','wal-cell');c2.append(makeElement('small','','탄소 감축(예시)'));const c2v=makeElement('strong','','0g');c2.append(c2v);
  row.append(c1,c2);
  hero.append(big,row);
  hero.onclick=()=>walletBurst(hero);
  b.append(hero);
  walletCountUp(big,WALLET_DEMO.length,'건');
  walletCountUp(c1.querySelector('strong'),totalPt,'원');
+ walletCountUp(c2v,WALLET_DEMO.length*0.59,'g',650,1,'g');
 
  const chips=makeElement('div','wal-chips');
  ['🔥 3일 연속 영수증','☕ 이번 주 커피 3잔','🌍 지구가 웃어요'].forEach(t=>chips.append(makeElement('span','wal-chip',t)));
@@ -569,7 +571,7 @@ function renderWallet(){
   b.append(it);
  });
  b.append(makeParagraph('지금은 화면 예시예요. 참여 매장에서 카드로 결제하면 승인내역을 받아 전자영수증이 저절로 발급되고 탄소중립포인트 10원이 붙어요.','note'));
- b.append(makeParagraph('탄소 감축량은 참고 표시용이고, 기준 수치는 공식 확인 중이에요.','note'));
+ b.append(makeParagraph('탄소 감축량은 예시예요 — 전자영수증 1건당 0.59gCO2e(한국환경공단 공개 기준)로 계산했고, 공식 기준은 확인 중이에요.','note'));
 }
 function renderShop(){showPanel('shop','작은 별상점','기존 포인트를 보관하는 곳');const s=getSession(),b=el('panelBody');b.append(makeParagraph('기존에 가지고 있던 포인트와 주문 기록은 그대로 유지돼요. 새 게임에서는 미션 성공 보상을 별도로 주지 않아요.'));b.append(makeElement('div','metric',s.user?`${number(s.profile?.point)} P`:'로그인 필요'));b.append(makeParagraph('⚠️ 구매·결제·배송 기능은 아직 게임 안으로 옮기는 중이어서 이 화면에서는 결제가 실행되지 않아요. 잘못된 주문이나 포인트 차감을 막기 위한 조치예요.','status'));}
 /* ── 내 정보(계정) 화면 ───────────────────────────────────────────────────

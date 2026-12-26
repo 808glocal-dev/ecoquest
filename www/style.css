@@ -171,3 +171,33 @@
 .login-field .login-note{margin:2px 0 0}
 .login-note.good{color:#a8e6b0}
 .login-note.bad{color:#ffb3b3}
+
+/* 2026-12-26: 내 지갑(전자영수증 예시 화면) — 귀엽고 빵빵 터지는 카드 */
+@keyframes walIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes walPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes walBit{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(25deg)}}
+@keyframes walPop{0%{opacity:0;transform:translateY(6px) scale(.8)}25%{opacity:1;transform:translateY(-4px) scale(1.15)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
+.wal-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 16px;margin:4px 0 12px;color:#fff;cursor:pointer;background:radial-gradient(circle at 85% 15%,#ffe680aa 0,transparent 42%),linear-gradient(135deg,#0f7a4a,#1fae63 55%,#7ddc6b);box-shadow:0 14px 34px #04121f66,inset 0 0 0 1px #ffffff3d;animation:walIn .35s ease both}
+.wal-hero::after{content:'💚';position:absolute;right:-14px;bottom:-22px;font-size:96px;opacity:.14;pointer-events:none}
+.wal-tag{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffffffd9;color:#0f6b43;letter-spacing:-.02em}
+.wal-lbl{font-size:12px;color:#d9fbe4;letter-spacing:-.02em}
+.wal-big{font-size:44px;font-weight:900;letter-spacing:-.05em;line-height:1.05;margin:4px 0 10px;text-shadow:0 4px 18px #043d2166;animation:walPulse 1.6s ease-in-out 1}
+.wal-cells{display:flex;gap:8px}
+.wal-cell{flex:1;background:#ffffff26;border:1px solid #ffffff4a;border-radius:14px;padding:8px 11px;backdrop-filter:blur(6px)}
+.wal-cell small{display:block;font-size:10px;color:#e3fbea}
+.wal-cell strong{display:block;font-size:17px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
+.wal-bit{position:absolute;left:50%;top:55%;font-size:20px;pointer-events:none;animation:walBit .9s ease-out forwards}
+.wal-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.wal-chip{font-size:11px;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid #ffffff38;background:#ffffff14;color:#f2fbff;animation:walIn .4s ease both}
+.wal-sec{font-size:13px;font-weight:800;color:#eaf7ff;margin:0 2px 8px}
+.wal-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:#f4fbff;background:#ffffff11;border:1px solid #ffffff2e;border-radius:16px;padding:11px 12px;margin-bottom:8px;animation:walIn .42s ease both;transition:transform .12s ease,background .2s ease}
+.wal-item:active{transform:scale(.98);background:#ffffff22}
+.wal-item.got{border-color:#8ff0b28c;background:#2bbf6b1f}
+.wal-ic{flex:0 0 auto;width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,#1fae63,#ffe680);box-shadow:0 4px 12px #04121f55}
+.wal-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wal-info strong{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wal-info small{font-size:10px;color:#a9c7d8}
+.wal-amt{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;gap:2px}
+.wal-amt strong{font-size:13px;font-weight:800}
+.wal-amt em{font-style:normal;font-size:11px;font-weight:800;color:#0f3f28;background:#8ff0b2;border-radius:999px;padding:2px 7px}
+.wal-pop{position:absolute;right:14px;top:6px;font-size:13px;font-weight:900;color:#b8ffd0;text-shadow:0 2px 8px #04121f;pointer-events:none;animation:walPop .8s ease-out forwards}

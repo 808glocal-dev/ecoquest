@@ -408,7 +408,7 @@ import {faerieForMission} from './faeries.js';
 import {trashForChunk,trashType} from './trash.js?v=3';
 export {WORLDS};
 export class WorldEngine {
- constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
+ constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -674,6 +674,8 @@ void main(){
   return item;
  }
  /* 화면(main.js)이 기기에 저장해 둔 진행을 엔진에 알려 줄 때 */
+ /* 토끼 자동 산책 빠른 걸음(1.0.4): 이 시각까지 걷기 속도를 1.75배로 — 광고 보고 10분 동안 */
+ setFastWalk(until){this.fastWalkUntil=Math.max(0,Number(until)||0)}
  setTrashHunt(state={}){
   this.trashPicked=new Set(Array.isArray(state.picked)?state.picked.filter(k=>typeof k==='string'):[]);
   this.trashRound=Math.max(0,Math.floor(Number(state.round)||0));
@@ -1041,7 +1043,7 @@ void main(){
   const keyMove=Math.hypot(dx,dz)>0;
   if(this.destination&&!keyMove){dx=this.destination.x-a.x;dz=this.destination.z-a.z;
     if(Math.hypot(dx,dz)<.24){this.destination=null;dx=dz=0}}
-  const n=Math.hypot(dx,dz),speed=this.inputs.has('shift')?3.0:1.95;
+  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?3.0:1.95;if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;
   const target=n?[dx/n*speed,dz/n*speed]:[0,0];
   // 자연스럽게 출발하지만 키를 떼면 미끄러지지 않도록 감속을 더 빠르게
   const easing=1-Math.exp(-dt*(n?4.8:8.5));

@@ -73,8 +73,9 @@ test('로그아웃은 data.js 의 logout 을 부르고 상태 정리를 그대�
 test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려온다', () => {
   const html = read('../game/index.html');
   /* 2026-12-25: 인사·대화를 별 위로(토끼 손 흔들기·말풍선·아래 대화 바, ☰ 메뉴 별도 화면) — style.css v22, main.js v54 */
-  assert(/style\.css\?v=22/.test(html), 'style.css?v=22');
-  assert(/main\.js\?v=54/.test(html), 'main.js?v=54');
+  /* 2026-12-27 (1.0.4): 보상형 광고·오토 3종·오늘의 추천 미션·랜덤 착륙 — style.css v24, main.js v58 */
+  assert(/style\.css\?v=24/.test(html), 'style.css?v=24');
+  assert(/main\.js\?v=58/.test(html), 'main.js?v=58');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */

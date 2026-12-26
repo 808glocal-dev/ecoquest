@@ -338,7 +338,12 @@ var KO_EN = {
   "회사는 현재 이용자가 대금을 지급하는 결제 기능을 운영하지 않습니다. 향후 유료 결제 기능을 도입하는 경우 결제대행사를 통하여 결제가 이루어지며, 회사는 결제 승인 정보(결제 식별번호, 금액, 상태)만 확인하고 카드번호 등 결제수단 정보는 저장하지 않습니다. 이 경우 위탁 내용을 이 방침에 미리 반영합니다.": "The Company currently does not operate a payment feature through which users pay money. If a paid payment feature is introduced, payments will be processed through a payment service provider; the Company will check only payment approval information (payment identifier, amount, status) and will not store payment method information such as card numbers. In that case, the entrustment details will be reflected in this policy in advance.",
   "9. 자동 수집 장치의 운영(쿠키·로컬 저장소)": "9. Use of automatic collection devices (cookies, local storage)",
   "서비스는 로그인 상태 유지와 화면·게임 설정 저장을 위해 브라우저·앱의 로컬 저장소(localStorage)를 사용합니다.": "The Service uses the local storage (localStorage) of the browser or app to keep users signed in and to save screen and game settings.",
-  "광고나 행태정보 수집을 목적으로 하는 쿠키는 사용하지 않습니다.": "We do not use cookies for advertising or for collecting behavioral information.",
+  "뽀송별 앱은 보상형 광고를 Google AdMob으로 제공하며, 만 14세 미만 이용자를 고려해 아동 대상·비개인화 광고만 요청합니다. 맞춤 광고와 광고 식별자(IDFA·광고 ID) 기반 추적(앱 추적 투명성 ATT 요청 포함)은 사용하지 않습니다. 웹사이트에서는 광고나 행태정보 수집을 목적으로 하는 쿠키를 사용하지 않습니다.": "The Puffstar app shows rewarded ads through Google AdMob, and requests only child-directed, non-personalized ads out of consideration for users under 14. It does not use personalized ads or tracking based on advertising identifiers (IDFA / advertising ID), including App Tracking Transparency (ATT) requests. The website does not use cookies for advertising or for collecting behavioral information.",
+  "(Google AdMob 보상형 광고)": "(Google AdMob rewarded ads)",
+  "뽀송별 앱의 보상형 광고 제공": "Providing rewarded ads in the Puffstar app",
+  "광고 요청 정보(기기·앱 정보, IP 주소), 비개인화 광고 요청 신호": "Ad request data (device and app information, IP address), non-personalized ad request signal",
+  "미국 등 / 이용자가 광고를 볼 때 / 정보통신망을 통한 전송": "United States and others / when the user views an ad / transmitted over information and communications networks",
+
   "이용자는 기기 설정에서 저장된 정보를 삭제할 수 있으며, 이 경우 로그인 상태와 설정이 초기화됩니다.": "Users can delete stored information in their device settings; this will reset the sign-in state and settings.",
   "10. 개인정보의 안전성 확보 조치": "10. Measures to ensure the security of personal information",
   "전송 구간 암호화(HTTPS)를 적용합니다.": "We apply encryption in transit (HTTPS).",

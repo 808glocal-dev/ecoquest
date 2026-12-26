@@ -4,7 +4,13 @@
    실제 Firebase 처리는 data.js 의 signInWithEmail / signUpWithEmail / sendPasswordReset 이 맡습니다.
    (2026-12-19) */
 
-import {signInWithEmail, signUpWithEmail, sendPasswordReset, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN} from './data.js?v=22';
+import {signInWithEmail, signUpWithEmail, sendPasswordReset, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN} from './data.js?v=23';
+
+/* 간편 로그인(1.0.4): 마지막으로 입력한 이메일만 이 기기에 기억해 다음에 자동으로 채워 둡니다.
+   비밀번호는 절대 저장하지 않습니다. */
+const LAST_EMAIL_KEY = 'pposong.lastEmail';
+function readLastEmail() { try { return localStorage.getItem(LAST_EMAIL_KEY) || ''; } catch (e) { return ''; } }
+function saveLastEmail(v) { try { const m = String(v || '').trim(); if (m && m.includes('@')) localStorage.setItem(LAST_EMAIL_KEY, m); } catch (e) { /* 무시 */ } }
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -63,7 +69,7 @@ export function renderAppLoginBody(box, o = {}) {
   email.inputMode = 'email';
   email.maxLength = 120;
   email.placeholder = '예) name@example.com';
-  email.value = String(o.email || '');
+  email.value = String(o.email || readLastEmail());
 
   const pw = mk('input', 'login-input');
   pw.type = 'password';
@@ -131,6 +137,7 @@ export function renderAppLoginBody(box, o = {}) {
       if (len < NICKNAME_MIN || len > NICKNAME_MAX) { showMessage('닉네임은 2~12글자로 정해 주세요.'); nick.focus(); return; }
     }
     setBusy(true);
+    saveLastEmail(mail);
     try {
       const user = mode === 'signup' ? await signUpWithEmail(mail, pw.value, nick.value) : await signInWithEmail(mail, pw.value);
       setBusy(false);

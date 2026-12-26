@@ -304,3 +304,25 @@
 .wal-amt strong{font-size:13px;font-weight:800}
 .wal-amt em{font-style:normal;font-size:11px;font-weight:800;color:#0f3f28;background:#8ff0b2;border-radius:999px;padding:2px 7px}
 .wal-pop{position:absolute;right:14px;top:6px;font-size:13px;font-weight:900;color:#b8ffd0;text-shadow:0 2px 8px #04121f;pointer-events:none;animation:walPop .8s ease-out forwards}
+
+/* ── 1.0.4 (2026-12-27): 보상 카드·팡팡 피드백·오늘의 추천 미션 배너 ───────────── */
+.reward-panel{margin-bottom:4px}
+.reward-card{border:1px solid rgba(143,240,178,.28);background:linear-gradient(180deg,rgba(143,240,178,.10),rgba(20,40,70,.28))}
+.reward-card small{display:block;line-height:1.5}
+.reward-co2{color:#9fe8c0;font-weight:700}
+.reward-line{font-weight:800;color:#b8ffd0}
+.reward-double{margin:8px 0 4px}
+.reward-double-btn{font-weight:800}
+.auto-card{border-color:rgba(155,186,234,.30);background:linear-gradient(180deg,rgba(155,186,234,.10),rgba(20,40,70,.28))}
+.reward-pop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 22px;border-radius:20px;background:radial-gradient(ellipse at center,#1c5b46ee,#0b2238ee);border:1px solid rgba(143,240,178,.55);box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 0 6px rgba(143,240,178,.10);animation:rewardPop 2s cubic-bezier(.2,1.4,.35,1) forwards;text-align:center}
+.reward-pop strong{font-size:24px;font-weight:900;color:#c6ffd9;text-shadow:0 2px 10px #04121f;letter-spacing:.3px}
+.reward-pop small{font-size:12px;font-weight:700;color:#e7fff1;opacity:.92}
+@keyframes rewardPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.55)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.10)}28%{transform:translate(-50%,-50%) scale(.98)}78%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-86%) scale(.94)}}
+.today-banner{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;width:min(430px,calc(100vw - 24px));padding:9px 10px 9px 14px;border-radius:18px;background:linear-gradient(180deg,rgba(19,48,72,.94),rgba(9,20,40,.94));border:1px solid rgba(143,240,178,.42);box-shadow:0 8px 26px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+.today-banner[hidden]{display:none}
+.today-banner .today-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.today-banner .today-text strong{font-size:12px;font-weight:800;color:#a9ecd0}
+.today-banner .today-text small{font-size:12px;font-weight:700;color:#f1fbff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-banner .today-go{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-weight:800;background:#8ff0b2;color:#0f3f28;border:none;font-size:13px}
+.today-banner .today-close{flex:0 0 auto;padding:6px 8px;border:none;background:transparent;color:#9fb6c8;font-size:14px}
+body:has(#welcome:not([hidden])) .today-banner{display:none}

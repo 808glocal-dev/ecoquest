@@ -1,0 +1,256 @@
+/* 뽀송별 보상형 광고·오토 포인트 API (1.0.4 · 2026-12-27)
+   https://eco-quest.kr/api/pposong-ad-reward  (pposong-verify.js 와 같은 Vercel 함수 형식·같은 환경변수 FIREBASE_SERVICE_ACCOUNT_JSON)
+
+   POST  Authorization: Bearer <Firebase ID token>
+   body  { peek: true }                                    → 오늘 받은 횟수·포인트·부스트 남은 시간(자동 적립분 정산 포함, 광고 없음)
+         { kind: "ad" | "autowalk", claimId }              → 보상형 광고 1회 시청: +5P (하루 5회 한도)
+         { kind: "boost", claimId }                        → 광고 1회 시청: +5P + 4시간 자동 수확 부스트 켜기/연장
+         { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +5P 더(총 10P)
+         { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기
+
+   원칙
+   - 클라이언트는 포인트를 직접 쓰지 않는다. 적립·차감·하루 한도는 여기서 트랜잭션으로만 한다.
+   - claimId 로 같은 시청을 두 번 적립하지 않는다(응답이 끊겨 다시 보내도 한 번만).
+   - 하루 경계는 한국 시간(KST) 자정. 하루 기록은 users/{uid}/adClaims/{YYYY-MM-DD}.
+   - 아래 REWARD·SHOP 숫자는 앱(웹 game/) ad-reward.js 의 AD_REWARD 와 같아야 한다.
+   - 포인트는 현금 환급 없음 · 앱 안 아이템 전용(적자 방지: 광고 1회 수익 안쪽으로만 지급).
+   - 정식 출시 전 권장(다음 단계): AdMob 콘솔의 광고 단위 → 서버 사이드 검증(SSV) URL 에
+     https://eco-quest.kr/api/pposong-ad-ssv 를 등록해 Google 서명이 확인된 콜백만 적립하고
+     이 클라이언트 신고 경로는 끈다. (SSV 는 실제 광고에서만 오고 테스트 광고는 오지 않는다.)
+*/
+import admin from 'firebase-admin';
+
+const HOUR = 60 * 60 * 1000;
+const REWARD = {
+  pointsPerAd: 5,          // 광고 1회 시청 보상(확정) — ad-reward.js AD_REWARD.pointsPerAd
+  dailyLimit: 5,           // 하루 광고 시청 한도(확정) → 하루 최대 25P (ad-reward.js AD_REWARD.dailyLimit)
+  missionBase: 5,          // 미션 인증 기본 5P (pposong-verify.js MISSION_POINT 와 같은 값)
+  missionDoubleBonus: 5,   // 미션 2배 광고 시청 추가분 → 총 10P
+  boostHours: 4,           // 자동 수확 부스트 1회 = 4시간 (AD_REWARD.boost.hours)
+  boostPointsPerHour: 1,   // 부스트 동안 1시간마다 자동 적립 (AD_REWARD.boost.pointsPerHour)
+  boostMaxHours: 12,       // 부스트를 이어 붙일 수 있는 최대 시간(하루 과도 적립 방지)
+};
+/* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격. */
+const SHOP = {
+  'shop-mat': { name: '별빛 돗자리', price: 30 },
+  'shop-lamp': { name: '달빛 조명', price: 50 },
+  'shop-chair': { name: '구름 의자', price: 80 },
+};
+
+function loadServiceAccount() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is missing'), { code: 'config' });
+  let obj; try { obj = JSON.parse(raw); } catch (e) { throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON'), { code: 'config' }); }
+  if (typeof obj === 'string') { try { obj = JSON.parse(obj); } catch (e) { throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is double encoded'), { code: 'config' }); } }
+  if (!obj || typeof obj !== 'object' || !obj.client_email || !obj.private_key) throw Object.assign(Error('FIREBASE_SERVICE_ACCOUNT_JSON is incomplete'), { code: 'config' });
+  obj.private_key = String(obj.private_key).replace(/\\n/g, '\n');
+  return obj;
+}
+function bootstrap() { if (admin.apps.length) return admin.app(); return admin.initializeApp({ credential: admin.credential.cert(loadServiceAccount()) }); }
+
+/* 앱(번들)은 capacitor://localhost(iOS)·https://localhost(Android) 출처에서 이 API 를 부릅니다. */
+const APP_ORIGINS = new Set(['https://eco-quest.kr', 'https://www.eco-quest.kr', 'capacitor://localhost', 'https://localhost', 'ionic://localhost']);
+function allowCors(req, res) {
+  const origin = String((req.headers && req.headers.origin) || '');
+  if (APP_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+}
+const error = (res, status, message) => res.status(status).json({ error: message });
+const KST = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const toMs = v => {
+  if (!v) return 0;
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  if (typeof v === 'number') return v;
+  if (v.seconds != null) return Number(v.seconds) * 1000;
+  const t = Date.parse(String(v)); return Number.isFinite(t) ? t : 0;
+};
+
+/* 부스트 상태 계산 — since/until 사이에서 1시간마다 1회 적립(가장 최근 정산 시각은 ticks). */
+function boostView(b, now) {
+  if (!b || !b.since) return null;
+  const since = toMs(b.since), until = toMs(b.until);
+  const maxTicks = Math.max(0, Math.floor((until - since) / HOUR));
+  const elapsed = Math.min(maxTicks, Math.max(0, Math.floor((now - since) / HOUR)));
+  const ticks = Math.max(0, Number(b.ticks) || 0);
+  const pending = Math.max(0, elapsed - ticks);
+  const done = now >= until;
+  return { since, until, maxTicks, ticks, elapsed, pending, done, active: !done };
+}
+const boostPublic = v => v ? { active: !!v.active, since: v.since, until: v.until, ticks: v.ticks, maxTicks: v.maxTicks, pointsPerHour: REWARD.boostPointsPerHour } : { active: false, segments: null };
+const shape = (balance, count, boost) => ({
+  ok: true, balance,
+  todayCount: count, dailyLimit: REWARD.dailyLimit,
+  remaining: Math.max(0, REWARD.dailyLimit - count), pointsPerAd: REWARD.pointsPerAd,
+  missionDoubleBonus: REWARD.missionDoubleBonus,
+  boost: boostPublic(boost),
+});
+
+export default async function handler(req, res) {
+  allowCors(req, res);
+  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  if (req.method !== 'POST') return error(res, 405, 'POST 요청만 가능해요');
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return error(res, 503, '인증 서버 설정이 아직 완료되지 않았어요');
+
+  const header = req.headers.authorization || '', token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return error(res, 401, '로그인이 필요해요');
+
+  let uid, db, F, day;
+  try {
+    bootstrap();
+    const u = await admin.auth().verifyIdToken(token, true);
+    if (u.firebase && u.firebase.sign_in_provider === 'anonymous') return error(res, 403, '로그인한 회원만 참여할 수 있어요');
+    uid = u.uid; db = admin.firestore(); F = admin.firestore.FieldValue; day = KST();
+    const usr = await db.collection('users').doc(uid).get();
+    if (!usr.exists) return error(res, 403, '기존 회원 등록이 먼저 필요해요');
+  } catch (e) {
+    console.error('ad-reward auth error', e.code || e.message);
+    if (e.code === 'config') return error(res, 503, '인증 서버 설정을 읽지 못했어요');
+    return error(res, 401, '인증 상태를 확인해 주세요');
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  const dailyRef = userRef.collection('adClaims').doc(day);
+  const body = req.body || {};
+  const now = Date.now();
+
+  try {
+    /* ── ① peek: 오늘 횟수·포인트·부스트 상태. 부스트 자동 적립분이 있으면 같이 정산합니다. ── */
+    if (body.peek === true) {
+      const out = await db.runTransaction(async tx => {
+        const [daily, usr] = await Promise.all([tx.get(dailyRef), tx.get(userRef)]);
+        const count = daily.exists ? Number(daily.get('count') || 0) : 0;
+        let balance = Number(usr.get('point') || 0);
+        const view = boostView(usr.get('autoBoost'), now);
+        let grant = 0, nextBoost = null;
+        if (view) {
+          if (view.pending > 0) {
+            grant = view.pending * REWARD.boostPointsPerHour;
+            balance += grant;
+            tx.set(db.collection('pointLedgers').doc(), { uid, amount: grant, source: 'auto_boost', day, fromTick: view.ticks, toTick: view.elapsed, createdAt: F.serverTimestamp() });
+          }
+          if ((view.pending > 0 && view.done) || (view.pending === 0 && view.done)) {
+            tx.update(userRef, { point: grant > 0 ? F.increment(grant) : F.increment(0), autoBoost: F.delete() });
+          } else if (view.pending > 0) {
+            tx.update(userRef, { point: F.increment(grant), autoBoost: { since: usr.get('autoBoost').since, until: usr.get('autoBoost').until, ticks: view.elapsed } });
+            nextBoost = { ...view, ticks: view.elapsed, pending: 0 };
+          } else {
+            nextBoost = view;
+          }
+        }
+        return { ...shape(balance, count, nextBoost), autoGranted: grant };
+      });
+      return res.status(200).json(out);
+    }
+
+    /* ── ② spend: 앱 안 디지털 상점(포인트 차감) ── */
+    if (body.spend === true) {
+      const itemId = String(body.itemId || '');
+      const item = SHOP[itemId];
+      if (!item) return error(res, 400, '상점에 없는 아이템이에요');
+      const out = await db.runTransaction(async tx => {
+        const usr = await tx.get(userRef);
+        const balance = Number(usr.get('point') || 0);
+        const owned = Array.isArray(usr.get('shopOwned')) ? usr.get('shopOwned').filter(x => typeof x === 'string') : [];
+        if (owned.includes(itemId)) return { ok: true, already: true, spent: 0, balance, shopOwned: owned };
+        if (balance < item.price) throw Object.assign(new Error(`포인트가 부족해요. ${item.name}은(는) ${item.price}P예요.`), { status: 409 });
+        tx.update(userRef, { point: balance - item.price, shopOwned: [...owned, itemId] });
+        tx.set(db.collection('pointLedgers').doc(), { uid, amount: -item.price, source: 'shop_spend', itemId, itemName: item.name, day, createdAt: F.serverTimestamp() });
+        return { ok: true, already: false, spent: item.price, balance: balance - item.price, shopOwned: [...owned, itemId] };
+      });
+      return res.status(200).json(out);
+    }
+
+    /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double) ── */
+    const kind = ['ad', 'autowalk', 'boost', 'mission_double'].includes(String(body.kind)) ? String(body.kind) : 'ad';
+    const claimId = String(body.claimId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+    if (!claimId) return error(res, 400, 'claimId 가 필요해요');
+    const adUnit = String(body.adUnit || '').slice(0, 80);
+    const missionId = String(body.missionId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+
+    const out = await db.runTransaction(async tx => {
+      const reads = [tx.get(dailyRef), tx.get(userRef)];
+      let missionClaim = null;
+      const missionClaimRef = kind === 'mission_double' && missionId ? userRef.collection('dailyClaims').doc(day + '_' + missionId) : null;
+      if (missionClaimRef) reads.push(tx.get(missionClaimRef));
+      const [daily, usr, mClaim] = await Promise.all(reads);
+      missionClaim = mClaim || null;
+      if (!usr.exists) throw Object.assign(new Error('회원 문서를 찾을 수 없어요'), { status: 403 });
+      const balance0 = Number(usr.get('point') || 0);
+      const count = daily.exists ? Number(daily.get('count') || 0) : 0;
+      const ids = daily.exists && Array.isArray(daily.get('claimIds')) ? daily.get('claimIds') : [];
+      const dbl = daily.exists && Array.isArray(daily.get('missionDouble')) ? daily.get('missionDouble') : [];
+      if (ids.includes(claimId)) {
+        const view = boostView(usr.get('autoBoost'), now);
+        return { duplicate: true, granted: 0, ...shape(balance0, count, view) };
+      }
+      if (kind === 'mission_double') {
+        if (!missionId) throw Object.assign(new Error('missionId 가 필요해요'), { status: 400 });
+        if (!missionClaim || !missionClaim.exists) throw Object.assign(new Error('오늘 인증한 미션만 2배 보상을 받을 수 있어요'), { status: 409 });
+        if (dbl.includes(missionId)) throw Object.assign(new Error('이 미션은 오늘 이미 2배 보상을 받았어요'), { status: 409 });
+      }
+      if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
+
+      /* 자동 수확 부스트 자동 적립분 정산 */
+      const view = boostView(usr.get('autoBoost'), now);
+      const boostGrant = view && view.pending > 0 ? view.pending * REWARD.boostPointsPerHour : 0;
+      let nextBoost = view ? { ...view, ticks: view.ticks + (view.pending > 0 ? view.pending : 0), pending: 0 } : null;
+      if (nextBoost && view && view.pending > 0) nextBoost.elapsed = view.elapsed;
+
+      const adPoints = REWARD.pointsPerAd;
+      const granted = adPoints + boostGrant;
+      const updates = {
+        point: F.increment(granted),
+        lastAdRewardAt: F.serverTimestamp(),
+        lastAdRewardDate: day,
+      };
+
+      if (kind === 'boost') {
+        if (view && view.active) {
+          /* 이미 켜져 있으면 남은 시간에 4시간을 더합니다(총 12시간 넘지 않게). */
+          const until = Math.min(view.until + REWARD.boostHours * HOUR, view.since + REWARD.boostMaxHours * HOUR);
+          const next = boostView({ since: view.since, until, ticks: nextBoost ? nextBoost.ticks : view.ticks }, now);
+          tx.update(userRef, { ...updates, autoBoost: { since: new Date(view.since), until: new Date(until), ticks: next.ticks } });
+          nextBoost = next;
+        } else {
+          const since = now, until = now + REWARD.boostHours * HOUR;
+          tx.update(userRef, { ...updates, autoBoost: { since: new Date(since), until: new Date(until), ticks: 0 } });
+          nextBoost = boostView({ since, until, ticks: 0 }, now);
+        }
+      } else if (nextBoost && view && view.done) {
+        tx.update(userRef, { ...updates, autoBoost: F.delete() });
+        nextBoost = null;
+      } else if (nextBoost && view && view.pending > 0) {
+        const raw = usr.get('autoBoost');
+        tx.update(userRef, { ...updates, autoBoost: { since: raw.since, until: raw.until, ticks: view.elapsed } });
+      } else {
+        tx.update(userRef, updates);
+      }
+
+      const dailyUpdate = {
+        count: count + 1,
+        claimIds: [...ids, claimId].slice(-REWARD.dailyLimit),
+        updatedAt: F.serverTimestamp(),
+      };
+      if (kind === 'mission_double') dailyUpdate.missionDouble = [...dbl, missionId].slice(-40);
+      tx.set(dailyRef, dailyUpdate, { merge: true });
+
+      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : 'ad_reward';
+      tx.set(db.collection('pointLedgers').doc(), { uid, amount: adPoints, source, claimId, adUnit, ...(missionId ? { missionId } : {}), day, createdAt: F.serverTimestamp() });
+      if (boostGrant > 0) tx.set(db.collection('pointLedgers').doc(), { uid, amount: boostGrant, source: 'auto_boost', day, fromTick: view.ticks, toTick: view.elapsed, createdAt: F.serverTimestamp() });
+
+      return {
+        duplicate: false, granted, adPoints, boostGrant, kind,
+        ...shape(balance0 + granted, count + 1, nextBoost),
+      };
+    });
+    res.status(200).json(out);
+  } catch (e) {
+    console.error('ad-reward failed', e.message);
+    error(res, e.status || 500, e.status ? e.message : '포인트 적립이 완료되지 않았어요. 다시 확인해 주세요');
+  }
+}

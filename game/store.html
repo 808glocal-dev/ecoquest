@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071024">
+<title>에코퀘스트코리아 탄소감축 전자영수증 시스템 — 매장용 전자영수증 발급·매출 대시보드 | 뽀송별 매장</title>
+<meta name="description" content="에코퀘스트코리아 탄소감축 전자영수증 시스템(뽀송별 매장) — 전자영수증 발급 시범, 매출 대시보드, 월 매출 리포트, 구독 안내(월 25,000원·연 300,000원, VAT 별도).">
+<link rel="canonical" href="https://eco-quest.kr/game/store.html">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+:root{font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;color:#f4fbff;background:#071024;font-synthesis:none;--card:#102441e6;--line:#e1f0ff45;--muted:#a9c7d8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#25436a 0%,#0b1a35 45%,#081125 100%) fixed;color:#f4fbff;line-height:1.5}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.6;background-image:radial-gradient(1px 1px at 10% 13%,#fff 90%,transparent),radial-gradient(1px 1px at 26% 80%,#dfecff 90%,transparent),radial-gradient(2px 2px at 58% 26%,#fff 90%,transparent),radial-gradient(1px 1px at 80% 62%,#fff 90%,transparent),radial-gradient(1px 1px at 68% 91%,#fff 90%,transparent),radial-gradient(1px 1px at 94% 20%,#fff 90%,transparent);background-size:370px 280px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #f6eaae;outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px;position:relative;z-index:1}
+
+/* 상단 */
+.topbar{max-width:980px;margin:0 auto;padding:20px 18px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.emblem{font-size:30px;line-height:1}
+.brand strong{display:block;font-size:19px;letter-spacing:-.05em;line-height:1.2}
+.brand small{display:block;color:#bcd3e4;font-size:11px;margin-top:2px}
+.topright{display:flex;align-items:center;gap:8px;min-width:0}
+.badge{font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffffffd9;color:#0f6b43;white-space:nowrap}
+.storechip{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff30;color:#eaf7ff;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 탭 */
+.tabbar{position:sticky;top:0;z-index:20;background:#071024e6;backdrop-filter:blur(12px);border-bottom:1px solid #e1f0ff1f}
+.tabbar-inner{display:flex;gap:7px;flex-wrap:wrap;padding:9px 18px;max-width:980px;margin:0 auto}
+.tabbtn{border:1px solid #deefff70;background:#1a2f50cf;color:#fff;border-radius:15px;padding:9px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.tabbtn.on{background:#ecf6e4;color:#254840;border-color:#ecf6e4;font-weight:800}
+
+/* 본문 */
+main{padding-bottom:12px}
+.view{animation:viewIn .28s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes walIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+
+.intro{padding:14px 4px 4px}
+.eyebrow{display:inline-block;font-size:11.5px;font-weight:800;color:#b8ffd0;border:1px solid #8ff0b266;background:#2bbf6b1f;border-radius:999px;padding:4px 10px}
+.intro-title{font-size:clamp(25px,4.6vw,36px);font-weight:900;letter-spacing:-.05em;line-height:1.25;margin:12px 0 10px}
+.intro p{font-size:13.5px;color:#cfe3f0;line-height:1.75;margin:0 0 8px;max-width:640px}
+
+.storeline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 4px 10px}
+.storeline strong{font-size:18px;font-weight:900;letter-spacing:-.04em}
+.storeline span{font-size:11.5px;color:var(--muted)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 20px 50px #00000040;margin:0 0 14px}
+.card h2{font-size:17px;margin:0 0 4px;letter-spacing:-.03em}
+.card>.sub{font-size:12px;color:var(--muted);margin:0 0 14px;line-height:1.65}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.card-head h2{margin:0}
+.cap{font-size:11px;color:#9fbccd;white-space:nowrap}
+.note{font-size:11.5px;line-height:1.7;color:#b9d5e0;margin:10px 0 0}
+.note.outside{margin:0 4px 12px}
+.empty{font-size:12.5px;color:var(--muted);line-height:1.7;margin:8px 0 2px}
+
+/* 초록 히어로 */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 18px;margin:0 0 14px;color:#fff;background:radial-gradient(circle at 85% 15%,#ffe680aa 0,transparent 42%),linear-gradient(135deg,#0f7a4a,#1fae63 55%,#7ddc6b);box-shadow:0 14px 34px #04121f66,inset 0 0 0 1px #ffffff3d}
+.hero::after{content:'💚';position:absolute;right:-14px;bottom:-24px;font-size:110px;opacity:.13;pointer-events:none}
+.hero-tag{position:absolute;top:14px;right:14px;font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#ffffffd9;color:#0f6b43;letter-spacing:-.02em}
+.hero-lbl{font-size:12.5px;color:#d9fbe4;padding-right:82px}
+.hero-big{font-size:clamp(36px,6.2vw,52px);font-weight:900;letter-spacing:-.05em;line-height:1.05;margin:6px 0 14px;text-shadow:0 4px 18px #043d2166}
+.hero-mid .hero-big{font-size:clamp(32px,5.4vw,44px)}
+.hero-cells{display:flex;gap:8px;flex-wrap:wrap}
+.hero-cell{flex:1;min-width:120px;background:#ffffff26;border:1px solid #ffffff4a;border-radius:14px;padding:9px 12px;backdrop-filter:blur(6px)}
+.hero-cell small{display:block;font-size:11px;color:#e3fbea}
+.hero-cell strong{display:block;font-size:19px;font-weight:900;letter-spacing:-.03em;margin-top:1px;font-variant-numeric:tabular-nums}
+
+/* 최근 7일 막대그래프 */
+.chart7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin-top:6px}
+.col{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:5px;min-width:0}
+.col .val{font-size:clamp(8.5px,2.3vw,11px);color:#cfe7f2;white-space:nowrap;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.col .track{width:100%;max-width:48px;height:118px;display:flex;align-items:flex-end;background:#ffffff0d;border-radius:12px;overflow:hidden;border:1px solid #ffffff17}
+.col .fill{width:100%;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#8ff0b2,#1fae63)}
+.col.now .track{border-color:#8ff0b280;background:#8ff0b21a}
+.col.now .fill{background:linear-gradient(180deg,#ffe680,#3fd486)}
+.col.zero .fill{background:#ffffff26}
+.col .lab{font-size:10.5px;color:#a9c7d8;text-align:center;line-height:1.25}
+.col.now .lab{color:#fff;font-weight:800}
+
+/* 숫자 3칸 */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:#ffffff10;border:1px solid #ffffff26;border-radius:16px;padding:12px}
+.stat small{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+.stat strong{display:block;font-size:clamp(16px,3.1vw,22px);font-weight:900;letter-spacing:-.03em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 가로 막대(요일별·시간대별) */
+.hchart{display:grid;gap:9px;margin-top:4px}
+.hrow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:9px}
+.hlbl{font-size:11.5px;color:#cfe3f0;white-space:nowrap}
+.htrack{height:12px;border-radius:999px;background:#ffffff12;overflow:hidden}
+.hfill{height:100%;border-radius:999px;background:linear-gradient(90deg,#1fae63,#8ff0b2)}
+.hval{font-size:12px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3}
+.hval small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+
+/* 발급 내역 목록 */
+.rec{display:flex;align-items:center;gap:10px;width:100%;color:#f4fbff;background:#ffffff11;border:1px solid #ffffff2e;border-radius:16px;padding:11px 12px;margin-bottom:8px}
+.rec:last-child{margin-bottom:0}
+.rec-ic{flex:0 0 auto;width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:18px;background:linear-gradient(135deg,#1fae63,#ffe680);box-shadow:0 4px 12px #04121f55}
+.rec-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rec-info strong{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.rec-info small{font-size:10.5px;color:var(--muted);line-height:1.45}
+.mini{font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#ffffff1f;border:1px solid #ffffff3d;color:#cfe3f0;margin-left:2px}
+.mini.on{background:#8ff0b2;border-color:#8ff0b2;color:#0f3f28}
+.rec-amt{flex:0 0 auto;text-align:right}
+.rec-amt em{font-style:normal;font-size:11px;font-weight:800;color:#0f3f28;background:#8ff0b2;border-radius:999px;padding:2px 8px}
+
+/* 발급 폼 */
+.form{display:grid;gap:12px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:grid;gap:6px;align-content:start}
+.field label{font-size:12px;font-weight:700;color:#cfe3f0}
+.field input{width:100%;background:#0a1a32d9;border:1px solid #cfe4ff4f;border-radius:14px;padding:12px 14px;color:#fff;font-size:15px;min-height:46px;color-scheme:dark}
+.field input::placeholder{color:#7f9bb0}
+.field input:focus{border-color:#8ff0b2;box-shadow:0 0 0 3px #8ff0b22e;outline:none}
+.field .hint{font-size:10.5px;color:#9fbccd;line-height:1.5}
+.err{color:#ffd0d0;background:#ff6b6b1f;border:1px solid #ff6b6b66;border-radius:12px;padding:10px 12px;font-size:12.5px;margin:0;line-height:1.55}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* 버튼 */
+.btn{border:0;border-radius:16px;padding:13px 20px;font-weight:800;font-size:14.5px;min-height:48px}
+.btn-primary{background:#ecf6e4;color:#254840;box-shadow:0 12px 30px #07122170}
+.btn-primary:active{transform:scale(.985)}
+.btn-ghost{border:1px solid #deefff70;background:#1a2f50cf;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;min-height:0}
+.btn-sm{padding:7px 11px;font-size:12px;border-radius:12px}
+
+/* 발급된 영수증(종이) */
+.issued{margin-top:16px}
+.receipt{position:relative;overflow:hidden;background:#f7fbf4;color:#1d3a33;border-radius:20px;padding:20px 18px 18px;box-shadow:0 18px 40px #0006;animation:walIn .4s ease both}
+.receipt::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(90deg,#1fae63 0 12px,#8ff0b2 12px 24px)}
+.r-head{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.r-ic{flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#1fae63,#ffe680);font-size:20px}
+.r-head>div{min-width:0}
+.r-head strong{font-size:16px;display:block;letter-spacing:-.03em}
+.r-head small{font-size:11.5px;color:#55736a;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-badge{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:#1fae63;color:#fff}
+.r-rows{display:grid;gap:7px;border-top:1px dashed #9dbfb3;border-bottom:1px dashed #9dbfb3;padding:11px 0;margin:0 0 12px}
+.r-rows>div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.r-rows dt{color:#55736a}
+.r-rows dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.r-rows .amt dd{font-size:19px;font-weight:900;letter-spacing:-.02em}
+.r-foot{display:flex;gap:8px;flex-wrap:wrap}
+.r-pill{flex:1;min-width:120px;background:#e3f5e6;border-radius:12px;padding:8px 11px;font-size:11px;color:#41615a}
+.r-pill strong{display:block;font-size:15px;color:#0f6b43;font-weight:900;margin-top:1px}
+
+/* 구독 안내 */
+.price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:4px 0 14px}
+.price strong{font-size:clamp(28px,5vw,38px);font-weight:900;letter-spacing:-.04em}
+.price span{font-size:13px;color:#cfe3f0}
+.grant{border-radius:16px;padding:13px 14px;background:#0f3a2a66;border:1px solid #8ff0b25c;margin-bottom:12px}
+.grant small{display:block;font-size:11.5px;color:#b8ffd0;font-weight:700}
+.grant strong{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em;margin:4px 0 3px;line-height:1.4}
+.grant p{margin:0;font-size:11.5px;color:#c9e4db;line-height:1.65}
+.svc{display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:12px 14px;background:#ffffff10;border:1px solid #ffffff24;margin-bottom:2px}
+.svc-lbl{font-size:11px;color:var(--muted);font-weight:700}
+.svc strong{font-size:15px;font-weight:900;letter-spacing:-.02em;color:#eaf7ff;line-height:1.45}
+.contact{margin-top:12px;border-radius:16px;padding:4px 14px 12px;background:#0c1f3acc;border:1px solid #cfe4ff55;animation:walIn .3s ease both}
+.contact-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff1c}
+.contact-row:last-of-type{border-bottom:0}
+.contact-row span{font-size:11.5px;color:var(--muted)}
+.contact-row strong{font-size:15px;font-weight:800;letter-spacing:-.01em;user-select:all;overflow-wrap:anywhere}
+.contact .note{margin:2px 0 0;padding-bottom:2px}
+
+/* 푸터 */
+.footer{padding:6px 18px 40px;color:#9fbccd;font-size:11.5px;line-height:1.8}
+.footer strong{color:#cfe3f0}
+.footer .util{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* 토스트 */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);opacity:0;pointer-events:none;background:#132c47f2;border:1px solid #e3f3ff70;border-radius:15px;padding:12px 19px;font-size:13px;max-width:90vw;text-align:center;transition:opacity .25s,transform .25s;z-index:50}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:650px){
+  .topbar{padding:14px 14px 8px}
+  .wrap{padding:0 14px}
+  .tabbar-inner{padding:8px 14px;gap:6px}
+  .tabbtn{font-size:12px;padding:8px 11px;border-radius:13px}
+  .card{padding:16px;border-radius:20px}
+  .hero{padding:16px 16px 14px;border-radius:20px}
+  .footer{padding:6px 14px 34px}
+  .brand strong{font-size:16px}
+  .emblem{font-size:24px}
+  .storechip{max-width:170px}
+  .chart7{gap:4px}
+  .col .track{height:100px}
+  .hrow{grid-template-columns:46px minmax(0,1fr) auto;gap:7px}
+  .stats{gap:6px}
+  .stat{padding:10px 9px}
+  .hero-cell{padding:8px 10px}
+  .hero-cell strong{font-size:17px}
+}
+@media(max-width:520px){
+  .frow{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<h1 class="sr-only">에코퀘스트코리아 탄소감축 전자영수증 시스템 — 뽀송별 매장 화면</h1>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="emblem" aria-hidden="true">☁️</span>
+    <div><strong>탄소감축 전자영수증 시스템</strong><small>에코퀘스트코리아 · 뽀송별 매장</small></div>
+  </div>
+  <div class="topright">
+    <span class="badge">시범 화면</span>
+    <span class="storechip" id="storeChip" hidden></span>
+  </div>
+</header>
+
+<nav id="tabbar" class="tabbar" aria-label="매장 화면 메뉴" hidden><div class="tabbar-inner" id="tabbarInner"></div></nav>
+
+<main class="wrap" id="main">
+  <div id="viewRoot"></div>
+  <noscript><p class="note outside">이 화면은 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
+</main>
+
+<footer class="wrap footer">
+  <div><strong>에코퀘스트코리아 유한회사</strong> · 대표 오현지 · 사업자등록번호 773-87-03988</div>
+  <div>서울특별시 강남구 영동대로 602, 6층 n152호 (삼성동, 미켈란 107)</div>
+  <div>문의 0502-1921-7739 · info@eco-quest.kr · eco-quest.kr</div>
+  <div class="util" id="footerUtil"></div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ─────────────────────────────────────────────────────────────
+   에코퀘스트코리아 탄소감축 전자영수증 시스템 — 매장용 화면 (뽀송별 매장)
+   2026-12-26 시범 화면. 결제·카드사·VAN 연동은 아직 없고, localStorage로만 동작합니다.
+   실제 매장 데이터가 들어올 자리: 맨 아래 window.PuffstarStore.receiveApproval 참고.
+   ───────────────────────────────────────────────────────────── */
+
+const KEY = 'pposong_store_v1';
+const POINT_PER_RECEIPT = 10;     // 전자영수증 1건당 탄소중립포인트 10원 (2026년 기준)
+const GRAM_PER_RECEIPT = 0.59;    // 1건당 0.59gCO2e (한국환경공단 공개 기준 · 참고 표시용, 공식 기준 확인 중)
+const PRICE_MONTH = 25000;        // 월 구독료
+const PRICE_YEAR = 300000;        // 연 구독료 (VAT 별도)
+const VAT_YEAR = 30000;           // 스마트상점 S/W형 국비 지원 시 매장 부담 부가가치세
+const CONTACT_PHONE = '0502-1921-7739';
+const CONTACT_EMAIL = 'info@eco-quest.kr';
+
+const $ = (s, r = document) => r.querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const fmt = n => (Number(n) || 0).toLocaleString('ko-KR');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const dateKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const byAtDesc = (a, b) => new Date(b.at) - new Date(a.at);
+const sumOf = list => list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+const TABS = [
+  ['dashboard', '📊', '대시보드'],
+  ['issue', '🧾', '전자영수증 발급'],
+  ['report', '📅', '월 리포트'],
+  ['plan', '💳', '구독 안내'],
+];
+
+let state = loadState();
+let tab = 'dashboard';
+let editingStore = false;
+let lastIssued = null;
+let contactOpen = false;
+
+function defaultState() { return { version: 1, store: null, receipts: [] }; }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.version === 1 && Array.isArray(s.receipts)) return s;
+    }
+  } catch (e) { /* 읽지 못하면 새로 시작 */ }
+  return defaultState();
+}
+function saveState() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.'); }
+}
+
+/* ── 날짜·숫자 도우미 ── */
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}.${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fmtFull(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function localNowValue(d = new Date()) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function formatBizNo(v) {
+  const d = String(v).replace(/\D/g, '').slice(0, 10);
+  if (d.length > 5) return d.slice(0, 3) + '-' + d.slice(3, 5) + '-' + d.slice(5);
+  if (d.length > 3) return d.slice(0, 3) + '-' + d.slice(3);
+  return d;
+}
+function makeReceiptNo(d, approvalNo) {
+  return `PS-${String(d.getFullYear()).slice(2)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${approvalNo}`;
+}
+
+/* ── 집계 ── */
+function receiptsOn(key) { return state.receipts.filter(r => dateKey(new Date(r.at)) === key); }
+
+function last7(now) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const list = receiptsOn(dateKey(d));
+    days.push({ date: d, sum: sumOf(list), count: list.length, today: i === 0 });
+  }
+  return days;
+}
+
+function monthStats(now) {
+  const y = now.getFullYear(), mo = now.getMonth();
+  const list = state.receipts.filter(r => {
+    const d = new Date(r.at);
+    return d.getFullYear() === y && d.getMonth() === mo;
+  });
+  const byDow = Array.from({ length: 7 }, () => ({ sum: 0, count: 0 }));
+  const bands = [['00–06', 0, 6], ['06–09', 6, 9], ['09–12', 9, 12], ['12–15', 12, 15], ['15–18', 15, 18], ['18–21', 18, 21], ['21–24', 21, 24]];
+  const byBand = bands.map(([label, from, to]) => ({ label, from, to, sum: 0, count: 0 }));
+  let total = 0;
+  list.forEach(r => {
+    const d = new Date(r.at), amt = Number(r.amount) || 0;
+    total += amt;
+    byDow[d.getDay()].sum += amt;
+    byDow[d.getDay()].count += 1;
+    const h = d.getHours();
+    const band = byBand.find(b => h >= b.from && h < b.to) || byBand[byBand.length - 1];
+    band.sum += amt;
+    band.count += 1;
+  });
+  const count = list.length;
+  return {
+    label: `${mo + 1}월`, total, count,
+    avg: count ? Math.round(total / count) : 0,
+    byDow, byBand,
+    point: count * POINT_PER_RECEIPT,
+    gram: count * GRAM_PER_RECEIPT,
+  };
+}
+
+/* ── 전자영수증 발급 ── */
+function issueReceipt({ approvalNo, amount, at, sample }) {
+  const when = (at instanceof Date && !isNaN(at)) ? at : new Date();
+  const r = {
+    key: (state.store?.bizNo || '').replace(/\D/g, '') + '_' + approvalNo,
+    approvalNo: String(approvalNo),
+    amount: Number(amount),
+    at: when.toISOString(),
+    issuedAt: new Date().toISOString(),
+    receiptNo: makeReceiptNo(when, approvalNo),
+    point: POINT_PER_RECEIPT,
+    gram: GRAM_PER_RECEIPT,
+    sample: !!sample,
+  };
+  state.receipts.push(r);
+  saveState();
+  return r;
+}
+
+/* ── 시험용 예시 내역 (실제 매장 데이터가 들어오면 지워질 자리) ── */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function seedSample() {
+  const rnd = mulberry32(261226);
+  const used = new Set(state.receipts.map(r => r.approvalNo));
+  const now = new Date();
+  const amounts = [3800, 4200, 4500, 4800, 5200, 5500, 6000, 6500, 6800, 7200, 7800, 8200, 8500, 9000, 9500, 10000, 11000, 12000, 13500, 15000, 16800];
+  const hourPool = [8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 15, 15, 16, 16, 17, 18, 18, 19, 19, 20];
+  const items = [];
+  for (let back = 13; back >= 0; back--) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+    const weekend = day.getDay() === 0 || day.getDay() === 6;
+    const total = (weekend ? 14 : 12) + Math.floor(rnd() * 6);
+    let count = total;
+    if (back === 0) {
+      const passed = Math.min(1, Math.max(0.1, (now.getHours() + now.getMinutes() / 60 - 8) / 12));
+      count = Math.max(4, Math.round(total * passed));
+    }
+    for (let i = 0; i < count; i++) {
+      let h;
+      if (back === 0) {
+        const pool = hourPool.filter(x => x < now.getHours());
+        h = pool.length ? pool[Math.floor(rnd() * pool.length)] : now.getHours();
+      } else {
+        h = hourPool[Math.floor(rnd() * hourPool.length)];
+      }
+      let mi = Math.floor(rnd() * 60);
+      if (back === 0 && h === now.getHours()) mi = Math.min(mi, Math.max(0, now.getMinutes() - 2));
+      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi, 0, 0);
+      if (at > now) at.setTime(now.getTime() - (2 + Math.floor(rnd() * 40)) * 60000);
+      items.push({ at, amount: amounts[Math.floor(rnd() * amounts.length)] });
+    }
+  }
+  items.sort((a, b) => a.at - b.at);
+  const bizDigits = (state.store?.bizNo || '').replace(/\D/g, '');
+  items.forEach(it => {
+    let ap;
+    do { ap = '04' + String(Math.floor(100000 + rnd() * 899999)); } while (used.has(ap));
+    used.add(ap);
+    state.receipts.push({
+      key: bizDigits + '_' + ap,
+      approvalNo: ap,
+      amount: it.amount,
+      at: it.at.toISOString(),
+      issuedAt: it.at.toISOString(),
+      receiptNo: makeReceiptNo(it.at, ap),
+      point: POINT_PER_RECEIPT,
+      gram: GRAM_PER_RECEIPT,
+      sample: true,
+    });
+  });
+  saveState();
+}
+
+/* ── 화면 조각 ── */
+function receiptItemHTML(r) {
+  return `<div class="rec">
+    <span class="rec-ic" aria-hidden="true">🧾</span>
+    <span class="rec-info">
+      <strong>${fmt(r.amount)}원</strong>
+      <small>${fmtDateTime(r.at)} · 승인 ${esc(r.approvalNo)} ${r.sample ? '<span class="mini">시험</span>' : '<span class="mini on">발급</span>'}</small>
+    </span>
+    <span class="rec-amt"><em>+${fmt(r.point)}원</em></span>
+  </div>`;
+}
+
+function receiptHTML(r) {
+  const d = new Date(r.at);
+  return `<div class="receipt" id="receiptCard" aria-label="발급된 전자영수증">
+    <div class="r-head">
+      <span class="r-ic" aria-hidden="true">🧾</span>
+      <div><strong>전자영수증</strong><small>${esc(state.store.name)}</small></div>
+      <span class="r-badge">발급됨</span>
+    </div>
+    <dl class="r-rows">
+      <div><dt>사업자번호</dt><dd>${esc(state.store.bizNo)}</dd></div>
+      <div><dt>결제 일시</dt><dd>${fmtFull(r.at)}</dd></div>
+      <div><dt>승인번호</dt><dd>${esc(r.approvalNo)}</dd></div>
+      <div class="amt"><dt>결제 금액</dt><dd>${fmt(r.amount)}원</dd></div>
+      <div><dt>영수증 번호</dt><dd>${esc(r.receiptNo)}</dd></div>
+    </dl>
+    <div class="r-foot">
+      <div class="r-pill">탄소중립포인트<strong>+${fmt(r.point)}원</strong></div>
+      <div class="r-pill">탄소 감축량(참고)<strong>${Number(r.gram).toFixed(2)}g</strong></div>
+    </div>
+  </div>`;
+}
+
+function introHTML() {
+  return `<header class="intro">
+    <span class="eyebrow">매장용 · 시범 화면</span>
+    <div class="intro-title">매장의 영수증을<br>전자영수증으로 바꾸고,<br>매출을 한눈에.</div>
+    <p>에코퀘스트코리아 탄소감축 전자영수증 시스템은 카드 결제가 이뤄지면 승인내역을 받아 전자영수증이 저절로 발급되는 매장용 화면이에요. 손님은 뽀송별 '내 지갑'에서 영수증과 탄소중립포인트를 보고, 점주는 매출 대시보드와 월 리포트를 봐요.</p>
+    <p>가맹점 정보를 넣으면 시험 데이터로 오늘 매출과 전자영수증 발급을 바로 확인해 볼 수 있어요. 결제와 실제 카드사·VAN 연동은 아직 붙어 있지 않아요.</p>
+  </header>`;
+}
+
+function setupHTML(editing) {
+  return `<section class="card setup" id="setupCard">
+    <h2>${editing ? '매장 정보 바꾸기' : '매장 정보'}</h2>
+    <p class="sub">${editing ? '가맹점명·사업자번호·업종을 고친 뒤 저장해 주세요.' : '가맹점명·사업자번호·업종을 넣으면 매출 대시보드와 전자영수증 발급을 바로 시험해 볼 수 있어요. 나중에 언제든 바꿀 수 있어요.'}</p>
+    <form id="setupForm" class="form" novalidate>
+      <div class="frow">
+        <div class="field"><label for="fName">가맹점명</label><input id="fName" type="text" maxlength="30" placeholder="예: 뽀송 카페 삼성점" autocomplete="organization"></div>
+        <div class="field"><label for="fBiz">사업자번호</label><input id="fBiz" type="text" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="fCat">업종</label><input id="fCat" type="text" maxlength="20" placeholder="예: 카페·음료"></div>
+      <p class="err" id="setupErr" role="alert" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">${editing ? '매장 정보 저장' : '매장 시작하기'}</button>
+        ${editing ? '<button class="btn btn-ghost" type="button" data-act="cancel-edit">취소</button>' : ''}
+      </div>
+    </form>
+  </section>`;
+}
+
+function dashboardHTML() {
+  const now = new Date();
+  const today = receiptsOn(dateKey(now));
+  const tSum = sumOf(today), tN = today.length, tAvg = tN ? Math.round(tSum / tN) : 0;
+  const days = last7(now);
+  const wMax = Math.max(1, ...days.map(d => d.sum));
+  const m = monthStats(now);
+  const sampleN = state.receipts.filter(r => r.sample).length;
+  const recent = [...state.receipts].sort(byAtDesc).slice(0, 4);
+  const st = state.store;
+  return `
+  <div class="storeline"><strong>${esc(st.name)}</strong><span>${esc(st.category)} · ${esc(st.bizNo)}</span></div>
+  <section class="hero" aria-label="오늘 매출">
+    <span class="hero-tag">시범 화면</span>
+    <div class="hero-lbl">오늘 매출 · ${now.getMonth() + 1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일</div>
+    <div class="hero-big">${fmt(tSum)}원</div>
+    <div class="hero-cells">
+      <div class="hero-cell"><small>결제 건수</small><strong>${fmt(tN)}건</strong></div>
+      <div class="hero-cell"><small>평균 단가</small><strong>${fmt(tAvg)}원</strong></div>
+    </div>
+  </section>
+  ${sampleN ? `<p class="note outside">지금은 시험용 예시 내역 ${fmt(sampleN)}건이 들어 있어요. '전자영수증 발급'에서 직접 발급한 내역과 함께 집계돼요.</p>` : ''}
+
+  <section class="card">
+    <div class="card-head"><h2>최근 7일 매출</h2><span class="cap">단위: 원</span></div>
+    <div class="chart7" role="img" aria-label="최근 7일 매출 막대그래프">
+      ${days.map(d => {
+        const pct = d.sum ? Math.max(4, Math.round(d.sum / wMax * 100)) : 0;
+        return `<div class="col${d.today ? ' now' : ''}${d.sum ? '' : ' zero'}">
+          <span class="val">${fmt(d.sum)}</span>
+          <div class="track"><div class="fill" style="height:${pct}%"></div></div>
+          <span class="lab">${d.date.getMonth() + 1}.${d.date.getDate()}<br>${DOW[d.date.getDay()]}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>탄소 감축량</h2><span class="cap">이번 달 ${m.label} 기준</span></div>
+    <div class="stats">
+      <div class="stat"><small>전자영수증 발급</small><strong>${fmt(m.count)}건</strong></div>
+      <div class="stat"><small>탄소중립포인트 적립</small><strong>${fmt(m.point)}원</strong></div>
+      <div class="stat"><small>탄소 감축량(참고)</small><strong>${m.gram.toFixed(1)}g</strong></div>
+    </div>
+    <p class="note">전자영수증 1건당 탄소중립포인트 10원(2026년 기준)이 적립돼요. 탄소 감축량은 전자영수증 1건당 0.59gCO₂e(한국환경공단 공개 기준)로 계산한 참고 수치이고, 공식 표시 기준은 확인 중이에요.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>최근 발급한 전자영수증</h2><button class="btn-ghost btn-sm" type="button" data-act="tab" data-tab="issue">발급하러 가기 →</button></div>
+    ${recent.length ? recent.map(receiptItemHTML).join('') : '<p class="empty">아직 발급한 전자영수증이 없어요. \'전자영수증 발급\'에서 첫 영수증을 만들어 보세요.</p>'}
+  </section>`;
+}
+
+function issueHTML() {
+  const all = [...state.receipts].sort(byAtDesc);
+  const list = all.slice(0, 30);
+  return `
+  <section class="card">
+    <h2>전자영수증 발급 시범</h2>
+    <p class="sub">카드 승인내역을 받기 전이라도, 승인번호와 금액을 직접 넣어 발급 흐름을 시험해 볼 수 있어요. 발급한 영수증은 매출 대시보드와 월 리포트에 바로 더해져요.</p>
+    <form id="issueForm" class="form" novalidate>
+      <div class="frow">
+        <div class="field">
+          <label for="iApproval">승인번호</label>
+          <input id="iApproval" type="text" inputmode="numeric" maxlength="12" placeholder="예: 04512831" autocomplete="off">
+          <span class="hint">같은 승인번호는 한 번만 발급돼요.</span>
+        </div>
+        <div class="field">
+          <label for="iAmount">승인금액 (원)</label>
+          <input id="iAmount" type="text" inputmode="numeric" maxlength="9" placeholder="예: 6500" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label for="iAt">결제 일시</label>
+        <input id="iAt" type="datetime-local">
+      </div>
+      <p class="err" id="issueErr" role="alert" hidden></p>
+      <div class="row"><button class="btn btn-primary" type="submit">전자영수증 발급</button></div>
+    </form>
+    ${lastIssued ? `<div class="issued">
+      ${receiptHTML(lastIssued)}
+      <p class="note">지금은 시범 발급이에요. 손님 뽀송별 '내 지갑'으로 보내는 연동은 카드사·VAN 연결 뒤에 붙어요.</p>
+    </div>` : ''}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>발급 내역</h2><span class="cap">${all.length > list.length ? `최근 ${fmt(list.length)}건 · 전체 ${fmt(all.length)}건` : `전체 ${fmt(all.length)}건`}</span></div>
+    ${list.length ? list.map(receiptItemHTML).join('') : '<p class="empty">아직 발급 내역이 없어요.</p>'}
+  </section>`;
+}
+
+function hRowHTML(label, total, count, max) {
+  const pct = total ? Math.max(2, Math.round(total / max * 100)) : 0;
+  return `<div class="hrow">
+    <span class="hlbl">${label}</span>
+    <div class="htrack"><div class="hfill" style="width:${pct}%"></div></div>
+    <span class="hval">${fmt(total)}원<small>${fmt(count)}건</small></span>
+  </div>`;
+}
+
+function reportHTML() {
+  const now = new Date();
+  const m = monthStats(now);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const maxDow = Math.max(1, ...order.map(d => m.byDow[d].sum));
+  const maxBand = Math.max(1, ...m.byBand.map(b => b.sum));
+  return `
+  <section class="hero hero-mid" aria-label="이번 달 매출">
+    <span class="hero-tag">미리보기</span>
+    <div class="hero-lbl">${now.getFullYear()}년 ${now.getMonth() + 1}월 매출 리포트</div>
+    <div class="hero-big">${fmt(m.total)}원</div>
+    <div class="hero-cells">
+      <div class="hero-cell"><small>결제 건수</small><strong>${fmt(m.count)}건</strong></div>
+      <div class="hero-cell"><small>평균 단가</small><strong>${fmt(m.avg)}원</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>요일별 매출</h2><span class="cap">단위: 원</span></div>
+    <div class="hchart">
+      ${order.map(d => hRowHTML(DOW[d] + '요일', m.byDow[d].sum, m.byDow[d].count, maxDow)).join('')}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>시간대별 매출</h2><span class="cap">단위: 원</span></div>
+    <div class="hchart">
+      ${m.byBand.map(b => hRowHTML(b.label, b.sum, b.count, maxBand)).join('')}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>전자영수증·탄소 감축량</h2><span class="cap">이번 달</span></div>
+    <div class="stats">
+      <div class="stat"><small>전자영수증 발급</small><strong>${fmt(m.count)}건</strong></div>
+      <div class="stat"><small>탄소중립포인트 적립</small><strong>${fmt(m.point)}원</strong></div>
+      <div class="stat"><small>탄소 감축량(참고)</small><strong>${m.gram.toFixed(1)}g</strong></div>
+    </div>
+    <p class="note">탄소 감축량은 전자영수증 1건당 0.59gCO₂e(한국환경공단 공개 기준)로 계산한 참고 수치이고, 공식 표시 기준은 확인 중이에요.</p>
+  </section>
+  <p class="note outside">지금은 이번 달 데이터로 미리 보는 화면이에요. 정식 월 리포트는 다음 달 1일에 지난달 실적으로 정리될 예정이에요.</p>`;
+}
+
+function planHTML() {
+  return `
+  <section class="card plan">
+    <h2>에코퀘스트코리아 탄소감축 전자영수증 시스템</h2>
+    <p class="sub">뽀송별 매장 구독 · 매장 1곳 기준</p>
+    <div class="price"><strong>월 ${fmt(PRICE_MONTH)}원</strong><span>연 ${fmt(PRICE_YEAR)}원 · VAT 별도</span></div>
+    <div class="grant">
+      <small>소상공인 스마트상점 S/W형 국비 지원 시</small>
+      <strong>매장 부담은 부가가치세 ${fmt(VAT_YEAR)}원뿐이에요</strong>
+      <p>연 ${fmt(PRICE_YEAR)}원을 국비로 지원받아 자부담은 0원이에요. (2026년 기준)</p>
+    </div>
+    <div class="svc"><span class="svc-lbl">제공 서비스</span><strong>뽀송별 전자영수증 S/W + 구글·네이버 검색 최적화</strong></div>
+    <p class="note">지금은 결제 기능이 없는 시범 화면이에요. 신청과 상담은 아래 연락처로 문의해 주세요.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary" type="button" data-act="contact" aria-expanded="${contactOpen ? 'true' : 'false'}" aria-controls="contactBox">신청·상담 문의</button>
+    </div>
+    ${contactOpen ? `<div class="contact" id="contactBox">
+      <div class="contact-row"><span>전화</span><strong>${CONTACT_PHONE}</strong><button type="button" class="btn-ghost btn-sm" data-act="copy" data-text="${CONTACT_PHONE}">복사</button></div>
+      <div class="contact-row"><span>이메일</span><strong>${CONTACT_EMAIL}</strong><button type="button" class="btn-ghost btn-sm" data-act="copy" data-text="${CONTACT_EMAIL}">복사</button></div>
+      <p class="note">이 화면에서 자동으로 보내지는 않아요. 직접 연락해 주시면 확인해 드려요.</p>
+    </div>` : ''}
+  </section>`;
+}
+
+/* ── 렌더 ── */
+function renderTabs() {
+  $('#tabbarInner').innerHTML = TABS.map(([id, emoji, label]) =>
+    `<button type="button" class="tabbtn${id === tab ? ' on' : ''}" data-act="tab" data-tab="${id}" aria-current="${id === tab ? 'page' : 'false'}"><span aria-hidden="true">${emoji}</span> ${label}</button>`
+  ).join('');
+}
+
+function render() {
+  const hasStore = !!state.store;
+  const chip = $('#storeChip');
+  if (hasStore) { chip.hidden = false; chip.textContent = `${state.store.name} · ${state.store.bizNo}`; }
+  else { chip.hidden = true; chip.textContent = ''; }
+
+  $('#footerUtil').innerHTML = hasStore
+    ? '<button type="button" class="btn-ghost btn-sm" data-act="edit-store">매장 정보 바꾸기</button><button type="button" class="btn-ghost btn-sm" data-act="reset">처음부터 다시 하기</button>'
+    : '';
+
+  const bar = $('#tabbar');
+  const root = $('#viewRoot');
+
+  if (!hasStore) {
+    bar.hidden = true;
+    root.innerHTML = introHTML() + setupHTML(false);
+    prefillSetup();
+    return;
+  }
+  if (editingStore) {
+    bar.hidden = true;
+    root.innerHTML = `<div class="view">${setupHTML(true)}</div>`;
+    prefillSetup();
+    return;
+  }
+  bar.hidden = false;
+  renderTabs();
+  let html = '';
+  if (tab === 'dashboard') html = dashboardHTML();
+  else if (tab === 'issue') html = issueHTML();
+  else if (tab === 'report') html = reportHTML();
+  else html = planHTML();
+  root.innerHTML = `<div class="view">${html}</div>`;
+  if (tab === 'issue' && $('#iAt')) $('#iAt').value = localNowValue();
+}
+
+function prefillSetup() {
+  if (!state.store) return;
+  const n = $('#fName'), b = $('#fBiz'), c = $('#fCat');
+  if (n) n.value = state.store.name;
+  if (b) b.value = state.store.bizNo;
+  if (c) c.value = state.store.category;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ── 동작 ── */
+function switchTab(next) {
+  if (next === tab) return;
+  tab = next;
+  contactOpen = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function onSubmitSetup() {
+  const name = $('#fName').value.trim().replace(/\s+/g, ' ');
+  const bizDigits = $('#fBiz').value.replace(/\D/g, '');
+  const cat = $('#fCat').value.trim().replace(/\s+/g, ' ');
+  const err = $('#setupErr');
+  const fail = (msg, sel) => { err.textContent = msg; err.hidden = false; $(sel)?.focus(); };
+  if (!name) return fail('가맹점명을 입력해 주세요.', '#fName');
+  if (bizDigits.length !== 10) return fail('사업자번호 10자리를 정확히 입력해 주세요.', '#fBiz');
+  if (!cat) return fail('업종을 입력해 주세요.', '#fCat');
+  const first = !state.store;
+  state.store = {
+    name, bizNo: formatBizNo(bizDigits), category: cat,
+    createdAt: state.store?.createdAt || new Date().toISOString(),
+  };
+  if (first && state.receipts.length === 0) seedSample();
+  saveState();
+  editingStore = false;
+  lastIssued = null;
+  tab = 'dashboard';
+  contactOpen = false;
+  render();
+  window.scrollTo(0, 0);
+  toast(first ? '매장을 시작했어요. 시험 데이터를 채워 두었어요.' : '매장 정보를 저장했어요.');
+}
+
+function onSubmitIssue() {
+  const approval = $('#iApproval').value.replace(/\D/g, '');
+  const amountDigits = $('#iAmount').value.replace(/\D/g, '');
+  const atVal = $('#iAt') ? $('#iAt').value : '';
+  const err = $('#issueErr');
+  const fail = (msg, sel) => { err.textContent = msg; err.hidden = false; $(sel)?.focus(); };
+  if (approval.length < 6 || approval.length > 12) return fail('승인번호는 숫자 6~12자리로 입력해 주세요.', '#iApproval');
+  if (state.receipts.some(r => r.approvalNo === approval)) return fail('이미 발급한 승인번호예요. 승인번호를 다시 확인해 주세요.', '#iApproval');
+  const amount = Number(amountDigits);
+  if (!amountDigits || !(amount > 0)) return fail('승인금액을 원 단위 숫자로 입력해 주세요.', '#iAmount');
+  if (amount > 100000000) return fail('승인금액이 너무 커요. 원 단위로 다시 확인해 주세요.', '#iAmount');
+  const at = atVal ? new Date(atVal) : new Date();
+  if (isNaN(at.getTime())) return fail('결제 일시를 다시 확인해 주세요.', '#iAt');
+  const r = issueReceipt({ approvalNo: approval, amount, at, sample: false });
+  lastIssued = r;
+  render();
+  toast(`전자영수증을 발급했어요. 탄소중립포인트 +${POINT_PER_RECEIPT}원`);
+  requestAnimationFrame(() => { $('#receiptCard')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+}
+
+function resetAll() {
+  if (!confirm('매장 정보와 발급 내역을 모두 지우고 처음 화면으로 돌아갈까요?')) return;
+  state = defaultState();
+  lastIssued = null;
+  editingStore = false;
+  contactOpen = false;
+  tab = 'dashboard';
+  try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
+  render();
+  window.scrollTo(0, 0);
+  toast('처음 화면으로 돌아왔어요.');
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('복사했어요.');
+  } catch (e) {
+    toast('복사가 안 됐어요. 화면의 값을 직접 선택해서 복사해 주세요.');
+  }
+}
+
+/* ── 이벤트 ── */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'tab') switchTab(el.dataset.tab);
+  else if (act === 'edit-store') { editingStore = true; render(); window.scrollTo(0, 0); $('#fName')?.focus(); }
+  else if (act === 'cancel-edit') { editingStore = false; render(); window.scrollTo(0, 0); }
+  else if (act === 'reset') resetAll();
+  else if (act === 'contact') {
+    contactOpen = !contactOpen;
+    render();
+    if (contactOpen) requestAnimationFrame(() => $('#contactBox')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+  else if (act === 'copy') copyText(el.dataset.text || '');
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'fBiz') t.value = formatBizNo(t.value);
+  else if (t.id === 'iApproval' || t.id === 'iAmount') t.value = t.value.replace(/\D/g, '');
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'setupForm') { e.preventDefault(); onSubmitSetup(); }
+  else if (e.target.id === 'issueForm') { e.preventDefault(); onSubmitIssue(); }
+});
+
+/* ── 실제 매장 데이터가 들어올 자리 ─────────────────────────────
+   지금은 브라우저 localStorage('pposong_store_v1')에 저장하는 시험 동작입니다.
+   카드사·VAN 승인내역 연동이 붙으면, 서버가 받은 승인내역을 아래 receiveApproval로 넘기면
+   같은 규칙(승인번호 중복 검사 → 영수증 번호 발급 → 10원/건 적립)으로 전자영수증이 발급됩니다.
+   예) window.PuffstarStore.receiveApproval({ approvalNo: '04512831', amount: 6500, at: new Date() })
+   ※ 지금 화면에는 결제·외부 전송 기능이 없습니다. */
+window.PuffstarStore = {
+  receiveApproval({ approvalNo, amount, at } = {}) {
+    if (!state.store) return { ok: false, error: '매장 정보가 없어요.' };
+    const no = String(approvalNo ?? '').replace(/\D/g, '');
+    if (no.length < 6 || no.length > 12) return { ok: false, error: '승인번호가 올바르지 않아요.' };
+    if (state.receipts.some(r => r.approvalNo === no)) return { ok: false, error: '이미 발급된 승인번호예요.' };
+    const amt = Number(amount) || 0;
+    if (amt <= 0) return { ok: false, error: '승인금액이 올바르지 않아요.' };
+    const when = at ? new Date(at) : new Date();
+    const r = issueReceipt({ approvalNo: no, amount: amt, at: isNaN(when.getTime()) ? new Date() : when, sample: false });
+    render();
+    return { ok: true, receipt: r };
+  },
+  getState() { return JSON.parse(JSON.stringify(state)); },
+  resetDemo() { try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ } state = defaultState(); render(); },
+};
+
+render();
+})();
+</script>
+</body>
+</html>

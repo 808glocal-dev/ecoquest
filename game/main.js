@@ -1228,17 +1228,10 @@ const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:r
 function renderMenuHome(){
  showPanel('menu','메뉴','뽀송별');const b=el('panelBody');
  const grid=document.createElement('div');grid.className='menu-grid';
- const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['wallet','💳','지갑'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['guide','⚙️','안내'],['music','🎵','음악']];
+ const items=[['quests','🌱','미션'],['bag','🎒','가방'],['wallet','💳','지갑'],['guide','⚙️','안내']];
  for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}
  b.append(grid);
- /* 함께 머무는 별의 설정은 각각 따로 연 화면에서 다룹니다(2026-12-25). */
- const sub=document.createElement('div');sub.className='menu-sub';
- sub.append(makeElement('strong','menu-sub-title','🐰 함께 머무는 별'));
- const subGrid=document.createElement('div');subGrid.className='menu-sub-grid';
- const signedIn=!!(getSession().user&&!getSession().user.isAnonymous);
- const subItems=[['friends','🐰','여행자 목록'],['intro','✏️','내 소개'],['share','👁️','공개 설정'],['sound','🔔','알림 소리'],['visibility','🙈','자신 숨기기'],['account','🔐',signedIn?'내 정보':'로그인']];
- for(const [k,ic,label] of subItems){const btn=document.createElement('button');btn.type='button';btn.className='menu-sub-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>friendScreens[k]();subGrid.append(btn)}
- sub.append(subGrid);b.append(sub);
+
 }
 if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();else renderMenuHome()};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;

@@ -17,7 +17,7 @@
 // 2026-12-26: 뽀송별(/game/) 안에 '내 지갑'(전자영수증 예시 화면) 패널 추가 — style.css v23, main.js v55, CACHE v55.
 // 2026-12-26: 뽀송별 웹에 '내 지갑' 탭(전자영수증 예시 화면) 추가 — CACHE v54.
 // 2026-12-25: 인사·대화를 별 위에서(패널 없이) — 토끼 손 흔들기+머리 위 말풍선, 화면 맨 아래 얇은 대화 바, ☰ 메뉴 안 별도 화면(여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인) — style.css v22, main.js v54, engine.js v25, travelers.js v8, i18n.js v41, CACHE v53.
-const CACHE = 'pposong-live-v56-20261226';
+const CACHE = 'pposong-live-v57-20261226-20261226';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

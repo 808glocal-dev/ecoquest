@@ -529,6 +529,66 @@ function showStarDetail(mission,st){
  box.append(makeElement('small','',st?.action?`AI 판독 · “${st.action}”`:'AI 판독 · 판독하기 어려워요'));
  if(f)box.append(makeElement('small','',`${f.symbol} ${f.name}이 함께했어요`));
 }
+/* 내 지갑 — 전자영수증 화면 (2026-12-26 추가, 카드·VAN 연동 전 '예시 화면') */
+const WALLET_DEMO=[
+ {emoji:'☕',name:'○○카페 삼성점',meta:'12.26 14:12 · 승인 04512831',amt:6500,pt:10},
+ {emoji:'🥬',name:'○○생협 강남점',meta:'12.26 11:03 · 승인 04491172',amt:12300,pt:10},
+ {emoji:'☕',name:'○○카페 역삼점',meta:'12.25 16:40 · 승인 04410598',amt:4800,pt:10},
+ {emoji:'🥐',name:'○○베이커리 논현점',meta:'12.25 09:22 · 승인 04402733',amt:8200,pt:10},
+ {emoji:'☕',name:'○○카페 대치점',meta:'12.24 15:05 · 승인 04371902',amt:5500,pt:10}
+];
+function walletCountUp(node,to,suffix='',ms=650){
+ const n=Number(to)||0,start=performance.now();
+ node.textContent='0'+suffix;
+ const step=t=>{const k=Math.min(1,(t-start)/ms),e=1-Math.pow(1-k,3);node.textContent=Math.round(n*e).toLocaleString('ko-KR')+suffix;if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
+}
+function walletBurst(host){
+ const bits=['🍃','✨','💚','✨','🌱','💫'];
+ for(let i=0;i<8;i++){const sp=makeElement('span','wal-bit',bits[i%bits.length]);sp.style.setProperty('--dx',(Math.random()*140-70).toFixed(0)+'px');sp.style.setProperty('--dy',(-30-Math.random()*70).toFixed(0)+'px');sp.style.animationDelay=(i*30)+'ms';host.append(sp);setTimeout(()=>sp.remove(),1200)}
+}
+function renderWallet(){
+ showPanel('wallet','내 지갑','카드로 결제하면 영수증이 저절로 쌓여요');
+ const b=el('panelBody');
+ const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
+ const hero=makeElement('div','wal-hero');
+ hero.append(makeElement('span','wal-tag','예시 화면'));
+ hero.append(makeElement('div','wal-lbl','이번 달 모은 전자영수증'));
+ const big=makeElement('div','wal-big','0건');
+ const row=makeElement('div','wal-cells');
+ const c1=makeElement('div','wal-cell');c1.append(makeElement('small','','탄소중립포인트'),makeElement('strong','','0원'));
+ const c2=makeElement('div','wal-cell');c2.append(makeElement('small','','탄소 감축(참고)'),makeElement('strong','','—'));
+ row.append(c1,c2);
+ hero.append(big,row);
+ hero.onclick=()=>walletBurst(hero);
+ b.append(hero);
+ walletCountUp(big,WALLET_DEMO.length,'건');
+ walletCountUp(c1.querySelector('strong'),totalPt,'원');
+
+ const chips=makeElement('div','wal-chips');
+ ['🔥 3일 연속 영수증','☕ 이번 주 커피 3잔','🌍 지구가 웃어요'].forEach(t=>chips.append(makeElement('span','wal-chip',t)));
+ b.append(chips);
+
+ b.append(makeElement('div','wal-sec','🧾 전자영수증 내역'));
+ WALLET_DEMO.forEach((r,i)=>{
+  const it=makeElement('button','wal-item');
+  it.type='button';it.style.animationDelay=(i*70)+'ms';
+  it.append(makeElement('span','wal-ic',r.emoji));
+  const info=makeElement('span','wal-info');
+  info.append(makeElement('strong','',r.name),makeElement('small','',r.meta));
+  const amt=makeElement('span','wal-amt');
+  amt.append(makeElement('strong','',number(r.amt)+'원'),makeElement('em','','+'+r.pt+'원'));
+  it.append(info,amt);
+  it.onclick=()=>{
+   if(it.classList.contains('got'))return;it.classList.add('got');
+   const pop=makeElement('span','wal-pop','+'+r.pt+'원');it.append(pop);setTimeout(()=>pop.remove(),800);
+   notify('전자영수증 '+r.pt+'원 모았어요!');
+  };
+  b.append(it);
+ });
+ b.append(makeParagraph('지금은 화면 예시예요. 참여 매장에서 카드로 결제하면 승인내역을 받아 전자영수증이 저절로 발급되고 탄소중립포인트 10원이 붙어요.','note'));
+ b.append(makeParagraph('탄소 감축량은 참고 표시용이고, 기준 수치는 공식 확인 중이에요.','note'));
+}
 function renderShop(){showPanel('shop','작은 별상점','기존 포인트를 보관하는 곳');const s=getSession(),b=el('panelBody');b.append(makeParagraph('기존에 가지고 있던 포인트와 주문 기록은 그대로 유지돼요. 새 게임에서는 미션 성공 보상을 별도로 주지 않아요.'));b.append(makeElement('div','metric',s.user?`${number(s.profile?.point)} P`:'로그인 필요'));b.append(makeParagraph('⚠️ 구매·결제·배송 기능은 아직 게임 안으로 옮기는 중이어서 이 화면에서는 결제가 실행되지 않아요. 잘못된 주문이나 포인트 차감을 막기 위한 조치예요.','status'));}
 /* ── 내 정보(계정) 화면 ───────────────────────────────────────────────────
    위쪽 닉네임 칩을 누르면 열립니다. 로그아웃은 여기 한 곳에 모으고,
@@ -1161,12 +1221,12 @@ el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();notify('�
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{if(nearTraveler)greetVisitor(nearTraveler.uid)};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
-const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,guide:renderGuide};
+const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,guide:renderGuide,wallet:renderWallet};
 const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:renderShareScreen,sound:renderSoundScreen,visibility:renderVisibilityScreen,account:openAccountOrLogin};
 function renderMenuHome(){
  showPanel('menu','메뉴','뽀송별');const b=el('panelBody');
  const grid=document.createElement('div');grid.className='menu-grid';
- const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['guide','⚙️','안내'],['music','🎵','음악']];
+ const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['wallet','💳','지갑'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['guide','⚙️','안내'],['music','🎵','음악']];
  for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}
  b.append(grid);
  /* 함께 머무는 별의 설정은 각각 따로 연 화면에서 다룹니다(2026-12-25). */
@@ -1180,7 +1240,7 @@ function renderMenuHome(){
 }
 if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();else renderMenuHome()};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;
-document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide,wallet:renderWallet}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const y=engine.yaw,f=[-Math.sin(y),-Math.cos(y)],r=[Math.cos(y),-Math.sin(y)];const v=k==='w'?f:k==='s'?[-f[0],-f[1]]:k==='a'?[-r[0],-r[1]]:r;engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
 observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):'로그인';el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:(isAppShell()?'이메일로 로그인':'Google로 로그인');stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
  /* 로그인·로그아웃이 끝나면 열려 있는 내 정보·로그인 화면을 그 상태로 다시 그립니다. */

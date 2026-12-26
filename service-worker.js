@@ -14,9 +14,10 @@
 // 2026-12-22: 홈페이지를 탭별 페이지(index·company·business·program·library·notice·careers·contact)로 나누고 공용 site.css를 넣어 CACHE v50으로 올립니다.
 // 2026-12-22: 앵커 도착 지점에 scroll-margin을 넣어 site.css를 v2로 올리고 CACHE v51로 올립니다.
 // 2026-12-25: 함께 머무는 별 패널 축소·☰ 메뉴 위쪽 이동·토끼 위 인사/대화 아이콘 — style.css v21, main.js v53, engine.js v24, travelers.js v7, i18n.js v40, CACHE v52.
+// 2026-12-26: 뽀송별(/game/) 안에 '내 지갑'(전자영수증 예시 화면) 패널 추가 — style.css v23, main.js v55, CACHE v55.
 // 2026-12-26: 뽀송별 웹에 '내 지갑' 탭(전자영수증 예시 화면) 추가 — CACHE v54.
 // 2026-12-25: 인사·대화를 별 위에서(패널 없이) — 토끼 손 흔들기+머리 위 말풍선, 화면 맨 아래 얇은 대화 바, ☰ 메뉴 안 별도 화면(여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인) — style.css v22, main.js v54, engine.js v25, travelers.js v8, i18n.js v41, CACHE v53.
-const CACHE = 'pposong-live-v54-20261226';
+const CACHE = 'pposong-live-v55-20261226';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

@@ -511,6 +511,26 @@ function showStarDetail(mission,st){
  box.append(makeElement('small','',st?.action?`AI 판독 · “${st.action}”`:'AI 판독 · 판독하기 어려워요'));
  if(f)box.append(makeElement('small','',`${f.symbol} ${f.name}이 함께했어요`));
 }
+/* 내 지갑 — 전자영수증 예시 화면 (2026-12-26 추가, VAN 연동 전) */
+const WALLET_DEMO=[
+ {name:'○○카페 삼성점 (예시)',meta:'12.26 14:12 · 승인 04512831',amt:6500,pt:10},
+ {name:'○○생협 강남점 (예시)',meta:'12.26 11:03 · 승인 04491172',amt:12300,pt:10},
+ {name:'○○카페 역삼점 (예시)',meta:'12.25 16:40 · 승인 04410598',amt:4800,pt:10},
+ {name:'○○베이커리 논현점 (예시)',meta:'12.25 09:22 · 승인 04402733',amt:8200,pt:10},
+ {name:'○○카페 대치점 (예시)',meta:'12.24 15:05 · 승인 04371902',amt:5500,pt:10}
+];
+function renderWallet(){
+ showPanel('wallet','내 지갑','카드로 결제하면 전자영수증이 여기에 저절로 쌓여요');
+ const b=el('panelBody');
+ b.append(makeParagraph('지금은 화면 예시예요. 참여 매장에서 카드로 결제하면 전자영수증이 자동으로 발급되고, 탄소중립포인트 10원이 붙어요.','status'));
+ b.append(makeElement('small','note','이번 달 전자영수증 · 예시 화면'));
+ b.append(makeElement('div','metric',`${WALLET_DEMO.length}건 · ${number(WALLET_DEMO.reduce((a,r)=>a+r.pt,0))}원`));
+ b.append(makeElement('small','note','탄소 감축량(참고) · 기준 수치 확인 중'));
+ b.append(makeElement('div','divider'));
+ WALLET_DEMO.forEach(r=>{const it=makeElement('div','item',r.name);it.append(makeElement('small','',`${r.meta} · +${r.pt}원`));it.append(makeElement('strong','',` ${number(r.amt)}원`));b.append(it)});
+ b.append(makeElement('div','divider'));
+ b.append(makeParagraph('탄소 감축량은 참고 표시용이고, 기준 수치는 공식 확인 중이에요.','note'));
+}
 function renderShop(){showPanel('shop','작은 별상점','기존 포인트를 보관하는 곳');const s=getSession(),b=el('panelBody');b.append(makeParagraph('기존에 가지고 있던 포인트와 주문 기록은 그대로 유지돼요. 새 게임에서는 미션 성공 보상을 별도로 주지 않아요.'));b.append(makeElement('div','metric',s.user?`${number(s.profile?.point)} P`:'로그인 필요'));b.append(makeParagraph('⚠️ 구매·결제·배송 기능은 아직 게임 안으로 옮기는 중이어서 이 화면에서는 결제가 실행되지 않아요. 잘못된 주문이나 포인트 차감을 막기 위한 조치예요.','status'));}
 /* ── 내 정보(계정) 화면 ───────────────────────────────────────────────────
    위쪽 닉네임 칩을 누르면 열립니다. 로그아웃은 여기 한 곳에 모으고,
@@ -911,11 +931,11 @@ el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();notify('�
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{nearTravelerFocus=nearTraveler?.uid||null;renderFriends()};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
-const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide};
-function renderMenuHome(){showPanel('menu','메뉴','뽀송별');const b=el('panelBody');const grid=document.createElement('div');grid.className='menu-grid';const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['friends','🐰','친구'],['guide','⚙️','안내'],['music','🎵','음악']];for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}b.append(grid)}
+const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide,wallet:renderWallet};
+function renderMenuHome(){showPanel('menu','메뉴','뽀송별');const b=el('panelBody');const grid=document.createElement('div');grid.className='menu-grid';const items=[['quests','🌱','미션'],['play','🎮','별놀이'],['bag','🎒','가방'],['wallet','💳','지갑'],['home','🪴','꾸미기'],['records','📖','기록'],['shop','🏡','상점'],['friends','🐰','친구'],['guide','⚙️','안내'],['music','🎵','음악']];for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}b.append(grid)}
 if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();else renderMenuHome()};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=()=>{const s=getSession();if(s.user&&!s.user.isAnonymous){renderAccount();return}login().catch(e=>notify('로그인 실패: '+(e?.message||'알 수 없는 오류')))};
-document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide}[b.dataset.panel]||renderGuide)());
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,guide:renderGuide,wallet:renderWallet}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const y=engine.yaw,f=[-Math.sin(y),-Math.cos(y)],r=[Math.cos(y),-Math.sin(y)];const v=k==='w'?f:k==='s'?[-f[0],-f[1]]:k==='a'?[-r[0],-r[1]]:r;engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
 observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):'로그인';el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:(isAppShell()?'이메일로 로그인':'Google로 로그인');stats();if(user&&!user.isAnonymous&&panelKind==='mission'&&activeMission)selectMission(activeMission);
  /* 로그인·로그아웃이 끝나면 열려 있는 내 정보·로그인 화면을 그 상태로 다시 그립니다. */

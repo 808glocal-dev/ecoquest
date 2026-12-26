@@ -5,17 +5,69 @@ const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-q
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
 export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});return()=>listeners.delete(fn)}
+/* ── 로그인 상태 유지·멈춤 방지 (2026-12-27) ──────────────────────────────
+   · 앱 껍데기(iOS WKWebView capacitor://localhost)에서는 Firebase 기본 IndexedDB 저장이
+     로그인 중 멈추거나 앱을 껐다 켤 때 세션을 잃는 일이 있어(이용자 신고 12-27),
+     앱에서는 localStorage 저장(browserLocalPersistence)을 씁니다. 로그아웃 전까지 유지됩니다.
+   · 같은 로그인 값을 네이티브 저장소(Capacitor Preferences)에도 한 벌 복사해 두었다가
+     WebView 저장소가 비어 있으면 앱을 켠 직후 되돌립니다.
+   · 모든 네트워크 단계에 타임아웃을 둬서 '로그인하는 중…'·'잠시만 기다려 주세요.'에 영구히 잠기지 않습니다. */
+const FB_VER='12.19.0';
+const AUTH_MIRROR_KEY='pposong.auth.mirror';
+const authStorageKey=()=>`firebase:authUser:${CONFIG.apiKey}:[DEFAULT]`;
+function withTimeout(promise,ms,message){
+ let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error(message||'응답이 오지 않아요. 잠시 뒤 다시 시도해 주세요.'),{code:'app/timeout'})),ms)});
+ return Promise.race([Promise.resolve(promise),timeout]).finally(()=>clearTimeout(timer));
+}
+function prefsPlugin(){try{const p=nativePlugins();return p&&p.Preferences&&typeof p.Preferences.get==='function'?p.Preferences:null}catch(e){return null}}
+async function restoreAuthMirror(){
+ try{
+  const P=prefsPlugin();if(!P)return;
+  const key=authStorageKey();let cur='';try{cur=localStorage.getItem(key)||''}catch(e){}
+  if(cur)return;
+  const res=await withTimeout(P.get({key:AUTH_MIRROR_KEY}),2500,'');
+  const value=res&&res.value;
+  if(value){try{localStorage.setItem(key,value)}catch(e){}}
+ }catch(e){console.warn('[auth] 저장해 둔 로그인을 되돌리지 못했어요',e&&e.message||e)}
+}
+function saveAuthMirror(){
+ try{
+  const P=prefsPlugin();if(!P)return;
+  const value=localStorage.getItem(authStorageKey());
+  if(value)Promise.resolve(P.set({key:AUTH_MIRROR_KEY,value})).catch(()=>{});
+ }catch(e){}
+}
+async function clearAuthMirror(){try{const P=prefsPlugin();if(P)await P.remove({key:AUTH_MIRROR_KEY})}catch(e){}}
 export async function initializeSession(){if(initPromise)return initPromise;initPromise=(async()=>{try{
- const fa=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js');
- A=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js');
- F=await import('https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js');
- const app=fa.getApps().length?fa.getApps()[0]:fa.initializeApp(CONFIG);auth=A.getAuth(app);db=F.getFirestore(app);
- A.getRedirectResult(auth).catch(e=>console.warn('리디렉트 결과 확인 실패',e?.code||e));
+ const fa=await import('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-app.js');
+ A=await import('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-auth.js');
+ F=await import('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-firestore.js');
+ const app=fa.getApps().length?fa.getApps()[0]:fa.initializeApp(CONFIG);
+ await restoreAuthMirror();
+ if(isAppShell()){
+  /* 앱: localStorage 저장을 먼저 씁니다(IndexedDB 저장은 WKWebView 에서 멈추거나 사라질 수 있음). */
+  try{auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence]})}
+  catch(e){
+   auth=A.getAuth(app);
+   try{await withTimeout(A.setPersistence(auth,A.browserLocalPersistence),3000,'')}catch(err){console.warn('로그인 저장 방식 설정 실패',err?.code||err)}
+  }
+ }else{
+  auth=A.getAuth(app);
+  /* 웹 브라우저에서 구글 로그인 리디렉트로 돌아온 결과를 받습니다(앱 안에서는 쓰지 않음). */
+  A.getRedirectResult(auth).catch(e=>console.warn('리디렉트 결과 확인 실패',e?.code||e));
+ }
+ db=F.getFirestore(app);
  A.onAuthStateChanged(auth,async next=>{
   /* 로그아웃하면 남아 있던 접속 문서를 바로 지웁니다(다른 여행자에게 보이지 않게). */
-  if(!next&&user&&db){try{await F.deleteDoc(F.doc(db,'pposongPresence',user.uid))}catch(e){console.warn('접속 문서 정리 실패',e?.code||e)}}
-  user=next;profile=null;if(user){try{profile=await fetchProfile()}catch(e){console.warn('회원 읽기 실패',e);}}ready=true;emit()});
- }catch(e){ready=true;emit();console.warn('Firebase 연결 불가: 체험 모드로 계속 진행',e)}})();return initPromise}
+  if(!next&&user&&db){try{await withTimeout(F.deleteDoc(F.doc(db,'pposongPresence',user.uid)),2500,'')}catch(e){console.warn('접속 문서 정리 실패',e?.code||e)}}
+  user=next;profile=null;
+  if(user){try{profile=await withTimeout(fetchProfile(),5000,'회원 정보 응답 없음')}catch(e){console.warn('회원 읽기 실패',e);}}
+  if(user)saveAuthMirror();
+  ready=true;emit();
+ });
+ /* 토큰이 갱신될 때마다 네이티브 복사본도 새로 씁니다. */
+ try{if(typeof A.onIdTokenChanged==='function')A.onIdTokenChanged(auth,u=>{if(u)saveAuthMirror()})}catch(e){}
+ }catch(e){ready=true;initPromise=null;emit();console.warn('Firebase 연결 불가: 체험 모드로 계속 진행',e)}})();return initPromise}
 /* ── 구글 로그인 ───────────────────────────────────────────────────────────
    구글은 앱 웹뷰 안의 OAuth 를 disallowed_useragent 로 막습니다. 그래서 앱(뽀송별)에서는
    웹뷰 대신 크롬 커스텀 탭으로 /app-auth.html 을 열어 로그인하고, 끝나면 그 페이지가
@@ -141,7 +193,7 @@ export async function login(){
    회원 문서 users/{uid} 는 기존 홈페이지 loadUser() 와 같은 모양으로 만들고,
    닉네임은 기존 nickname_unique_patch 와 같은 방식(users 에서 nickname 검색)으로 겹침을 봅니다. */
 export const NICKNAME_MIN=2,NICKNAME_MAX=12,PASSWORD_MIN=6;
-let emailAuthBusy=false;
+let emailAuthBusy=false,emailAuthPromise=null;
 export function cleanNickname(v){return String(v??'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,NICKNAME_MAX)}
 /* 이메일·비밀번호 로그인에서 난 오류를 화면에 보여 줄 한국어 문장으로 바꿉니다. */
 export function emailAuthMessage(err){
@@ -158,12 +210,15 @@ export function emailAuthMessage(err){
   case 'auth/too-many-requests':return '잠시 뒤에 다시 시도해 주세요.';
   case 'auth/network-request-failed':return '인터넷 연결을 확인해 주세요.';
   case 'auth/operation-not-allowed':return '지금은 이메일 로그인을 쓸 수 없어요. 웹사이트에서 구글로 로그인해 주세요.';
+  case 'app/timeout':return (err&&err.message)||'응답이 오지 않아요. 잠시 뒤 다시 시도해 주세요.';
  }
- if(!code&&err&&err.message)return String(err.message);
+ if(err&&err.message&&(!code||!code.startsWith('auth/')))return String(err.message);
  return '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 }
 async function ensureAuthModule(){
- if(!auth){await initializeSession();if(!auth)throw Error('로그인 연결을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}
+ if(auth)return;
+ try{await initializeSession()}catch(e){}
+ if(!auth)throw Error('로그인 연결을 만들지 못했어요. 인터넷 연결을 확인해 주세요.');
 }
 /* 로그인하지 않고 둘러보느라 생긴 익명 접속 문서를 정리합니다(로그아웃과 같은 정리). */
 async function dropAnonymousPresence(u){try{if(u&&u.isAnonymous&&db)await F.deleteDoc(F.doc(db,'pposongPresence',u.uid))}catch(e){console.warn('익명 접속 문서 정리 실패',e?.code||e)}}
@@ -194,46 +249,57 @@ export async function isNicknameTaken(nickname){
   return s.docs.length>0;
  }catch(e){console.warn('[auth] 닉네임 중복 확인을 못 했어요',e?.code||e);return null}
 }
+/* 로그인·가입 요청은 하나만 진행하고, 버튼을 연달아 눌러도 같은 요청을 함께 기다립니다.
+   2026-12-27: 오프라인에서 dropAnonymousPresence(Firestore 쓰기)가 끝나지 않아 emailAuthBusy 가
+   영구히 잠겨 '잠시만 기다려 주세요.'만 뜨던 버그를 고쳤습니다. 모든 단계에 타임아웃이 있습니다. */
+const LOGIN_STEP_TIMEOUT={init:12000,presence:1500,signin:20000,profile:5000};
 export async function signInWithEmail(email,password){
- await ensureAuthModule();
  const mail=String(email||'').trim(),pw=String(password||'');
  if(!mail)throw Error('이메일을 입력해 주세요.');
  if(!pw)throw Error('비밀번호를 입력해 주세요.');
- if(emailAuthBusy)throw Error('잠시만 기다려 주세요.');
+ if(emailAuthPromise)return emailAuthPromise;
  emailAuthBusy=true;
- try{
-  await dropAnonymousPresence(auth.currentUser);
-  const cred=await A.signInWithEmailAndPassword(auth,mail,pw);
-  /* 예전 구글·카카오 계정으로 들어와 users 문서가 없으면 여기서 만들어 줍니다. */
-  try{await ensureProfileDocument(cred.user,'')}catch(e){console.warn('회원 문서 준비 실패',e?.code||e)}
-  user=cred.user;
-  try{profile=await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}
-  ready=true;emit();
-  return cred.user;
- }finally{emailAuthBusy=false}
+ emailAuthPromise=(async()=>{
+  try{
+   await withTimeout(ensureAuthModule(),LOGIN_STEP_TIMEOUT.init,'로그인 준비가 오래 걸려요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   /* 익명 접속 문서 정리는 최대 1.5초만 기다립니다(오프라인일 때 Firestore 쓰기가 멈춰 로그인이 막히는 일 방지). */
+   try{await withTimeout(dropAnonymousPresence(auth.currentUser),LOGIN_STEP_TIMEOUT.presence,'')}catch(e){console.warn('익명 접속 정리 건너뜀',e?.code||e)}
+   const cred=await withTimeout(A.signInWithEmailAndPassword(auth,mail,pw),LOGIN_STEP_TIMEOUT.signin,'로그인 응답이 오지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   user=cred.user;ready=true;
+   /* 예전 구글·카카오 계정으로 들어와 users 문서가 없으면 만들어 줍니다. 최대 5초만 기다리고, 늦으면 뒤에서 이어서 처리합니다. */
+   withTimeout((async()=>{await ensureProfileDocument(cred.user,'');const p=await fetchProfile();if(user&&p)emit()})(),LOGIN_STEP_TIMEOUT.profile,'').catch(e=>console.warn('회원 문서 준비 실패',e?.code||e));
+   profile=await withTimeout(fetchProfile(),LOGIN_STEP_TIMEOUT.profile,'').catch(e=>{console.warn('회원 정보 새로고침 실패',e?.code||e);return null});
+   emit();
+   return cred.user;
+  }finally{emailAuthBusy=false;emailAuthPromise=null}
+ })();
+ return emailAuthPromise;
 }
 export async function signUpWithEmail(email,password,nickname){
- await ensureAuthModule();
  const mail=String(email||'').trim(),pw=String(password||''),nick=cleanNickname(nickname);
  if(!mail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))throw Error('이메일 주소를 다시 확인해 주세요.');
  if(pw.length<PASSWORD_MIN)throw Error('비밀번호는 6자 이상으로 정해 주세요.');
  const nickLen=[...nick].length;
  if(nickLen<NICKNAME_MIN||nickLen>NICKNAME_MAX)throw Error('닉네임은 2~12글자로 정해 주세요.');
- if(emailAuthBusy)throw Error('잠시만 기다려 주세요.');
+ if(emailAuthPromise)return emailAuthPromise;
  emailAuthBusy=true;
- try{
-  const taken=await isNicknameTaken(nick);
-  if(taken===true)throw Error('이미 쓰는 닉네임이에요. 다른 닉네임을 정해 주세요.');
-  await dropAnonymousPresence(auth.currentUser);
-  const cred=await A.createUserWithEmailAndPassword(auth,mail,pw);
-  try{await A.updateProfile(cred.user,{displayName:nick})}catch(e){console.warn('닉네임 설정 실패',e)}
-  try{await ensureProfileDocument(cred.user,nick)}
-  catch(e){console.warn('회원 문서 만들기 실패',e);throw Error('가입은 됐는데 회원 정보를 저장하지 못했어요. 잠시 뒤 로그인해 보세요.')}
-  user=cred.user;
-  try{profile=await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}
-  ready=true;emit();
-  return cred.user;
- }finally{emailAuthBusy=false}
+ emailAuthPromise=(async()=>{
+  try{
+   await withTimeout(ensureAuthModule(),LOGIN_STEP_TIMEOUT.init,'회원가입 준비가 오래 걸려요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   let taken=null;try{taken=await withTimeout(isNicknameTaken(nick),3000,'')}catch(e){console.warn('닉네임 확인 건너뜀',e?.code||e)}
+   if(taken===true)throw Error('이미 쓰는 닉네임이에요. 다른 닉네임을 정해 주세요.');
+   try{await withTimeout(dropAnonymousPresence(auth.currentUser),LOGIN_STEP_TIMEOUT.presence,'')}catch(e){console.warn('익명 접속 정리 건너뜀',e?.code||e)}
+   const cred=await withTimeout(A.createUserWithEmailAndPassword(auth,mail,pw),LOGIN_STEP_TIMEOUT.signin,'가입 응답이 오지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   try{await withTimeout(A.updateProfile(cred.user,{displayName:nick}),3000,'')}catch(e){console.warn('닉네임 설정 실패',e)}
+   try{await withTimeout(ensureProfileDocument(cred.user,nick),6000,'')}
+   catch(e){console.warn('회원 문서 만들기 실패',e);throw Error('가입은 됐는데 회원 정보를 저장하지 못했어요. 잠시 뒤 로그인해 보세요.')}
+   user=cred.user;ready=true;
+   profile=await withTimeout(fetchProfile(),LOGIN_STEP_TIMEOUT.profile,'').catch(e=>{console.warn('회원 정보 새로고침 실패',e?.code||e);return null});
+   emit();
+   return cred.user;
+  }finally{emailAuthBusy=false;emailAuthPromise=null}
+ })();
+ return emailAuthPromise;
 }
 /* 비밀번호 재설정 메일을 보냅니다. 메일에 담긴 링크는 웹브라우저에서 열립니다. */
 export async function sendPasswordReset(email){
@@ -243,7 +309,7 @@ export async function sendPasswordReset(email){
  await A.sendPasswordResetEmail(auth,mail);
  return mail;
 }
-export async function logout(){if(auth)await A.signOut(auth)}
+export async function logout(){try{if(auth)await A.signOut(auth)}finally{await clearAuthMirror()}}
 export async function fetchProfile(){if(!user||!db)return null;const s=await F.getDoc(F.doc(db,'users',user.uid));profile=s.exists()?s.data():null;emit();return profile}
 export function getSession(){return{user,profile,ready}}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}

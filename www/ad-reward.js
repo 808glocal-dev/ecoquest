@@ -1,0 +1,459 @@
+/* 뽀송별 보상형 광고·오토 포인트 (1.0.4 · 2026-12-27) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
+   ──────────────────────────────────────────────────────────────────────
+   · 포인트를 주는 곳: ① 미션 사진 인증 완료(기본 5P, 서버 ecoquest/api/pposong-verify.js)
+     ② 보상형 광고 1회 시청(5P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 4시간, 1시간마다 +1P 자동 적립)
+   · 미션 2배: 인증 후 광고를 보면 +5P 더(총 10P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요.
+   · 전자영수증(내 지갑)에는 우리 포인트를 얹지 않습니다(기술원 10원 제도 그대로).
+   · 클라이언트는 포인트를 직접 쓰지 않습니다. 서버(/api/pposong-ad-reward)가 트랜잭션으로 적립·차감합니다.
+   · 웹 브라우저에서는 AdMob 광고를 띄울 수 없으므로(adRewardAvailable() === false) 광고 버튼을 숨기고
+     '앱에서 광고를 보면 …' 안내만 보여 줍니다. 앱(Android·iOS)에서는 실제 보상형 광고가 뜹니다.
+   · 뽀송별은 만 14세 미만도 쓰는 앱 → 아동 대상 광고(tagForChildDirectedTreatment:true)와
+     비개인화 광고(npa:true)만 씁니다. 맞춤 광고·IDFA/ATT(requestTrackingAuthorization)는 요청하지 않습니다.
+   · 숫자는 모두 아래 AD_REWARD 한 곳에서 바꿉니다. 서버 ecoquest/api/pposong-ad-reward.js 의 REWARD·SHOP 과 같은 값이어야 합니다.
+*/
+export const AD_REWARD = Object.freeze({
+  enabled: true, // 1.0.4: 켬. 앱(Android·iOS)에서 AdMob 플러그인이 있을 때만 광고 버튼이 보입니다.
+  testMode: true, // ← 검증 중에는 Google 테스트 광고. 스토어 제출 전에 false 로 바꿔 주세요.
+  publisherId: 'pub-5642056067207123', // AdMob 게시자 ID — app-ads.txt 에 들어감
+  appId: {
+    android: 'ca-app-pub-5642056067207123~6638263092', // kr.ecoquest.app → AndroidManifest admob_app_id
+    ios: 'ca-app-pub-5642056067207123~9671620545',     // Puffstar 뽀송별 (6848208844) → Info.plist GADApplicationIdentifier
+  },
+  adUnitId: {
+    android: 'ca-app-pub-5642056067207123/1217223488', // Puffstar_Android_Rewarded_Point (보상형)
+    ios: 'ca-app-pub-5642056067207123/6604960731',     // Puffstar_iOS_Rewarded_Point (보상형)
+  },
+  /* 아동 대상 정책(2026-12-27 확정) — 만 14세 미만 이용 앱. 맞춤 광고·IDFA/ATT 추적 미사용. */
+  tagForChildDirectedTreatment: true,
+  nonPersonalizedAds: true,
+  pointsPerAd: 5,        // 광고 1회 시청 보상(확정) — 하루 5회 한도 → 하루 최대 25P
+  dailyLimit: 5,
+  missionBasePoints: 5,  // 미션 인증 기본 5P
+  missionDoubleBonus: 5, // 미션 2배(광고) 추가분 → 총 10P
+  boost: { hours: 4, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 4시간 동안 1시간마다 +1P
+  autoWalkBoost: { minutes: 10, speed: 1.75 },        // 토끼 자동 산책: 광고 1회 → 10분 동안 산책 속도 1.75배
+  co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
+  claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
+});
+
+/* 앱 안 디지털 상점(포인트 전용 · 현금·실물 없음). 서버 SHOP 목록·가격과 같은 값. */
+export const SHOP_ITEMS = Object.freeze([
+  { id: 'shop-mat', name: '별빛 돗자리', emoji: '🌟', price: 30, desc: '별빛이 반짝이는 돗자리 — 내 쉼터에 놓을 수 있어요' },
+  { id: 'shop-lamp', name: '달빛 조명', emoji: '🌙', price: 50, desc: '은은한 달빛으로 쉼터를 밝혀 주는 조명' },
+  { id: 'shop-chair', name: '구름 의자', emoji: '☁️', price: 80, desc: '폭신한 구름처럼 생긴 의자' },
+]);
+
+const USAGE_KEY = 'pposong.adReward.usage';     // {uid, day, count} — 버튼 표시용. 기준은 서버
+const PENDING_KEY = 'pposong.adReward.pending'; // {uid, day, claimId, body} — 광고는 봤는데 적립이 밀린 건
+const PLACEMENT = 'pposong_ad_reward';
+
+function capGlobal() { try { return (typeof window !== 'undefined' && window.Capacitor) || null; } catch (e) { return null; } }
+function platform() {
+  const c = capGlobal();
+  try { return c && typeof c.getPlatform === 'function' ? c.getPlatform() : String((c && c.platform) || 'web'); } catch (e) { return 'web'; }
+}
+/* 네이티브에 AdMob 플러그인이 실려 있을 때만 Capacitor 프록시를 만듭니다(별도 번들러 불필요). */
+function admob() {
+  const c = capGlobal(); if (!c) return null;
+  try {
+    const p = c.Plugins && c.Plugins.AdMob;
+    if (p && typeof p.prepareRewardVideoAd === 'function') return p;
+    if (typeof c.registerPlugin === 'function' && typeof c.isPluginAvailable === 'function' && c.isPluginAvailable('AdMob')) return c.registerPlugin('AdMob');
+  } catch (e) { console.warn('[ad-reward] AdMob 플러그인을 찾지 못했어요', e && e.message); }
+  return null;
+}
+function hasRealUnitId(id) { return typeof id === 'string' && id.length > 10 && !/X{4,}/.test(id); }
+
+/* 광고를 띄울 수 있는 상태인지 — 웹에서는 항상 false. */
+export function adRewardAvailable() {
+  if (!AD_REWARD.enabled) return false;
+  const pf = platform();
+  if (pf !== 'ios' && pf !== 'android') return false;
+  if (!hasRealUnitId(AD_REWARD.adUnitId[pf])) return false;
+  return !!admob();
+}
+
+export function kstDay() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+function readJSON(key) { try { const v = JSON.parse(localStorage.getItem(key) || ''); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
+function writeJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 저장 못 해도 화면은 계속 */ } }
+function readUsage(uid) {
+  const today = kstDay(), u = readJSON(USAGE_KEY);
+  if (!u || u.uid !== uid || u.day !== today) return { uid, day: today, count: 0 };
+  return { uid, day: today, count: Math.max(0, Number(u.count) || 0) };
+}
+function writeUsage(uid, count) { writeJSON(USAGE_KEY, { uid, day: kstDay(), count: Math.max(0, Number(count) || 0) }); }
+function readPending(uid) { const p = readJSON(PENDING_KEY); return p && p.uid === uid && p.day === kstDay() && p.claimId ? p : null; }
+function writePending(uid, claimId, body) { writeJSON(PENDING_KEY, { uid, day: kstDay(), claimId, body: body || {}, at: Date.now() }); }
+function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* 무시 */ } }
+function newClaimId() {
+  try { if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID().replace(/-/g, ''); } catch (e) { /* 무시 */ }
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+/* ── 보상 상태(모듈 하나로 공유) ─────────────────────────────────────────── */
+let rewardStatus = {
+  known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
+  remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
+  boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
+};
+const statusListeners = new Set();
+export function getRewardStatus() { return rewardStatus; }
+export function onRewardStatus(fn) { statusListeners.add(fn); return () => statusListeners.delete(fn); }
+function applyServer(r, user) {
+  if (!r || !r.ok) return;
+  const todayCount = Number(r.todayCount) || 0;
+  const b = r.boost && typeof r.boost === 'object' ? r.boost : { active: false };
+  rewardStatus = {
+    known: true, uid: user && user.uid ? user.uid : '',
+    balance: Number(r.balance) || 0,
+    todayCount,
+    dailyLimit: Number(r.dailyLimit) || AD_REWARD.dailyLimit,
+    remaining: r.remaining != null ? Math.max(0, Number(r.remaining)) : Math.max(0, AD_REWARD.dailyLimit - todayCount),
+    pointsPerAd: Number(r.pointsPerAd) || AD_REWARD.pointsPerAd,
+    boost: {
+      active: !!b.active, since: Number(b.since) || 0, until: Number(b.until) || 0,
+      ticks: Number(b.ticks) || 0, maxTicks: Number(b.maxTicks) || 0,
+      pointsPerHour: Number(b.pointsPerHour) || AD_REWARD.boost.pointsPerHour,
+    },
+  };
+  if (user && user.uid) writeUsage(user.uid, todayCount);
+  statusListeners.forEach(f => { try { f(rewardStatus); } catch (e) { /* 무시 */ } });
+}
+
+/* ── 숫자·문구 도우미 ───────────────────────────────────────────────────── */
+export function fmtNum(n) { return (Number(n) || 0).toLocaleString('ko-KR'); }
+export function fmtCo2G(g) {
+  const v = Math.max(0, Number(g) || 0);
+  if (v >= 1000) return `${(v / 1000).toFixed(2)}kg CO₂`;
+  if (v >= 100) return `${Math.round(v)}g CO₂`;
+  return `${v.toFixed(1)}g CO₂`;
+}
+export function co2FromPoints(points) { return (Number(points) || 0) * AD_REWARD.co2PerPointG; }
+export function boostRemainingMs(st) {
+  const b = st && st.boost; if (!b || !b.active || !b.until) return 0;
+  return Math.max(0, Number(b.until) - Date.now());
+}
+export function fmtDuration(ms) {
+  const m = Math.max(0, Math.ceil(Number(ms) / 60000));
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h > 0 ? `${h}시간 ${mm}분` : `${mm}분`;
+}
+
+/* ── '팡팡' 보상 피드백: 숫자가 톡 튀어오르는 토스트 ─────────────────────── */
+export function popReward(title, sub = '') {
+  try {
+    if (typeof document === 'undefined' || !document.body) return;
+    const prev = document.querySelectorAll('.reward-pop');
+    prev.forEach(n => { if (prev.length >= 2) n.remove(); });
+    const el = document.createElement('div');
+    el.className = 'reward-pop';
+    el.setAttribute('role', 'status');
+    const t = document.createElement('strong'); t.textContent = title;
+    el.append(t);
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; el.append(s); }
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2100);
+  } catch (e) { /* 무시 */ }
+}
+
+/* ── 서버 통신 ──────────────────────────────────────────────────────────── */
+async function postClaim(user, body) {
+  const token = await user.getIdToken();
+  const res = await fetch(AD_REWARD.claimUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || '포인트 적립에 실패했어요'), { status: res.status });
+  return data;
+}
+
+/* 동의(UMP) → SDK 초기화. 앱을 켜 둔 동안 한 번만 성공하면 다시 하지 않습니다. */
+let readyPromise = null;
+async function ensureSdkReady() {
+  if (readyPromise) return readyPromise;
+  readyPromise = (async () => {
+    const P = admob();
+    if (!P) throw Object.assign(new Error('광고 모듈을 찾지 못했어요'), { code: 'NO_PLUGIN' });
+    let info = typeof P.requestConsentInfo === 'function' ? await P.requestConsentInfo() : { canRequestAds: true };
+    if (info && info.isConsentFormAvailable && info.status === 'REQUIRED' && typeof P.showConsentForm === 'function') info = await P.showConsentForm();
+    if (info && info.canRequestAds === false) throw Object.assign(new Error('광고 동의가 필요해요'), { code: 'CONSENT' });
+    /* 아동 대상(TFCD TRUE)으로 초기화. iOS ATT(requestTrackingAuthorization)는 부르지 않습니다. */
+    await P.initialize({ tagForChildDirectedTreatment: AD_REWARD.tagForChildDirectedTreatment });
+    return P;
+  })().catch(e => { readyPromise = null; throw e; });
+  return readyPromise;
+}
+
+function signedInUser(deps) {
+  try { const s = deps && deps.getSession ? deps.getSession() || {} : {}; const u = s.user; return u && !u.isAnonymous ? u : null; } catch (e) { return null; }
+}
+function say(deps, msg) { try { if (deps && typeof deps.notify === 'function') deps.notify(msg); } catch (e) { /* 무시 */ } }
+async function ensureLogin(deps) {
+  try {
+    if (deps && typeof deps.login === 'function') await deps.login();
+    else if (deps && typeof deps.openLogin === 'function') await deps.openLogin();
+  } catch (e) { say(deps, '로그인 실패: ' + ((e && e.message) || '알 수 없는 오류')); }
+}
+
+/* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */
+export async function showRewardedAd(deps = {}) {
+  if (!adRewardAvailable()) { say(deps, '광고 보상은 뽀송별 앱(안드로이드·아이폰)에서 볼 수 있어요.'); return { ok: false, reason: 'unavailable' }; }
+  const u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); return { ok: false, reason: 'login' }; }
+  try {
+    const P = await ensureSdkReady();
+    const pf = platform(), adId = AD_REWARD.adUnitId[pf];
+    await P.prepareRewardVideoAd({
+      adId,
+      isTesting: AD_REWARD.testMode,
+      npa: AD_REWARD.nonPersonalizedAds, // 비개인화 광고만
+      ssv: { userId: u.uid, customData: PLACEMENT },
+    });
+    try { await P.showRewardVideoAd(); }
+    catch (e) {
+      const code = String((e && e.code) || ''), msg = String((e && e.message) || '');
+      if (code === 'REWARDED_AD_CANCELLED' || /cancel/i.test(code + ' ' + msg)) { say(deps, '광고를 끝까지 보면 포인트를 받을 수 있어요.'); return { ok: false, reason: 'cancelled' }; }
+      throw e;
+    }
+    return { ok: true, user: u };
+  } catch (e) {
+    if (e && (e.code === 'CONSENT' || e.code === 'NO_PLUGIN')) say(deps, e.message || '광고를 볼 수 없어요.');
+    else say(deps, '지금은 광고를 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+    console.warn('[ad-reward] 광고 표시 실패', e && (e.code || e.message));
+    return { ok: false, reason: 'error', message: e && e.message };
+  }
+}
+
+/* 광고 1회를 본 뒤 서버에 적립을 요청합니다. 밀린 적립(pending)은 다음에 자동으로 다시 보냅니다. */
+export async function claimAfterAd(user, kind, extra = {}, deps = {}) {
+  const body = { kind, ...extra };
+  const claimId = newClaimId();
+  writePending(user.uid, claimId, body);
+  try {
+    const r = await postClaim(user, { ...body, claimId, adUnit: AD_REWARD.adUnitId[platform()] || '' });
+    clearPending();
+    applyServer(r, user);
+    try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    return r;
+  } catch (e) {
+    if (e && e.status === 409) clearPending();
+    throw e;
+  }
+}
+
+/* 광고는 봤는데 적립 응답이 밀린 건을 한 번 다시 보냅니다(서버 claimId 중복 제거). */
+export async function flushPending(user) {
+  if (!user || !user.uid) return null;
+  const p = readPending(user.uid);
+  if (!p) return null;
+  try {
+    const r = await postClaim(user, { ...(p.body || {}), claimId: p.claimId });
+    clearPending();
+    applyServer(r, user);
+    if (r && r.granted > 0) popReward(`+${r.granted}P 💫`, `지난번 광고 보상 · 추정 약 ${fmtCo2G(co2FromPoints(r.granted))} 절감`);
+    return r;
+  } catch (e) {
+    if (e && e.status === 409) clearPending();
+    return null;
+  }
+}
+
+/* 서버에서 오늘 횟수·포인트·부스트 상태를 받아옵니다(부스트 자동 적립분 정산 포함). */
+export async function refreshRewardStatus(user, deps = {}) {
+  if (!user || !user.uid) return null;
+  try {
+    await flushPending(user);
+    const r = await postClaim(user, { peek: true });
+    applyServer(r, user);
+    if (r && Number(r.autoGranted) > 0) {
+      popReward(`+${r.autoGranted}P 💫 자동 수확`, `추정 약 ${fmtCo2G(co2FromPoints(r.autoGranted))} 절감`);
+      try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    }
+    return r;
+  } catch (e) { return null; }
+}
+
+/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' */
+export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
+  const ad = await showRewardedAd(deps);
+  if (!ad.ok) return ad;
+  try {
+    const r = await claimAfterAd(ad.user, kind, extra, deps);
+    return { ok: true, user: ad.user, result: r };
+  } catch (e) {
+    say(deps, (e && e.status === 409 ? e.message : '광고는 봤어요. 포인트 적립이 잠시 밀려서 다음에 다시 확인할게요.'));
+    return { ok: false, reason: 'claim', message: e && e.message, user: ad.user };
+  }
+}
+
+/* ── 미션 목록 맨 위: 광고 보고 포인트 받기 + 자동 수확 부스트 카드 ─────── */
+export function mountRewardPanel(container, deps = {}) {
+  if (!container) return null;
+  const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });
+  const mkBtn = deps.makeButton || ((label, cb, o = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = o.className || 'item'; b.textContent = label; b.addEventListener('click', cb); return b; });
+  const mkP = deps.makeParagraph || ((t, cls) => { const p = document.createElement('p'); p.className = cls || 'subtext'; p.textContent = t; return p; });
+  const canAd = adRewardAvailable();
+  const wrap = mk('div', 'group reward-panel');
+  const refs = {};
+
+  /* ① 광고 보고 포인트 받기(앱에서만 버튼) */
+  if (canAd) {
+    const usr = signedInUser(deps);
+    const point = Number(usr && (deps.getSession() || {}).profile && (deps.getSession() || {}).profile.point) || 0;
+    const co2kg = Number(usr && (deps.getSession() || {}).profile && (deps.getSession() || {}).profile.co2) || 0;
+    const card = mk('div', 'item reward-card');
+    card.append(mk('strong', '', '📺 광고 보고 포인트 받기'));
+    card.append(mk('small', '', `광고 한 편을 끝까지 보면 ${AD_REWARD.pointsPerAd}P를 받아요. 하루 ${AD_REWARD.dailyLimit}번까지(최대 ${AD_REWARD.pointsPerAd * AD_REWARD.dailyLimit}P) 받을 수 있어요.`));
+    const meta = mk('small', '', '');
+    const co2 = mk('small', '', usr ? `함께 줄인 추정 CO₂ ${co2kg.toFixed(2)}kg · 내 포인트는 미션·광고·오토로 쌓여요` : '로그인하면 모은 포인트와 추정 CO₂ 감축량이 함께 보여요.');
+    co2.className = 'reward-co2';
+    const btn = mkBtn(`광고 보고 ${AD_REWARD.pointsPerAd}P 받기`, () => runAdCard(), { className: 'primary' });
+    const rule = mk('small', 'note', '광고를 끝까지 보지 않고 닫으면 포인트는 들어가지 않아요. 포인트는 앱 안 상점 아이템에만 쓸 수 있어요. (포인트 환산 CO₂는 추정치예요)');
+    card.append(meta, co2, btn, rule);
+    wrap.append(card);
+    refs.adMeta = meta; refs.adBtn = btn; refs.adCo2 = co2; refs.adRule = rule;
+    let busy = false;
+    function renderAd() {
+      const s = deps.getSession ? deps.getSession() || {} : {};
+      const u = s.user && !s.user.isAnonymous ? s.user : null;
+      if (!u) {
+        meta.textContent = '로그인하면 모은 포인트가 계정에 차곡차곡 쌓여요.';
+        btn.textContent = busy ? '잠시만 기다려 주세요…' : '🔐 로그인하고 광고 보기';
+        btn.disabled = busy; btn.style.opacity = btn.disabled ? '0.55' : '';
+        return;
+      }
+      const st = rewardStatus.known && rewardStatus.uid === u.uid ? rewardStatus : null;
+      const usage = st ? { count: st.todayCount } : readUsage(u.uid);
+      const limit = st ? st.dailyLimit : AD_REWARD.dailyLimit;
+      const remaining = Math.max(0, limit - usage.count);
+      const p = Number(s.profile && s.profile.point);
+      const bal = Number.isFinite(p) ? p : (st ? st.balance : 0);
+      meta.textContent = `내 포인트 ${fmtNum(bal)}P · 오늘 ${usage.count}/${limit}번 받았어요 · 추정 ${fmtCo2G(co2FromPoints(bal))} 절감`;
+      btn.disabled = busy || remaining <= 0;
+      btn.style.opacity = btn.disabled ? '0.55' : '';
+      btn.textContent = busy ? '광고를 불러오고 있어요…' : (remaining <= 0 ? '오늘은 다 받았어요 — 내일 다시 만나요' : `광고 보고 ${AD_REWARD.pointsPerAd}P 받기`);
+    }
+    async function runAdCard() {
+      if (busy) return;
+      const u = signedInUser(deps);
+      if (!u) { await ensureLogin(deps); return; }
+      if (readUsage(u.uid).count >= AD_REWARD.dailyLimit) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderAd(); return; }
+      busy = true; renderAd();
+      const res = await watchAdAndClaim('ad', deps);
+      busy = false;
+      if (res.ok) {
+        const r = res.result || {};
+        const got = Number(r.granted) || AD_REWARD.pointsPerAd;
+        popReward(`+${got}P! 📺`, `광고 보상 · 추정 ${fmtCo2G(co2FromPoints(got))} 절감`);
+        say(deps, `광고를 봤어요! ${got}P를 받았어요. (오늘 ${r.todayCount || usage.count + 1}/${AD_REWARD.dailyLimit})`);
+      }
+      renderAd();
+      refreshRewardStatus(signedInUser(deps), deps);
+    }
+    refs.renderAd = renderAd;
+    renderAd();
+  }
+
+  /* ② 자동 수확 부스트(오토 ①) — 웹에서는 안내만 */
+  {
+    const card = mk('div', 'item reward-card auto-card');
+    card.append(mk('strong', '', '⏳ 자동 수확 부스트'));
+    card.append(mk('small', '', `광고 한 번이면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요.`));
+    const meta = mk('small', '', '');
+    const btn = mkBtn(`광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`, () => runBoost(), { className: 'primary' });
+    card.append(meta);
+    if (canAd) card.append(btn);
+    else card.append(mk('small', 'note', '📱 앱(안드로이드·아이폰)에서 광고를 보면 자동 수확 부스트를 켤 수 있어요.'));
+    wrap.append(card);
+    refs.boostMeta = meta; refs.boostBtn = btn;
+    let busy = false;
+    function renderBoost() {
+      const u = signedInUser(deps);
+      const st = rewardStatus.known && u && rewardStatus.uid === u.uid ? rewardStatus : null;
+      const b = st ? st.boost : null;
+      if (b && b.active) {
+        const rem = boostRemainingMs(rewardStatus);
+        const nextIn = b.ticks < b.maxTicks ? Math.max(0, (b.since + (b.ticks + 1) * 3600000) - Date.now()) : 0;
+        meta.textContent = `켜져 있어요 · 남은 ${fmtDuration(rem)} · 지금까지 +${b.ticks}P 자동 적립` + (nextIn > 0 ? ` · 다음 +${AD_REWARD.boost.pointsPerHour}P까지 ${fmtDuration(nextIn)}` : '');
+        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 더 연장`;
+      } else {
+        meta.textContent = '지금은 꺼져 있어요. 켜 두면 앱을 다시 열 때마다 그동안 쌓인 별빛 포인트가 들어와요.';
+        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`;
+      }
+      if (btn) { btn.disabled = busy || !!(st && st.remaining <= 0 && !(b && b.active)); btn.style.opacity = btn.disabled ? '0.55' : ''; }
+    }
+    async function runBoost() {
+      if (busy) return;
+      const u = signedInUser(deps);
+      if (!u) { await ensureLogin(deps); return; }
+      const st = rewardStatus.known && rewardStatus.uid === u.uid ? rewardStatus : null;
+      if (st && st.remaining <= 0 && !(st.boost && st.boost.active)) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderBoost(); return; }
+      busy = true; renderBoost();
+      const res = await watchAdAndClaim('boost', deps);
+      busy = false;
+      if (res.ok) {
+        const r = res.result || {};
+        const got = Number(r.granted) || AD_REWARD.pointsPerAd;
+        popReward(`+${got}P! ⏳ 자동 수확 시작`, `${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P`);
+        say(deps, `자동 수확 부스트를 켰어요! ${AD_REWARD.boost.hours}시간 동안 별빛 포인트가 저절로 쌓여요.`);
+      }
+      renderBoost();
+      refreshRewardStatus(signedInUser(deps), deps);
+    }
+    refs.renderBoost = renderBoost;
+    renderBoost();
+  }
+
+  /* 추정 CO₂ 안내 */
+  wrap.append(mkP(`추정 CO₂ 감축량은 활동별 추정치예요. 포인트 환산값(1P ≈ ${AD_REWARD.co2PerPointG}g CO₂e)은 전자영수증 1건 기준(한국환경공단 공개 기준)을 참고한 값이며 공식 기준이 아니에요.`, 'note'));
+
+  container.append(wrap);
+  const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} try { refs.renderBoost && refs.renderBoost(); } catch (e) {} };
+  const off = onRewardStatus(redraw);
+  return { redraw, dispose: off };
+}
+
+/* ── 미션 인증 결과 화면: 광고 보고 2배(+5P) 버튼 / 웹 안내 ─────────────── */
+export function mountMissionDouble(container, deps = {}, { missionId, co2Kg = 0, basePoints = AD_REWARD.missionBasePoints } = {}) {
+  if (!container) return null;
+  const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });
+  const mkBtn = deps.makeButton || ((label, cb, o = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = o.className || 'item'; b.textContent = label; b.addEventListener('click', cb); return b; });
+  const total = Number(basePoints) + Number(AD_REWARD.missionDoubleBonus);
+  if (!adRewardAvailable()) {
+    container.append(mk('p', 'note', `📱 앱에서 광고를 보면 이 미션 보상을 2배(총 ${total}P)로 받을 수 있어요. 지금은 기본 ${basePoints}P만 쌓였어요.`));
+    return null;
+  }
+  const box = mk('div', 'reward-double');
+  const btn = mkBtn(`📺 광고 보고 2배 받기 (+${AD_REWARD.missionDoubleBonus}P · 총 ${total}P)`, () => run(), { className: 'primary wide reward-double-btn' });
+  box.append(btn);
+  container.append(box);
+  let busy = false, done = false;
+  async function run() {
+    if (busy || done) return;
+    const u = signedInUser(deps);
+    if (!u) { await ensureLogin(deps); return; }
+    busy = true; btn.disabled = true; btn.textContent = '광고를 불러오고 있어요…';
+    const res = await watchAdAndClaim('mission_double', deps, { missionId });
+    busy = false;
+    if (res.ok) {
+      done = true;
+      const got = Number((res.result || {}).granted) || AD_REWARD.missionDoubleBonus;
+      btn.disabled = true; btn.textContent = `2배 보상 완료! +${AD_REWARD.missionDoubleBonus}P · 총 ${total}P`;
+            popReward(`+${AD_REWARD.missionDoubleBonus}P! 🌟 2배 보상`, `미션 보상 합계 ${total}P · 추정 ${fmtCo2G(co2Kg>0?co2Kg*1000:co2FromPoints(total))} 절감`);
+      say(deps, `광고를 봤어요! 2배 보상 +${AD_REWARD.missionDoubleBonus}P를 받았어요.`);
+      refreshRewardStatus(u, deps);
+    } else {
+      btn.disabled = false; btn.textContent = `📺 광고 보고 2배 받기 (+${AD_REWARD.missionDoubleBonus}P · 총 ${total}P)`;
+    }
+  }
+  return { run };
+}
+
+/* ── 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기(서버 차감) ─────────── */
+export async function spendPoints(user, itemId) {
+  const r = await postClaim(user, { spend: true, itemId });
+  applyServer(r, user);
+  return r;
+}

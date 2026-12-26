@@ -172,6 +172,109 @@
 .login-note.good{color:#a8e6b0}
 .login-note.bad{color:#ffb3b3}
 
+/* 2026-12-25: 함께 머무는 별 패널 축소·정리, ☰ 메뉴를 위쪽으로, 토끼 위 인사·대화 아이콘 */
+#menuBtn{top:calc(70px + env(safe-area-inset-top));bottom:auto;right:12px;width:48px;height:48px;border-radius:15px;font-size:21px;z-index:7}
+#panel{left:auto!important;right:12px!important;top:calc(126px + env(safe-area-inset-top))!important;bottom:auto!important;transform:none!important;width:min(340px,calc(100vw - 40px));max-height:min(56vh,480px);border-radius:20px!important;padding:14px 14px 12px;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+#panel .panel-heading{margin-bottom:10px;flex:0 0 auto}
+#panel h2{font-size:19px;margin:2px 0 0}
+#panel .panel-heading small{font-size:11px}
+#panel .panel-heading button{width:32px;height:32px;font-size:14px;flex:0 0 auto}
+#panelBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}
+#panelBody::-webkit-scrollbar{width:4px}
+#panelBody::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:3px}
+.menu-grid{gap:7px}
+.menu-tile{min-height:58px;padding:7px 3px;border-radius:14px;font-size:11px;gap:3px}
+.menu-tile span{font-size:20px}
+@media(max-width:650px){#actions{max-width:calc(100vw - 16px);bottom:calc(12px + env(safe-area-inset-bottom))}}
+/* 함께 머무는 별: 맨 위에 여행자 목록, 내 소개·공개 설정은 접힌 설정 영역으로 */
+.travelers-heading{font-size:12.5px;margin:0 0 6px}
+#panel .group{gap:7px;margin-bottom:12px}
+#panel .item{padding:9px 11px;border-radius:13px;line-height:1.45;font-size:12.5px}
+#panel .item small{font-size:11px}
+#panel .item.traveler{padding:10px 11px 9px}
+.traveler-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.traveler-head strong{display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;overflow:hidden}
+.traveler-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-mark{flex:0 0 auto;font-size:10px;font-weight:700;color:#ffe9a8;border:1px solid #ffe9a855;background:#ffe9a814;border-radius:8px;padding:2px 5px;line-height:1.2}
+.traveler-actions{gap:5px;flex:0 0 auto;margin-top:0}
+.traveler-actions .pill{padding:6px 9px!important;font-size:11.5px!important;border-radius:11px!important;white-space:nowrap}
+.travelers-note{font-size:12px;line-height:1.55;margin:0 0 8px}
+.travelers .share-state{font-size:12px;gap:6px}
+.travelers .share-state button{padding:6px 10px;font-size:11.5px;border-radius:11px}
+.travelers .opt{font-size:12.5px;padding:5px 0}
+.travelers .opt input{width:17px;height:17px}
+.travelers .opt span{font-size:12.5px}
+.my-traveler{gap:6px}
+.my-traveler strong{font-size:13px}
+.intro-input,.greet-input{padding:8px 10px;font-size:13px;border-radius:10px}
+.my-traveler .pill{padding:8px 12px;font-size:12px;border-radius:11px}
+#panel .primary{font-size:12.5px;min-height:38px;padding:9px 14px;border-radius:14px}
+.greet-box{padding:8px 9px;gap:6px;border-radius:12px}
+.greet-box .row button{padding:6px 8px;font-size:11.5px}
+.travelers-settings{border-top:1px solid #f4faff1f;margin-top:10px;padding-top:8px}
+.travelers-settings summary{cursor:pointer;font-size:12px;color:#cfe6f3;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.travelers-settings summary::-webkit-details-marker{display:none}
+.travelers-settings summary::after{content:'▾';font-size:11px;color:#9fc0d3}
+.travelers-settings[open] summary::after{content:'▴'}
+.travelers-settings .travelers-note{margin-top:8px}
+.travelers .received{margin-bottom:6px}
+.chat-log{height:min(34vh,230px);min-height:110px;padding:8px 2px 6px}
+.chat-bubble{font-size:12.5px;padding:7px 10px}
+.chat-bar{gap:8px}
+.chat-who{font-size:14px}
+.chat-input{padding:9px 11px;font-size:13px}
+.chat-send{padding:9px 14px;font-size:12.5px;min-height:38px}
+/* 토끼를 누르면 그 자리 위에 뜨는 작은 인사·대화 아이콘 */
+.visitor-menu{position:absolute;left:0;top:0;z-index:6;display:flex;gap:6px;align-items:center;padding:5px;border-radius:16px;background:#0b1c33e6;border:1px solid #ffffff45;box-shadow:0 10px 26px #0008;backdrop-filter:blur(8px);will-change:transform;white-space:nowrap}
+.visitor-menu[hidden]{display:none!important}
+.visitor-menu-btn{min-height:40px;padding:7px 11px;border-radius:12px;border:1px solid #d0eeff73;background:#e0f4e7;color:#244d43;font-size:12.5px;font-weight:800;white-space:nowrap}
+.visitor-menu-btn:active{transform:scale(.97)}
+
+/* 2026-12-25: 토끼 머리 위 말풍선(인사·대화) — 별과 토끼가 늘 화면의 주인입니다 */
+.bubble-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.bubble{position:absolute;left:0;top:0;display:none;max-width:min(62vw,210px);padding:6px 10px;border-radius:14px;background:#12233ef2;border:1px solid #ffffff4d;color:#f6fcff;font-size:12.5px;line-height:1.35;text-align:center;white-space:pre-wrap;word-break:break-word;box-shadow:0 8px 20px #0007;backdrop-filter:blur(6px);will-change:transform}
+.bubble.show{display:block}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#12233ef2;border-right:1px solid #ffffff4d;border-bottom:1px solid #ffffff4d;transform:rotate(45deg)}
+.bubble[data-kind="greet"]{background:#fff3cfef;color:#4a3a12;border-color:#ffe9a8a8}
+.bubble[data-kind="greet"]::after{background:#fff3cfef;border-color:#ffe9a8a8}
+.bubble[data-kind="mine"]{background:#e9f7e4f0;color:#22483f;border-color:#d7ead9}
+.bubble[data-kind="mine"]::after{background:#e9f7e4f0;border-color:#d7ead9}
+.bubble.pop{animation:bubblePop .28s ease-out}
+@keyframes bubblePop{0%{scale:.62;opacity:0}60%{scale:1.06;opacity:1}100%{scale:1}}
+@media(prefers-reduced-motion:reduce){.bubble.pop{animation:none}}
+
+/* 2026-12-25: 화면 맨 아래 얇은 대화 바 — 최근 2~3줄 반투명 스트립 + 입력 한 줄 */
+.chat-dock{position:absolute;left:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b1a3052,#081326e6 42%);border-top:1px solid #ffffff26;backdrop-filter:blur(8px);pointer-events:auto}
+.chat-dock[hidden]{display:none!important}
+.chat-dock-head{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px;color:#eaf6ff}
+.chat-dock-name{font-size:12.5px;font-weight:750;color:#f4fbff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.chat-dock-presence{font-size:10.5px;color:#9fdbc0;white-space:nowrap}
+.chat-dock-presence.away{color:#ffd9a8}
+.chat-dock-close{margin-left:auto;flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff3d;background:#ffffff14;color:#fff;font-size:12.5px;line-height:1}
+.chat-dock-log{display:flex;flex-direction:column;gap:1px;max-height:calc(3 * 1.5em + 2px);overflow:hidden;padding:0 2px;font-size:11.5px;line-height:1.5;color:#d5e6f2}
+.chat-dock-line{display:flex;gap:4px;min-width:0;white-space:nowrap}
+.chat-dock-line b{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:750;color:#f3fbff}
+.chat-dock-line.mine b{color:#bde9c8}
+.chat-dock-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-dock-empty{margin:0;font-size:11.5px;line-height:1.5;color:#b6cfdd}
+.chat-dock-form{display:flex;gap:6px;align-items:center}
+.chat-dock-input{flex:1;min-width:0;height:40px;border-radius:13px;border:1px solid #cfe7f552;background:#0a1c33d9;color:#f2fbff;padding:8px 11px;font-size:14px;outline:none;-webkit-appearance:none}
+.chat-dock-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.chat-dock-send{flex:0 0 auto;height:40px;min-height:40px;padding:8px 14px;border-radius:13px;font-size:12.5px}
+.chat-dock-send:disabled{opacity:.5}
+#world.chat-open #actions{display:none!important}
+@media(max-height:720px){.chat-dock-log{max-height:calc(2 * 1.5em + 2px)}}
+@media(max-width:650px){.chat-dock{padding-left:8px;padding-right:8px}.chat-dock-send{padding:8px 12px}}
+
+/* 2026-12-25: ☰ 메뉴 안 '함께 머무는 별' 별도 화면으로 가는 작은 단추들 */
+.menu-sub{margin-top:10px}
+.menu-sub-title{display:block;font-size:11.5px;color:#cfe6f3;margin:0 2px 5px;font-weight:700}
+.menu-sub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.menu-sub-tile{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:6px 4px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff10;color:#f4fbff;font-size:11.5px;white-space:nowrap}
+.menu-sub-tile span{font-size:16px;line-height:1}
+.menu-sub-tile:active{background:#ffffff26}
+.menu-hint{margin:2px 0 0}
+
 /* 2026-12-26: 내 지갑(전자영수증 예시 화면) — 귀엽고 빵빵 터지는 카드 */
 @keyframes walIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes walPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
@@ -201,3 +304,25 @@
 .wal-amt strong{font-size:13px;font-weight:800}
 .wal-amt em{font-style:normal;font-size:11px;font-weight:800;color:#0f3f28;background:#8ff0b2;border-radius:999px;padding:2px 7px}
 .wal-pop{position:absolute;right:14px;top:6px;font-size:13px;font-weight:900;color:#b8ffd0;text-shadow:0 2px 8px #04121f;pointer-events:none;animation:walPop .8s ease-out forwards}
+
+/* ── 1.0.4 (2026-12-27): 보상 카드·팡팡 피드백·오늘의 추천 미션 배너 ───────────── */
+.reward-panel{margin-bottom:4px}
+.reward-card{border:1px solid rgba(143,240,178,.28);background:linear-gradient(180deg,rgba(143,240,178,.10),rgba(20,40,70,.28))}
+.reward-card small{display:block;line-height:1.5}
+.reward-co2{color:#9fe8c0;font-weight:700}
+.reward-line{font-weight:800;color:#b8ffd0}
+.reward-double{margin:8px 0 4px}
+.reward-double-btn{font-weight:800}
+.auto-card{border-color:rgba(155,186,234,.30);background:linear-gradient(180deg,rgba(155,186,234,.10),rgba(20,40,70,.28))}
+.reward-pop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 22px;border-radius:20px;background:radial-gradient(ellipse at center,#1c5b46ee,#0b2238ee);border:1px solid rgba(143,240,178,.55);box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 0 6px rgba(143,240,178,.10);animation:rewardPop 2s cubic-bezier(.2,1.4,.35,1) forwards;text-align:center}
+.reward-pop strong{font-size:24px;font-weight:900;color:#c6ffd9;text-shadow:0 2px 10px #04121f;letter-spacing:.3px}
+.reward-pop small{font-size:12px;font-weight:700;color:#e7fff1;opacity:.92}
+@keyframes rewardPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.55)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.10)}28%{transform:translate(-50%,-50%) scale(.98)}78%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-86%) scale(.94)}}
+.today-banner{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;width:min(430px,calc(100vw - 24px));padding:9px 10px 9px 14px;border-radius:18px;background:linear-gradient(180deg,rgba(19,48,72,.94),rgba(9,20,40,.94));border:1px solid rgba(143,240,178,.42);box-shadow:0 8px 26px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+.today-banner[hidden]{display:none}
+.today-banner .today-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.today-banner .today-text strong{font-size:12px;font-weight:800;color:#a9ecd0}
+.today-banner .today-text small{font-size:12px;font-weight:700;color:#f1fbff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-banner .today-go{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-weight:800;background:#8ff0b2;color:#0f3f28;border:none;font-size:13px}
+.today-banner .today-close{flex:0 0 auto;padding:6px 8px;border:none;background:transparent;color:#9fb6c8;font-size:14px}
+body:has(#welcome:not([hidden])) .today-banner{display:none}

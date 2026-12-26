@@ -3,6 +3,8 @@
    그라데이션 하늘+태양, 원거리 능선, 잔디·흙 얼룩이 있는 지형(정점 색+미세 결), 매끈한 나무·벤치·바위·
    풍차·집·꽃·구름·결정, 토끼 캐릭터를 둥근 몸체·기울인 귀·캡슐 팔·둥근 가방으로 다시 만듦. */
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+/* 다른 여행자 토끼의 크기(2026-12-25: 내 토끼와 같은 키로 맞춘 값). 인사할 때 손 흔들기 계산에도 씁니다. */
+const VISITOR_SCALE=.74;
 const rgb=(h)=>{const v=typeof h==='number'?h:parseInt(String(h).replace('#',''),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]};
 const vec=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{let d=Math.hypot(...a)||1;return mul(a,1/d)};
 const ident=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
@@ -406,7 +408,7 @@ import {faerieForMission} from './faeries.js';
 import {trashForChunk,trashType} from './trash.js?v=3';
 export {WORLDS};
 export class WorldEngine {
- constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
+ constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -525,7 +527,7 @@ void main(){
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
   this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
-  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
+  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
   const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
   this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
   /* 원거리 능선과(바다 별은) 잔잔한 수면 */
@@ -672,6 +674,8 @@ void main(){
   return item;
  }
  /* 화면(main.js)이 기기에 저장해 둔 진행을 엔진에 알려 줄 때 */
+ /* 토끼 자동 산책 빠른 걸음(1.0.4): 이 시각까지 걷기 속도를 1.75배로 — 광고 보고 10분 동안 */
+ setFastWalk(until){this.fastWalkUntil=Math.max(0,Number(until)||0)}
  setTrashHunt(state={}){
   this.trashPicked=new Set(Array.isArray(state.picked)?state.picked.filter(k=>typeof k==='string'):[]);
   this.trashRound=Math.max(0,Math.floor(Number(state.round)||0));
@@ -758,10 +762,11 @@ void main(){
  }
  /* 토끼: 구슬을 쌓지 않고, 둥글둥글한 몸통(배 모양 회전체)·머리·살짝 기울인 귀·캡슐 팔·둥근 가방으로 */
  buildAvatar(){this.rabbit=[];this.myColor=null;
-  /* 전체 0.64배, 머리 묶음 1.12배·몸 0.88배 — 얼굴이 몸에 붙은 채로 커집니다 */
-  const R=.64;
+  /* 전체 0.56배, 머리 묶음 1.12배·몸 0.88배 — 2026-12-25: 화면에서 토끼가 여전히 커 보여 한 번 더 줄입니다 */
+  const R=.56;
   const HEADP=new Set(['head','ear','inner','muzzle','eye','glint','nose','cheek']),HK=1.12,HY=1.60,HZ=.02;
-  const P=(role,shape,offset,size,color,extra={})=>{const isH=HEADP.has(role),k=isH?HK:.88,py=isH?HY:0,pz=isH?HZ:0,off=[offset[0]*k,py+(offset[1]-py)*k,pz+(offset[2]-pz)*k],sz=[size[0]*k,size[1]*k,size[2]*k];const o=this.add(shape,[0,0,0],[sz[0]*R,sz[1]*R,sz[2]*R],color,{rabbitOffset:[off[0]*R,off[1]*R,off[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';this.rabbit.push(o);return o};
+  this.rabbitScale=R;
+  const P=(role,shape,offset,size,color,extra={})=>{const isH=HEADP.has(role),k=isH?HK:.88,py=isH?HY:0,pz=isH?HZ:0,off=[offset[0]*k,py+(offset[1]-py)*k,pz+(offset[2]-pz)*k],sz=[size[0]*k,size[1]*k,size[2]*k];const o=this.add(shape,[0,0,0],[sz[0]*R,sz[1]*R,sz[2]*R],color,{rabbitOffset:[off[0]*R,off[1]*R,off[2]*R],...extra});o.partRole=role;o.bagPart=role==='bag';o.baseRot=extra.rot||null;if(role==='arm')o.rabbitArm=offset[0]>0?'R':'L';this.rabbit.push(o);return o};
   const skin=0xf4eadf;
   /* 몸통은 조금 줄이고 머리는 조금 키워 머리 큰 비율로. 얼굴 부품은 머리 표면에 붙임. */
   P('body','pear',[0,.80,0],[.522,1.188,.486],skin,{gloss:.28});
@@ -825,26 +830,83 @@ void main(){
   this.objects=this.objects.filter(o=>!o.visitor);this.visitors=people||[];
   /* 사람마다 다른 색: uid에서 계산한 색(travelers.js avatarColor)을 그대로 쓰고,
      3D 위의 이름표를 붙일 자리(visitorAnchors)도 함께 남깁니다. */
-  this.visitorAnchors=[];
-  this.visitors.slice(0,12).forEach(p=>{const x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
+  this.visitorAnchors=[];this.visitorNodes=new Map();
+  this.visitors.slice(0,12).forEach(p=>{const uid=String(p.uid||''),x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
    const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
    const hit=this.ground(x,z);
+   /* 2026-12-25: 다른 여행자 토끼가 내 토끼보다 키가 커 보이던 것을 맞춥니다(귀 끝 약 1.93 — 내 토끼와 같은 키). */
+   const VS=VISITOR_SCALE;
    const parts=[
-    ['pear',0,.82,0,.5,1.25,.48,c],['sphere',0,1.56,.02,.55,.5,.52,c],
-    ['limb',-.19,2.2,-.03,.13,.82,.1,c],['limb',.19,2.2,-.03,.13,.82,.1,c],
-    ['limb',-.19,2.2,.04,.065,.56,.05,0xeab9c7],['limb',.19,2.2,.04,.065,.56,.05,0xeab9c7],
-    ['sphere',0,1.46,.48,.15,.11,.09,0xfbf2ea],['sphere',-.18,1.62,.5,.065,.08,.045,0x263b47],['sphere',.18,1.62,.5,.065,.08,.045,0x263b47],
-    ['sphere',-.29,1.46,.43,.09,.06,.045,0xf6bccb],['sphere',.29,1.46,.43,.09,.06,.045,0xf6bccb],['sphere',0,1.5,.58,.05,.038,.028,0xe9abc0],
-    ['limb',-.44,1.0,.02,.13,.56,.125,c],['limb',.44,1.0,.02,.13,.56,.125,c],
-    ['sphere',-.22,.2,.15,.21,.17,.29,0xd9cbb9],['sphere',.22,.2,.15,.21,.17,.29,0xd9cbb9],
-    ['sphere',0,.55,-.44,.14,.14,.13,0xfff8f2],
-    ['rbox',0,.88,-.5,.6,.68,.26,0xf3a9bb],['rbox',0,1.15,-.52,.62,.16,.3,0xffd7e0],['rbox',0,.68,-.64,.3,.22,.08,0xffe6ec],['sphere',0,1.05,-.66,.05,.055,.03,0xf0c070]
+    ['body','pear',0,.82,0,.5,1.25,.48,c],['head','sphere',0,1.56,.02,.55,.5,.52,c],
+    ['earL','limb',-.19,2.2,-.03,.13,.82,.1,c],['earR','limb',.19,2.2,-.03,.13,.82,.1,c],
+    ['innerL','limb',-.19,2.2,.04,.065,.56,.05,0xeab9c7],['innerR','limb',.19,2.2,.04,.065,.56,.05,0xeab9c7],
+    ['muzzle','sphere',0,1.46,.48,.15,.11,.09,0xfbf2ea],['eyeL','sphere',-.18,1.62,.5,.065,.08,.045,0x263b47],['eyeR','sphere',.18,1.62,.5,.065,.08,.045,0x263b47],
+    ['cheekL','sphere',-.29,1.46,.43,.09,.06,.045,0xf6bccb],['cheekR','sphere',.29,1.46,.43,.09,.06,.045,0xf6bccb],['nose','sphere',0,1.5,.58,.05,.038,.028,0xe9abc0],
+    ['armL','limb',-.44,1.0,.02,.13,.56,.125,c],['armR','limb',.44,1.0,.02,.13,.56,.125,c],
+    ['footL','sphere',-.22,.2,.15,.21,.17,.29,0xd9cbb9],['footR','sphere',.22,.2,.15,.21,.17,.29,0xd9cbb9],
+    ['tail','sphere',0,.55,-.44,.14,.14,.13,0xfff8f2],
+    ['bagA','rbox',0,.88,-.5,.6,.68,.26,0xf3a9bb],['bagB','rbox',0,1.15,-.52,.62,.16,.3,0xffd7e0],['bagC','rbox',0,.68,-.64,.3,.22,.08,0xffe6ec],['bagD','sphere',0,1.05,-.66,.05,.055,.03,0xf0c070]
    ];
-   for(const [shape,px,py,pz,sx,sy,sz,color] of parts){
-    this.add(shape,[x+px,py+hit,z+pz],[sx,sy,sz],color,{visitor:true,gloss:.22});
+   /* 인사할 때 손을 흔들 수 있도록 부품마다 역할과 처음 자리를 기억해 둡니다(2026-12-25). */
+   const node={uid,x,z,ground:hit,parts:[],armL:null,armR:null};
+   for(const [role,shape,px,py,pz,sx,sy,sz,color] of parts){
+    const base=[x+px*VS,hit+py*VS,z+pz*VS];
+    const o=this.add(shape,base,[sx*VS,sy*VS,sz*VS],color,{visitor:true,visitorUid:uid,visitorRole:role,gloss:.22});
+    o.basePos=[...base];
+    node.parts.push(o);
+    if(role==='armL')node.armL=o;
+    if(role==='armR')node.armR=o;
    }
-   this.visitorAnchors.push({uid:String(p.uid||''),name:String(p.name||''),color:c,x,y:hit+2.5,z});
+   this.visitorNodes.set(uid,node);
+   this.visitorAnchors.push({uid,name:String(p.name||''),color:c,x,y:hit+2.05,z});
   });
+ }
+ /* ── 다른 여행자 토끼 손 흔들기(2026-12-25) ──
+    인사를 받거나 보내면 그 토끼가 오른팔을 머리 옆으로 들어 2~3초 살랑살랑 흔들고,
+    온 몸도 아주 조금 들썩입니다. waveVisitor(uid, ms)로 시작합니다. */
+ waveVisitor(uid,ms=2800){
+  const id=String(uid||'');const node=this.visitorNodes?.get(id);
+  if(!node||!node.armR)return false;
+  const now=Date.now();
+  this.visitorWave={uid:id,start:now,until:now+Math.max(500,Number(ms)||2800)};
+  return true;
+ }
+ /* 내 토끼도 인사할 때 손을 흔듭니다. */
+ waveOwn(ms=2400){const now=Date.now();this.ownWave={start:now,until:now+Math.max(500,Number(ms)||2400)};return true}
+ updateVisitorWave(){
+  const w=this.visitorWave;
+  if(!w)return;
+  const node=this.visitorNodes?.get(w.uid);
+  if(!node){this.visitorWave=null;return}
+  const now=Date.now(),done=now>=w.until,VS=VISITOR_SCALE,t=(now-w.start)/1000;
+  const env=done?0:Math.min(1,t/.22)*Math.min(1,(w.until-now)/300);
+  const swing=Math.sin(t*9.5),hop=Math.abs(Math.sin(t*9.5))*.045*VS*env;
+  for(const o of node.parts){o.pos[0]=o.basePos[0];o.pos[1]=o.basePos[1]+hop;o.pos[2]=o.basePos[2]}
+  const arm=node.armR;
+  if(arm){
+   if(done)arm.rot=null;
+   else{
+    arm.pos[0]=node.x+(.56+.05*swing)*VS;
+    arm.pos[1]=node.ground+1.74*VS+hop;
+    arm.pos[2]=node.z+.14*VS;
+    arm.rot=[-.12,-(.52+.34*swing)];
+   }
+  }
+  if(done)this.visitorWave=null;
+ }
+ /* 화면에서 누른 자리에 다른 여행자 토끼가 있는지 찾습니다(2026-12-25: 토끼를 눌러 인사·대화). */
+ visitorAtScreen(x,y){
+  if(!this.visitorAnchors?.length)return null;
+  const scale=(this.w||1)/(this.canvas?.clientWidth||this.w||1);
+  const radius=46*scale;
+  let best=null;
+  for(const a of this.visitorAnchors){
+   const point=this.project([a.x,a.y-1.25,a.z]);
+   if(!point||point.w<=.5)continue;
+   const d=Math.hypot(point.x-x,point.y-y);
+   if(d<radius&&(!best||d<best.d))best={uid:a.uid,d};
+  }
+  return best;
  }
  /* 내 토끼도 내 색으로 물들입니다(다른 사람 눈에 보이는 색과 같게). */
  setMyColor(color){
@@ -941,7 +1003,10 @@ void main(){
  hitGround(x,y){const c=this.camera(),f=norm(sub(c.aim,c.eye)),r=norm(cross(f,[0,1,0])),u=norm(cross(r,f)),ndcX=x/this.w*2-1,ndcY=1-y/this.h*2,tan=Math.tan(Math.PI/6),ray=norm(vec(f,vec(mul(r,ndcX*this.w/this.h*tan),mul(u,ndcY*tan))));
  if(ray[1]>=-.001)return null;let t=-c.eye[1]/ray[1];for(let k=0;k<6;k++){let px=c.eye[0]+ray[0]*t,pz=c.eye[2]+ray[2]*t,h=this.ground(px,pz);t=(h-c.eye[1])/ray[1]}
  if(t<0||t>230)return null;return{x:c.eye[0]+ray[0]*t,z:c.eye[2]+ray[2]*t}}
- chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const trash=this.trashAtScreen(x,y);
+ chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){this.approach(hit.i);return}}let hits=this.planets.map((p,i)=>({i,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const visitor=this.visitorAtScreen(x,y);
+   if(visitor){this.cb.onVisitorTap?.(visitor.uid);return}
+   this.cb.onVisitorTap?.(null);
+   const trash=this.trashAtScreen(x,y);
    if(trash){const d=Math.hypot(trash.x-this.avatar.x,trash.z-this.avatar.z);
     if(d<3.6)this.pickTrash(trash.key);
     else{this.destination={x:trash.x,z:trash.z};this.avatar.sit=false;this.cb.onStatus?.('쓰레기를 주우러 걸어갈게요');}
@@ -967,6 +1032,7 @@ void main(){
   for(const o of this.objects)if(o.faerie){const fast=cheer&&cheer.missionId===o.faerieMission;o.pos[1]=o.faerieBase+Math.sin(this.now*(fast?4.2:1.55)+(o.faeriePhase||0))*(fast?.26:.1);o.spin=Math.sin(this.now*.9+(o.faeriePhase||0))*.45}
   if(this.mode==='orbit')for(const p of this.planets)p.spin=(p.spin||0)+dt*.055;
   if(this.mode!=='land')return;
+  this.updateVisitorWave();
   const a=this.avatar;
   let dx=0,dz=0;
   const f=[-Math.sin(this.yaw),-Math.cos(this.yaw)],r=[Math.cos(this.yaw),-Math.sin(this.yaw)];
@@ -977,7 +1043,7 @@ void main(){
   const keyMove=Math.hypot(dx,dz)>0;
   if(this.destination&&!keyMove){dx=this.destination.x-a.x;dz=this.destination.z-a.z;
     if(Math.hypot(dx,dz)<.24){this.destination=null;dx=dz=0}}
-  const n=Math.hypot(dx,dz),speed=this.inputs.has('shift')?3.0:1.95;
+  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?3.0:1.95;if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;
   const target=n?[dx/n*speed,dz/n*speed]:[0,0];
   // 자연스럽게 출발하지만 키를 떼면 미끄러지지 않도록 감속을 더 빠르게
   const easing=1-Math.exp(-dt*(n?4.8:8.5));
@@ -1006,6 +1072,22 @@ void main(){
     m.pos[1]=(a.seatId!=null&&m.bagPart)?-9999:this.ground(a.x,a.z)+q[1]+extra+bob+(a.seat||0);
     m.pos[2]=a.z-q[0]*sa+q[2]*ca;
     m.spin=a.angle}
+  /* 내 토끼 인사 손 흔들기(2026-12-25): 오른팔을 머리 옆으로 들어 살랑살랑 */
+  if(this.ownWave){
+   const w=this.ownWave,arm=this.rabbit?.find(m=>m.rabbitArm==='R');
+   const nowMs=Date.now(),ownDone=nowMs>=w.until;
+   if(ownDone||!arm){this.ownWave=null;if(arm)arm.rot=arm.baseRot||null}
+   else{
+    const t=(nowMs-w.start)/1000,env=Math.min(1,t/.2)*Math.min(1,(w.until-nowMs)/300),swing=Math.sin(t*9.5),R=this.rabbitScale||.56;
+    const ca=Math.cos(a.angle),sa=Math.sin(a.angle);
+    const qx=(.60+.05*swing)*R,qy=(1.53+Math.abs(Math.sin(t*9.5))*.04*env)*R,qz=.12*R;
+    arm.pos[0]=a.x+qx*ca+qz*sa;
+    arm.pos[1]=this.ground(a.x,a.z)+qy;
+    arm.pos[2]=a.z-qx*sa+qz*ca;
+    arm.spin=a.angle;
+    arm.rot=[-.14,-(.50+.36*swing)];
+   }
+  }
   if(this.avatarShadow){const sh=this.avatarShadow;sh.pos[0]=a.x;sh.pos[1]=this.ground(a.x,a.z)+.05;sh.pos[2]=a.z;sh.spin=a.angle}
   if(this.horizonObj){this.horizonObj.pos[0]=a.x;this.horizonObj.pos[2]=a.z}
   /* 밟으면 자동으로 주워집니다. */

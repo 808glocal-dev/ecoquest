@@ -15,7 +15,11 @@ export const DECOR=[
  {id:'chair',name:'나무 의자',emoji:'🪑',kind:'explore',cost:{apple:2,ribbon:1},desc:'가만히 앉아 있어도 좋은 의자'},
  {id:'lamp',name:'밤하늘 조명',emoji:'🏮',kind:'explore',cost:{star:2,leaf:1},desc:'별빛이 있는 작은 조명'},
  {id:'mission-plant',name:'실천의 새싹 화분',emoji:'🪴',kind:'mission',desc:'AI 환경 인증을 성공하면 받는 장식'},
- {id:'mission-lamp',name:'맑은별 등불',emoji:'💡',kind:'mission',desc:'환경 인증을 성공하면 받는 장식'}
+ {id:'mission-lamp',name:'맑은별 등불',emoji:'💡',kind:'mission',desc:'환경 인증을 성공하면 받는 장식'},
+ /* 1.0.4: 작은 별상점 — 포인트로 받는 앱 안 디지털 아이템(현금·실물 없음). id에 mat/lamp/chair 가 들어가면 엔진이 그 모양으로 그립니다. */
+ {id:'shop-mat',name:'별빛 돗자리',emoji:'🌟',kind:'shop',pointCost:30,desc:'작은 별상점에서 포인트로 받는 돗자리'},
+ {id:'shop-lamp',name:'달빛 조명',emoji:'🌙',kind:'shop',pointCost:50,desc:'작은 별상점에서 포인트로 받는 조명'},
+ {id:'shop-chair',name:'구름 의자',emoji:'☁️',kind:'shop',pointCost:80,desc:'작은 별상점에서 포인트로 받는 의자'},
 ];
 function key(uid){return 'pposong-items-v4:'+String(uid||'guest')}
 /* dex(요정 도감)·stars(내 별자리)는 기존 가방에 합친 필드입니다. 예전 저장값에는 없어서 빈 객체로 채웁니다. */

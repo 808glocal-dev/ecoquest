@@ -34,6 +34,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Google AdMob 보상형 광고 앱 ID(1.0.4). 만 14세 미만 이용 앱 → 아동 대상·비개인화 광고만 -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

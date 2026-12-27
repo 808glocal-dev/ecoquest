@@ -495,6 +495,10 @@ export async function ensureGuestSession(){
  if(user)return user;
  if(!auth){try{await initializeSession()}catch(e){}}
  if(!auth)return null;
+ /* 1.0.4: 앱을 다시 열었을 때 저장된 로그인 세션이 복원되고 있을 수 있으니, 잠시 기다렸다가
+    복원된 계정이 있으면 그대로 그 계정을 씁니다(익명 세션으로 덮어쓰지 않음). */
+ if(!ready&&!user){const t0=Date.now();while(!ready&&!user&&Date.now()-t0<2500)await new Promise(r=>setTimeout(r,50))}
+ if(user)return user;
  try{
   const cred=await withTimeout(A.signInAnonymously(auth),15000,'기록을 준비하는 데 오래 걸려요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
   user=cred.user;ready=true;

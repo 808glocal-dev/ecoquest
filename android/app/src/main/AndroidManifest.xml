@@ -51,6 +51,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 2026-12-27: 인앱 미션 사진 인증(getUserMedia)을 바로 열기 위해 필요.
+         이 선언이 없으면 WebView의 카메라 요청이 거부되어 '기본 카메라로 열기' 안내만 뜬다. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <!-- Android 11+ 패키지 가시성: 미션 사진 인증이 시스템 카메라 앱을 찾을 수 있게 한다.
          (이 선언이 없으면 targetSdk 30+ 에서 resolveActivity()가 null을 돌려주어

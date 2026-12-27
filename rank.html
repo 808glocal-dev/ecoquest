@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1030">
+<meta name="robots" content="noindex">
+<title>뽀송별 — 함께 쌓은 별빛</title>
+<meta name="description" content="뽀송별 여행자들이 함께 모은 포인트와 줄인 추정 CO₂, 함께 쌓은 순위를 보여 드려요.">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--ink:#f2f7ff;--sub:#a9bcdc;--line:rgba(180,205,255,.18);--card:rgba(255,255,255,.055);--gold:#ffe9a6;--mint:#9fe3c1}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{background:#05071a}
+body{min-height:100vh;color:var(--ink);background:radial-gradient(1200px 700px at 50% -10%,#1c2a63 0%,#0c1237 45%,#05071a 100%) #070b1e;font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,-apple-system,sans-serif;line-height:1.55;letter-spacing:-.01em;-webkit-text-size-adjust:100%}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 72%,#dfe9ff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 62% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 84% 38%,#c9dcff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 72% 84%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 8% 88%,#dfe9ff 50%,transparent 51%),radial-gradient(1px 1px at 44% 44%,#fff 50%,transparent 51%);background-size:520px 480px}
+.wrap{position:relative;max-width:680px;margin:0 auto;padding:18px 16px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.back{color:var(--sub);text-decoration:none;font-size:14px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04)}
+.refresh{border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px;font-family:inherit}
+.refresh:disabled{opacity:.55;cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.eyebrow{color:var(--gold);font-size:13px;letter-spacing:.08em;margin:0;font-weight:700}
+.hero h1{font-size:clamp(30px,8.5vw,42px);margin:4px 0 8px;letter-spacing:-.04em;line-height:1.2}
+.lead{color:var(--sub);margin:0 0 26px;font-size:15px}
+h2{font-size:18px;margin:0 0 12px;letter-spacing:-.02em}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.section-head h2{margin:0}
+.section-sub{margin:0;color:var(--sub);font-size:12.5px}
+section{margin-bottom:28px}
+.notice{background:rgba(255,120,120,.16);border:1px solid rgba(255,140,140,.5);color:#ffd9d9;padding:10px 13px;border-radius:12px;font-size:13.5px;margin:0 0 16px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;backdrop-filter:blur(8px)}
+.stat h3{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--sub)}
+.stat-num{margin:0;font-size:clamp(18px,4.8vw,22px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat-num .unit{font-size:.6em;font-weight:700;color:var(--sub);margin-left:2px;letter-spacing:0}
+.stat-sub{margin:4px 0 0;font-size:11.5px;color:var(--sub);line-height:1.45}
+.rank-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.rank-no{flex:0 0 34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums}
+.rank-row.top-1 .rank-no{font-size:19px;background:linear-gradient(145deg,#ffe9a6,#e2b64a)}
+.rank-row.top-2 .rank-no{font-size:19px;background:linear-gradient(145deg,#e8eefb,#9fb1cf)}
+.rank-row.top-3 .rank-no{font-size:19px;background:linear-gradient(145deg,#f2c49a,#b9763f)}
+.rank-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:15.5px;overflow-wrap:anywhere}
+.me-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:800;color:#2a2205;background:var(--gold);vertical-align:1px}
+.rank-nums{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;gap:1px;font-variant-numeric:tabular-nums}
+.rank-nums strong{font-size:15px}
+.rank-nums small{color:var(--sub);font-size:12px}
+.rank-row.me{border-color:rgba(255,233,166,.85);background:rgba(255,233,166,.1);box-shadow:0 0 0 1px rgba(255,233,166,.25) inset}
+.empty{border:1px dashed var(--line);border-radius:20px;padding:28px 18px;text-align:center;background:var(--card)}
+.empty-emoji{font-size:30px;margin:0 0 6px}
+.empty-title{font-weight:700;margin:0 0 4px}
+.empty-sub{color:var(--sub);font-size:13.5px;margin:0 0 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14.5px;text-decoration:none;border:1px solid transparent;font-family:inherit}
+.btn.primary{background:linear-gradient(145deg,#ffe9a6,#f5cf6e);color:#2a2205}
+.btn.ghost{border-color:var(--line);color:var(--ink);background:rgba(255,255,255,.06)}
+.me-card{background:linear-gradient(160deg,rgba(255,233,166,.1),rgba(255,255,255,.03));border:1px solid rgba(255,233,166,.35);border-radius:22px;padding:18px 18px 20px}
+.me-card h2{margin:0 0 8px}
+.me-rank{margin:0;display:flex;align-items:baseline;gap:8px}
+.me-rank strong{font-size:34px;letter-spacing:-.04em;color:var(--gold);font-variant-numeric:tabular-nums}
+.me-rank span{color:var(--sub);font-size:14px}
+.me-name{margin:2px 0 6px;font-weight:700;font-size:16px}
+.me-nums{margin:0 0 6px;font-variant-numeric:tabular-nums;font-size:14.5px}
+.me-note,.me-line{color:var(--sub);font-size:13.5px;margin:6px 0 12px}
+footer{color:var(--sub);font-size:12px;line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
+footer p{margin:0 0 4px}
+@media (min-width:600px){.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<main class="wrap">
+  <nav class="top" aria-label="이동">
+    <a class="back" href="/game/">← 뽀송별</a>
+    <button id="refreshBtn" class="refresh" type="button">새로고침</button>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">뽀송별</p>
+    <h1>함께 쌓은 별빛</h1>
+    <p class="lead">작은 실천이 모여 여기까지 왔어요. 다 같이 쌓은 것과 함께 쌓은 순위를 보여 드려요.</p>
+  </header>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <section aria-labelledby="totalTitle">
+    <h2 id="totalTitle">지금까지 다 같이 쌓은 것</h2>
+    <div id="totals"></div>
+  </section>
+
+  <section aria-labelledby="rankTitle">
+    <div class="section-head">
+      <h2 id="rankTitle">함께 쌓은 순</h2>
+      <p class="section-sub">포인트를 많이 모은 여행자 상위 20명</p>
+    </div>
+    <div id="ranking"></div>
+  </section>
+
+  <section class="me-card" aria-labelledby="meTitle">
+    <h2 id="meTitle">내 별빛</h2>
+    <div id="me"></div>
+  </section>
+
+  <footer>
+    <p id="loadedAt"></p>
+    <p>숫자는 뽀송별에 기록된 실천과 포인트를 모두 더한 값이에요. CO₂는 활동별 추정치예요.</p>
+    <p>랭킹에는 닉네임·포인트·추정 CO₂만 보여요. 이메일이나 실천 사진은 공개하지 않아요.</p>
+    <p>자동으로 새로고침되지 않아요. [새로고침]을 누르면 다시 읽어요.</p>
+  </footer>
+</main>
+<script type="module">
+  import { initRankPage } from '/rank-page.js?v=1';
+  initRankPage();
+</script>
+</body>
+</html>

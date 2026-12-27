@@ -87,6 +87,22 @@
     {
       "source": "/contact/",
       "destination": "/contact.html"
+    },
+    {
+      "source": "/rank",
+      "destination": "/rank.html"
+    },
+    {
+      "source": "/rank/",
+      "destination": "/rank.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin/index.html"
     }
   ],
   "redirects": [

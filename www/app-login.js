@@ -4,7 +4,7 @@
    실제 Firebase 처리는 data.js 의 signInWithEmail / signUpWithEmail / sendPasswordReset 이 맡습니다.
    (2026-12-19) */
 
-import {signInWithEmail, signUpWithEmail, sendPasswordReset, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN} from './data.js?v=23';
+import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN} from './data.js?v=24';
 
 /* 간편 로그인(1.0.4): 마지막으로 입력한 이메일만 이 기기에 기억해 다음에 자동으로 채워 둡니다.
    비밀번호는 절대 저장하지 않습니다. */
@@ -35,19 +35,22 @@ function field(labelText, input) {
  * @param {Function} [o.notify]
  */
 export function renderAppLoginBody(box, o = {}) {
-  const mode = o.mode === 'signup' ? 'signup' : 'signin';
+  /* mode: 'signin' | 'signup' | 'link'(기록 지키기 — 익명 계정에 이메일 연결) */
+  const mode = o.mode === 'signup' ? 'signup' : o.mode === 'link' ? 'link' : 'signin';
   box.replaceChildren();
 
-  /* 로그인 / 회원가입 전환 탭 */
-  const tabs = mk('div', 'tabs login-tabs');
-  [['signin', '로그인'], ['signup', '회원가입']].forEach(([key, label]) => {
-    const b = mk('button', 'pill' + (mode === key ? ' on' : ''), label);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', mode === key ? 'true' : 'false');
-    b.addEventListener('click', () => { if (mode !== key && typeof o.onMode === 'function') o.onMode(key); });
-    tabs.append(b);
-  });
-  box.append(tabs);
+  /* 로그인 / 회원가입 전환 탭 — 연결(link) 화면에는 없습니다. */
+  if (mode !== 'link') {
+    const tabs = mk('div', 'tabs login-tabs');
+    [['signin', '로그인'], ['signup', '회원가입']].forEach(([key, label]) => {
+      const b = mk('button', 'pill' + (mode === key ? ' on' : ''), label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', mode === key ? 'true' : 'false');
+      b.addEventListener('click', () => { if (mode !== key && typeof o.onMode === 'function') o.onMode(key); });
+      tabs.append(b);
+    });
+    box.append(tabs);
+  }
 
   const msg = mk('p', 'login-msg');
   msg.setAttribute('role', 'alert');
@@ -73,9 +76,9 @@ export function renderAppLoginBody(box, o = {}) {
 
   const pw = mk('input', 'login-input');
   pw.type = 'password';
-  pw.name = mode === 'signup' ? 'new-password' : 'password';
-  pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  pw.placeholder = mode === 'signup' ? '비밀번호 (6자 이상)' : '비밀번호';
+  pw.name = mode === 'signup' || mode === 'link' ? 'new-password' : 'password';
+  pw.autocomplete = mode === 'signup' || mode === 'link' ? 'new-password' : 'current-password';
+  pw.placeholder = mode === 'signup' || mode === 'link' ? '비밀번호 (6자 이상)' : '비밀번호';
   pw.maxLength = 128;
 
   const pw2 = mk('input', 'login-input');
@@ -101,6 +104,10 @@ export function renderAppLoginBody(box, o = {}) {
     form.append(field('비밀번호', pw));
     form.append(field('비밀번호 확인', pw2));
     form.append(field('닉네임', nick), nickNote);
+  } else if (mode === 'link') {
+    box.append(mk('p', 'subtext', '지금 이 기기에 저장된 기록을 이메일 계정에 그대로 연결해요. 폰을 바꾸거나 다시 깔아도 기록이 남아요.'));
+    form.append(field('이메일', email));
+    form.append(field('비밀번호', pw));
   } else {
     box.append(mk('p', 'subtext', '앱 안에서 이메일과 비밀번호로 로그인해요.'));
     form.append(field('이메일', email));
@@ -110,7 +117,7 @@ export function renderAppLoginBody(box, o = {}) {
   box.append(form);
   box.append(msg);
 
-  const submit = mk('button', 'primary wide', mode === 'signup' ? '가입하고 시작하기' : '로그인');
+  const submit = mk('button', 'primary wide', mode === 'signup' ? '가입하고 시작하기' : mode === 'link' ? '이메일 연결하기' : '로그인');
   submit.type = 'submit';
   form.append(submit);
 
@@ -118,7 +125,26 @@ export function renderAppLoginBody(box, o = {}) {
   function setBusy(on) {
     busy = on;
     email.disabled = pw.disabled = pw2.disabled = nick.disabled = submit.disabled = on;
-    submit.textContent = on ? (mode === 'signup' ? '가입하는 중…' : '로그인하는 중…') : (mode === 'signup' ? '가입하고 시작하기' : '로그인');
+    submit.textContent = on ? (mode === 'signup' ? '가입하는 중…' : mode === 'link' ? '연결하는 중…' : '로그인하는 중…') : (mode === 'signup' ? '가입하고 시작하기' : mode === 'link' ? '이메일 연결하기' : '로그인');
+  }
+  /* 이미 쓰는 이메일이면 기존 계정으로 로그인하는 길을 한 줄로 안내합니다(기록은 옮겨지지 않음). */
+  let existingBtn = null;
+  function offerExistingLogin(mail, password) {
+    if (existingBtn) return;
+    existingBtn = mk('button', 'quiet wide', '기존 계정으로 로그인하기');
+    existingBtn.type = 'button';
+    existingBtn.addEventListener('click', async () => {
+      if (busy) return;
+      clearMessage();
+      setBusy(true);
+      try {
+        const user = await signInWithEmail(mail, password);
+        setBusy(false);
+        if (typeof o.onDone === 'function') o.onDone(user, 'signin');
+      } catch (e) { setBusy(false); showMessage(emailAuthMessage(e)); }
+    });
+    box.append(existingBtn);
+    box.append(mk('p', 'login-note', '기존 계정으로 로그인하면 이 기기의 익명 기록은 옮겨지지 않아요.'));
   }
 
   form.addEventListener('submit', async (ev) => {
@@ -136,15 +162,17 @@ export function renderAppLoginBody(box, o = {}) {
       const len = [...n].length;
       if (len < NICKNAME_MIN || len > NICKNAME_MAX) { showMessage('닉네임은 2~12글자로 정해 주세요.'); nick.focus(); return; }
     }
+    if (mode === 'link' && pw.value.length < PASSWORD_MIN) { showMessage('비밀번호는 6자 이상으로 정해 주세요.'); pw.focus(); return; }
     setBusy(true);
     saveLastEmail(mail);
     try {
-      const user = mode === 'signup' ? await signUpWithEmail(mail, pw.value, nick.value) : await signInWithEmail(mail, pw.value);
+      const user = mode === 'signup' ? await signUpWithEmail(mail, pw.value, nick.value) : mode === 'link' ? await linkEmailWithAnonymous(mail, pw.value) : await signInWithEmail(mail, pw.value);
       setBusy(false);
       if (typeof o.onDone === 'function') o.onDone(user, mode);
     } catch (e) {
       setBusy(false);
       showMessage(emailAuthMessage(e));
+      if (mode === 'link' && (e?.code === 'auth/email-already-in-use' || e?.code === 'auth/credential-already-in-use')) offerExistingLogin(mail, pw.value);
     }
   });
 
@@ -195,7 +223,7 @@ export function renderAppLoginBody(box, o = {}) {
   }
 
   if (typeof o.onClose === 'function') {
-    const skip = mk('button', 'quiet wide login-skip', '로그인 없이 둘러보기');
+    const skip = mk('button', 'quiet wide login-skip', mode === 'link' ? '닫기' : '로그인 없이 둘러보기');
     skip.type = 'button';
     skip.addEventListener('click', () => o.onClose());
     box.append(skip);

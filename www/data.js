@@ -62,6 +62,8 @@ export async function initializeSession(){if(initPromise)return initPromise;init
   if(!next&&user&&db){try{await withTimeout(F.deleteDoc(F.doc(db,'pposongPresence',user.uid)),2500,'')}catch(e){console.warn('접속 문서 정리 실패',e?.code||e)}}
   user=next;profile=null;
   if(user){try{profile=await withTimeout(fetchProfile(),5000,'회원 정보 응답 없음')}catch(e){console.warn('회원 읽기 실패',e);}}
+  /* 1.0.4: 익명(게스트) 계정도 회원 문서 users/{uid} 를 자동으로 만들어 기록·포인트가 바로 쌓이게 합니다. */
+  if(user&&!profile&&user.isAnonymous){try{await withTimeout(ensureProfileDocumentOnce(user,''),5000,'');profile=await withTimeout(fetchProfile(),5000,'')}catch(e){console.warn('익명 기록 문서 준비 실패',e?.code||e)}}
   if(user)saveAuthMirror();
   ready=true;emit();
  });
@@ -230,14 +232,34 @@ async function ensureProfileDocument(u,nickname){
  if(snap.exists()){
   const d=snap.data()||{};
   if(nickname&&!d.nickname){try{await F.updateDoc(ref,{nickname})}catch(e){console.warn('닉네임 저장 실패',e?.code||e)}}
+  /* 1.0.4: 익명 계정에 닉네임이 없으면 기본 닉네임을 자동으로 붙입니다. */
+  else if(!d.nickname&&u.isAnonymous){try{const auto=await defaultNickname();await F.updateDoc(ref,{nickname:auto});d.nickname=auto}catch(e){console.warn('기본 닉네임 저장 실패',e?.code||e)}}
   return d;
  }
  const data={point:0,missionCount:0,streak:0,doneMissions:[],co2:0,todayMissions:[],activeChallenges:[],createdAt:F.serverTimestamp()};
- const nick=cleanNickname(nickname||u.displayName||'');
+ let nick=cleanNickname(nickname||u.displayName||'');
+ /* 1.0.4: 이메일 없이 시작한 익명 계정 — 닉네임을 묻지 않고 기본값을 자동으로 정합니다(겹치면 다시 뽑기). */
+ if(!nick&&u.isAnonymous&&!nickname){try{nick=await defaultNickname()}catch(e){console.warn('기본 닉네임 만들기 실패',e?.code||e)}}
  if(nick)data.nickname=nick;
  await F.setDoc(ref,data);
  try{await F.setDoc(F.doc(db,'stats','global'),{totalUsers:F.increment(1),todayUsers:F.increment(1)},{merge:true})}catch(e){console.warn('전체 회원 수 갱신 실패',e?.code||e)}
  return data;
+}
+/* 익명 계정 기본 닉네임: '별님' + 4자리 숫자. 이미 쓰는 닉네임이면 다시 뽑습니다(최대 6번). */async function defaultNickname(){
+ for(let i=0;i<6;i++){
+  const cand='별님'+String(Math.floor(1000+Math.random()*9000));
+  let taken=null;try{taken=await isNicknameTaken(cand)}catch(e){}
+  if(taken!==true)return cand;
+ }
+ return '별님'+String(Math.floor(10000+Math.random()*90000));
+}
+/* 같은 uid 에 대해 프로필 문서 준비가 두 번(로그인 상태 변경과 ensureGuestSession) 겹쳐 실행되지 않게 묶습니다. */
+const profileSetupInFlight=new Map();
+function ensureProfileDocumentOnce(u,nickname){
+ if(!u)return Promise.resolve(null);
+ const key=u.uid+'|'+String(nickname||'');
+ if(!profileSetupInFlight.has(key))profileSetupInFlight.set(key,Promise.resolve().then(()=>ensureProfileDocument(u,nickname)).finally(()=>profileSetupInFlight.delete(key)));
+ return profileSetupInFlight.get(key);
 }
 /* 닉네임 겹침 확인. 로그인 전(익명 세션도 없음)에는 users 를 읽을 권한이 없어 null(모름)을 돌려줍니다.
    기존 nickname_unique_patch 처럼 확인하지 못하면 통과시킵니다. */
@@ -314,7 +336,7 @@ export async function fetchProfile(){if(!user||!db)return null;const s=await F.g
 export function getSession(){return{user,profile,ready}}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}
 export async function getGlobal(){if(!db)return null;const d=await F.getDoc(F.doc(db,'stats','global'));return d.exists()?d.data():null}
-export async function submitVerifiedMission(missionId,imageBase64){if(!user)throw Error('로그인이 필요해요');let token=await user.getIdToken();let response=await fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
+export async function submitVerifiedMission(missionId,imageBase64){if(!user){try{await ensureGuestSession()}catch(e){}}if(!user)throw Error('지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.');if(!profile){try{await ensureProfileDocumentOnce(user,'')}catch(e){}}let token=await user.getIdToken();let response=await fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
 /* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다.
    별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
    목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */
@@ -465,14 +487,59 @@ export async function sendChatMessage(peerUid,{text,planet}={}){
  });
  return message;
 }
-/* 로그인하지 않은 방문자도 여행자를 만날 수 있게, 착륙할 때만 익명 세션을 만듭니다.
-   익명 계정은 회원 문서(users/{uid})가 없어 미션 인증은 되지 않습니다. */
+/* ── 1.0.4(2026-12-27): 이메일 없이 바로 시작 ─────────────────────────────
+   앱을 처음 열면 로그인 없이 익명 세션을 자동으로 만들고, 회원 문서(users/{uid})도
+   자동으로 만들어 미션 인증·포인트 적립·광고 보상·상점이 그대로 동작합니다.
+   이메일은 선택 — '기록 지키기'로 기존 익명 계정에 이메일·비밀번호를 연결(linkWithCredential)합니다. */
 export async function ensureGuestSession(){
  if(user)return user;
- if(!auth){await initializeSession()}
+ if(!auth){try{await initializeSession()}catch(e){}}
  if(!auth)return null;
- try{const cred=await A.signInAnonymously(auth);user=cred.user;ready=true;emit();return user}
- catch(e){console.warn('익명 세션을 만들지 못했어요',e?.code||e);return null}
+ try{
+  const cred=await withTimeout(A.signInAnonymously(auth),15000,'기록을 준비하는 데 오래 걸려요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+  user=cred.user;ready=true;
+  /* 익명 계정에도 users/{uid} 문서를 만들어 기록·포인트가 바로 쌓이게 합니다(닉네임은 자동). */
+  try{await withTimeout(ensureProfileDocumentOnce(user,''),6000,'');profile=await withTimeout(fetchProfile(),5000,'')}catch(e){console.warn('익명 기록 문서 준비 실패',e?.code||e)}
+  emit();return user;
+ }catch(e){console.warn('익명 세션을 만들지 못했어요',e?.code||e);return null}
+}
+/* ── 기록 지키기(선택): 지금 익명 계정에 이메일·비밀번호를 연결합니다 ──────────
+   linkWithCredential 은 같은 uid 를 그대로 유지하므로 지금까지 쌓은 기록·포인트가 옮겨집니다.
+   이미 쓰고 있는 이메일이면 연결하지 못하고(기록은 그대로 이 기기에 남음) 오류 코드를 돌려줍니다. */
+export async function linkEmailWithAnonymous(email,password){
+ const mail=String(email||'').trim(),pw=String(password||'');
+ if(!mail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))throw Error('이메일 주소를 다시 확인해 주세요.');
+ if(!pw)throw Error('비밀번호를 입력해 주세요.');
+ if(pw.length<PASSWORD_MIN)throw Error('비밀번호는 6자 이상으로 정해 주세요.');
+ if(emailAuthPromise)return emailAuthPromise;
+ emailAuthBusy=true;
+ emailAuthPromise=(async()=>{
+  try{
+   await withTimeout(ensureAuthModule(),LOGIN_STEP_TIMEOUT.init,'연결 준비가 오래 걸려요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   let cur=auth.currentUser||user;
+   if(!cur){cur=await ensureGuestSession()}
+   if(!cur)throw Error('기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+   if(!cur.isAnonymous)throw Error('이미 이메일이 연결돼 있어요.');
+   let cred;
+   try{
+    cred=await withTimeout(A.linkWithCredential(cur,A.EmailAuthProvider.credential(mail,pw)),LOGIN_STEP_TIMEOUT.signin,'연결 응답이 오지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+   }catch(e){
+    const code=String((e&&e.code)||'');
+    if(code==='auth/email-already-in-use'||code==='auth/credential-already-in-use'||code==='auth/provider-already-linked'){
+     throw Object.assign(Error('이미 쓰는 이메일이에요. 기존 계정으로 로그인할 수 있지만, 이 기기의 익명 기록은 옮겨지지 않아요.'),{code});
+    }
+    if(code==='auth/weak-password')throw Error('비밀번호는 6자 이상으로 정해 주세요.');
+    if(code==='auth/invalid-email')throw Error('이메일 주소를 다시 확인해 주세요.');
+    throw e;
+   }
+   user=(cred&&cred.user)||auth.currentUser;ready=true;
+   try{await withTimeout(ensureProfileDocumentOnce(user,''),5000,'')}catch(e){console.warn('회원 문서 준비 실패',e?.code||e)}
+   profile=await withTimeout(fetchProfile(),LOGIN_STEP_TIMEOUT.profile,'').catch(e=>{console.warn('회원 정보 새로고침 실패',e?.code||e);return null});
+   emit();
+   return user;
+  }finally{emailAuthBusy=false;emailAuthPromise=null}
+ })();
+ return emailAuthPromise;
 }
 /* 패널을 열 때 구독과 별개로 목록을 한 번 즉시 읽습니다(구독이 끊겼거나 기기가 잠들었던 경우 대비). */
 export async function readSharedPlanet(planet){

@@ -60,7 +60,32 @@ function paintLogout(host, confirming, onLogout) {
 export function renderAccountBody(box, o = {}) {
   const fmt = typeof o.number === 'function' ? o.number : (n) => String(Number(n) || 0);
 
+  const legalLinks = () => {
+    const links = makeElement('div', 'row');
+    [['개인정보처리방침', '/privacy'], ['이용약관', '/terms'], ['계정 및 데이터 삭제', '/account-delete']].forEach(([label, href]) => {
+      const a = document.createElement('a');
+      a.className = 'pill';
+      a.href = href;
+      a.textContent = label;
+      links.append(a);
+    });
+    return links;
+  };
+
   if (!o.signedIn) {
+    /* 1.0.4(2026-12-27): 이메일 없이 익명 계정으로 바로 시작합니다.
+       내 정보 화면에는 '기기에만 저장 중' 안내와 작은 이메일 연결 길만 둡니다(로그인 유도 없음). */
+    if (o.guest) {
+      box.append(makeElement('div', 'metric', String(o.name || '여행자')));
+      box.append(makeElement('p', 'status', `이 별에서 남긴 실천 ${fmt(o.missionCount)}회 · 추정 ${(Number(o.co2) || 0).toFixed(2)}kg CO₂`));
+      const row = makeElement('div', 'row');
+      row.append(makeButton('📖 내 기록 보기', () => { if (o.onRecords) o.onRecords(); }, 'pill'));
+      box.append(row);
+      box.append(makeElement('p', 'note', '이 기기에만 저장 중 · 이메일 연결하면 기기를 바꿔도 남아요.'));
+      if (typeof o.onLinkEmail === 'function') box.append(makeButton('이메일 연결 (선택)', () => o.onLinkEmail(), 'quiet wide'));
+      box.append(legalLinks());
+      return box;
+    }
     const app = !!o.appShell;
     box.append(makeElement('p', 'subtext', app
       ? '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 이메일로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'
@@ -84,14 +109,6 @@ export function renderAccountBody(box, o = {}) {
   box.append(foot);
   paintLogout(foot, false, o.onLogout);
 
-  const links = makeElement('div', 'row');
-  [['개인정보처리방침', '/privacy'], ['이용약관', '/terms'], ['계정 및 데이터 삭제', '/account-delete']].forEach(([label, href]) => {
-    const a = document.createElement('a');
-    a.className = 'pill';
-    a.href = href;
-    a.textContent = label;
-    links.append(a);
-  });
-  box.append(links);
+  box.append(legalLinks());
   return box;
 }

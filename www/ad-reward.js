@@ -13,7 +13,7 @@
 */
 export const AD_REWARD = Object.freeze({
   enabled: true, // 1.0.4: 켬. 앱(Android·iOS)에서 AdMob 플러그인이 있을 때만 광고 버튼이 보입니다.
-  testMode: true, // ← 검증 중에는 Google 테스트 광고. 스토어 제출 전에 false 로 바꿔 주세요.
+  testMode: false, // 1.0.4 스토어 제출: 실제 AdMob 광고(프로덕션 광고 단위). 검증할 때만 true(Google 테스트 광고)로 바꿉니다.
   publisherId: 'pub-5642056067207123', // AdMob 게시자 ID — app-ads.txt 에 들어감
   appId: {
     android: 'ca-app-pub-5642056067207123~6638263092', // kr.ecoquest.app → AndroidManifest admob_app_id
@@ -186,22 +186,26 @@ async function ensureSdkReady() {
   return readyPromise;
 }
 
+/* 1.0.4(2026-12-27): 로그인 화면 없이 익명으로 시작 — 익명 계정도 그대로 참여합니다. */
 function signedInUser(deps) {
-  try { const s = deps && deps.getSession ? deps.getSession() || {} : {}; const u = s.user; return u && !u.isAnonymous ? u : null; } catch (e) { return null; }
+  try { const s = deps && deps.getSession ? deps.getSession() || {} : {}; return s.user || null; } catch (e) { return null; }
 }
 function say(deps, msg) { try { if (deps && typeof deps.notify === 'function') deps.notify(msg); } catch (e) { /* 무시 */ } }
+/* 아직 세션이 없을 때만 익명 세션을 준비합니다(로그인 패널을 띄우지 않음). */
 async function ensureLogin(deps) {
   try {
-    if (deps && typeof deps.login === 'function') await deps.login();
-    else if (deps && typeof deps.openLogin === 'function') await deps.openLogin();
-  } catch (e) { say(deps, '로그인 실패: ' + ((e && e.message) || '알 수 없는 오류')); }
+    const fn = deps && (deps.ensureGuestSession || deps.login);
+    if (typeof fn === 'function') return await fn();
+  } catch (e) { say(deps, '잠시 뒤 다시 시도해 주세요.'); }
+  return null;
 }
 
 /* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */
 export async function showRewardedAd(deps = {}) {
   if (!adRewardAvailable()) { say(deps, '광고 보상은 뽀송별 앱(안드로이드·아이폰)에서 볼 수 있어요.'); return { ok: false, reason: 'unavailable' }; }
-  const u = signedInUser(deps);
-  if (!u) { await ensureLogin(deps); return { ok: false, reason: 'login' }; }
+  let u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+  if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
   try {
     const P = await ensureSdkReady();
     const pf = platform(), adId = AD_REWARD.adUnitId[pf];
@@ -307,7 +311,7 @@ export function mountRewardPanel(container, deps = {}) {
     card.append(mk('strong', '', '📺 광고 보고 포인트 받기'));
     card.append(mk('small', '', `광고 한 편을 끝까지 보면 ${AD_REWARD.pointsPerAd}P를 받아요. 하루 ${AD_REWARD.dailyLimit}번까지(최대 ${AD_REWARD.pointsPerAd * AD_REWARD.dailyLimit}P) 받을 수 있어요.`));
     const meta = mk('small', '', '');
-    const co2 = mk('small', '', usr ? `함께 줄인 추정 CO₂ ${co2kg.toFixed(2)}kg · 내 포인트는 미션·광고·오토로 쌓여요` : '로그인하면 모은 포인트와 추정 CO₂ 감축량이 함께 보여요.');
+    const co2 = mk('small', '', usr ? `함께 줄인 추정 CO₂ ${co2kg.toFixed(2)}kg · 내 포인트는 미션·광고·오토로 쌓여요` : '잠시 뒤 모은 포인트와 추정 CO₂ 감축량이 함께 보여요.');
     co2.className = 'reward-co2';
     const btn = mkBtn(`광고 보고 ${AD_REWARD.pointsPerAd}P 받기`, () => runAdCard(), { className: 'primary' });
     const rule = mk('small', 'note', '광고를 끝까지 보지 않고 닫으면 포인트는 들어가지 않아요. 포인트는 앱 안 상점 아이템에만 쓸 수 있어요. (포인트 환산 CO₂는 추정치예요)');
@@ -317,10 +321,10 @@ export function mountRewardPanel(container, deps = {}) {
     let busy = false;
     function renderAd() {
       const s = deps.getSession ? deps.getSession() || {} : {};
-      const u = s.user && !s.user.isAnonymous ? s.user : null;
+      const u = s.user || null;
       if (!u) {
-        meta.textContent = '로그인하면 모은 포인트가 계정에 차곡차곡 쌓여요.';
-        btn.textContent = busy ? '잠시만 기다려 주세요…' : '🔐 로그인하고 광고 보기';
+        meta.textContent = '기록을 준비하고 있어요…';
+        btn.textContent = busy ? '잠시만 기다려 주세요…' : `광고 보고 ${AD_REWARD.pointsPerAd}P 받기`;
         btn.disabled = busy; btn.style.opacity = btn.disabled ? '0.55' : '';
         return;
       }
@@ -337,8 +341,9 @@ export function mountRewardPanel(container, deps = {}) {
     }
     async function runAdCard() {
       if (busy) return;
-      const u = signedInUser(deps);
-      if (!u) { await ensureLogin(deps); return; }
+      let u = signedInUser(deps);
+      if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+      if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
       if (readUsage(u.uid).count >= AD_REWARD.dailyLimit) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderAd(); return; }
       busy = true; renderAd();
       const res = await watchAdAndClaim('ad', deps);
@@ -386,8 +391,9 @@ export function mountRewardPanel(container, deps = {}) {
     }
     async function runBoost() {
       if (busy) return;
-      const u = signedInUser(deps);
-      if (!u) { await ensureLogin(deps); return; }
+      let u = signedInUser(deps);
+      if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+      if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
       const st = rewardStatus.known && rewardStatus.uid === u.uid ? rewardStatus : null;
       if (st && st.remaining <= 0 && !(st.boost && st.boost.active)) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderBoost(); return; }
       busy = true; renderBoost();
@@ -432,8 +438,9 @@ export function mountMissionDouble(container, deps = {}, { missionId, co2Kg = 0,
   let busy = false, done = false;
   async function run() {
     if (busy || done) return;
-    const u = signedInUser(deps);
-    if (!u) { await ensureLogin(deps); return; }
+    let u = signedInUser(deps);
+    if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+    if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
     busy = true; btn.disabled = true; btn.textContent = '광고를 불러오고 있어요…';
     const res = await watchAdAndClaim('mission_double', deps, { missionId });
     busy = false;

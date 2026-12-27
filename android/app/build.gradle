@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId "kr.ecoquest.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 4
+        versionCode 5
         versionName "1.0.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

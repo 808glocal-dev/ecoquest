@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<title>뽀송별 상점 · 미리보기 (오픈 준비 중)</title>
+<style>
+  :root{
+    --bg:#081125; --panel:#102441; --panel2:#0d1d37; --line:#e1f0ff2e; --text:#f4fbff; --muted:#a9c3d6;
+    --mint:#a8f0c6; --mint-d:#1d4a3a; --sun:#ffe28a; --pink:#ffb8c9; --violet:#c9b8ff; --warn:#ffe9a8; --warn-bg:#4a3a12;
+    font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,-apple-system,sans-serif; color:var(--text);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh; padding:16px 10px 56px;
+    background:radial-gradient(ellipse at 50% 12%, #25436a, #081125 70%) #081125;
+    display:flex; justify-content:center;
+  }
+  button{font-family:inherit; cursor:pointer}
+  [hidden]{display:none!important}
+
+  .phone{width:100%; max-width:390px}
+
+  /* 상단 */
+  .top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 10px}
+  .brand{display:flex; align-items:center; gap:8px; min-width:0}
+  .brand .em{font-size:24px; filter:drop-shadow(0 2px 6px #0008)}
+  .brand strong{display:block; font-size:18px; letter-spacing:-.04em; line-height:1.15}
+  .brand small{display:block; font-size:10.5px; color:var(--muted); margin-top:1px}
+  .badge-open{
+    flex:none; font-size:10.5px; font-weight:900; letter-spacing:-.02em;
+    color:#3a2a00; background:linear-gradient(180deg,#ffe9a8,#ffd25e);
+    border-radius:999px; padding:6px 9px; box-shadow:0 4px 14px #0006; white-space:nowrap;
+  }
+  .preview-banner{
+    background:#4a3a12cc; border:1px dashed #ffe9a880; color:#ffe9a8;
+    font-size:11px; line-height:1.5; border-radius:14px; padding:9px 11px; margin-bottom:12px;
+  }
+  .preview-banner b{color:#fff3c4}
+
+  /* 지갑 */
+  .wallet{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px}
+  .w-card{border-radius:20px; padding:13px 12px; border:1px solid var(--line); background:var(--panel); box-shadow:0 14px 34px #0005}
+  .w-card .k{font-size:10.5px; font-weight:800; color:var(--muted); display:flex; align-items:center; gap:4px}
+  .w-card .v{font-size:21px; font-weight:900; letter-spacing:-.03em; margin:3px 0 2px}
+  .w-card .d{font-size:9.8px; color:var(--muted); line-height:1.4}
+  .w-card.points{background:linear-gradient(160deg,#14392e,#0d2330); border-color:#a8f0c655}
+  .w-card.points .v{color:var(--mint)}
+  .w-card.gems{background:linear-gradient(160deg,#2c2457,#121d3d); border-color:#c9b8ff55}
+  .w-card.gems .v{color:var(--violet)}
+  .tag-ex{display:inline-block; font-size:9px; font-weight:900; background:#ffffff1f; color:#e8f5ff; border-radius:6px; padding:1px 5px; margin-left:3px; vertical-align:1px}
+
+  .guard-strip{
+    font-size:10.5px; color:#cfe3f2; background:#0e2141b3; border:1px solid #ffffff26; border-radius:14px;
+    padding:8px 11px; line-height:1.5; margin-bottom:12px;
+  }
+  .guard-strip b{color:var(--sun)}
+
+  /* 지역 전환 */
+  .seg{display:flex; background:#0e2141cc; border:1px solid #ffffff30; border-radius:16px; padding:4px; gap:4px; margin-bottom:8px}
+  .seg button{flex:1; border:0; background:transparent; color:#cfe3f2; font-size:13px; font-weight:900; padding:10px 4px; border-radius:12px; letter-spacing:-.02em}
+  .seg button[aria-selected="true"]{background:#eef8e9; color:#1d4a3a; box-shadow:0 4px 12px #0005}
+
+  /* 탭 */
+  .tabs{display:flex; gap:6px; margin-bottom:12px}
+  .tabs button{
+    flex:1; border:1px solid #ffffff2b; background:#ffffff0f; color:#dbeaf6; font-size:12.5px; font-weight:900;
+    padding:10px 4px; border-radius:14px; letter-spacing:-.02em;
+  }
+  .tabs button[aria-selected="true"]{background:#a8f0c6; color:#143528; border-color:#a8f0c6}
+
+  .region-note{font-size:10.5px; color:var(--muted); margin:0 2px 8px; line-height:1.5}
+  .region-note b{color:#dff3ff}
+
+  /* 칩 */
+  .chips{display:flex; gap:6px; overflow-x:auto; padding:0 1px 8px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none; border:1px solid #ffffff2b; background:#ffffff0f; color:#dbeaf6; font-size:11px; font-weight:800;
+    border-radius:999px; padding:7px 11px;
+  }
+  .chip[aria-pressed="true"]{background:#eef8e9; color:#1d4a3a; border-color:#eef8e9}
+
+  /* 상품 그리드 */
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .item{
+    position:relative; text-align:left; border:1px solid var(--line); background:var(--panel);
+    border-radius:20px; padding:12px 11px 11px; color:var(--text); display:flex; flex-direction:column; gap:5px;
+    min-height:138px; box-shadow:0 10px 26px #0004; transition:transform .12s ease, border-color .12s ease;
+  }
+  .item:active{transform:scale(.98)}
+  .item:hover{border-color:#a8f0c688}
+  .item .ico{font-size:25px; line-height:1}
+  .item .brand{font-size:10.5px; color:var(--muted); font-weight:800}
+  .item .name{font-size:12.5px; font-weight:800; letter-spacing:-.03em; line-height:1.32; flex:1}
+  .item .price{font-size:14px; font-weight:900; letter-spacing:-.03em}
+  .item .sub{font-size:9.6px; color:var(--muted); line-height:1.35}
+  .item .badges{display:flex; flex-wrap:wrap; gap:4px; margin-top:1px}
+  .pill{font-size:9px; font-weight:900; border-radius:999px; padding:2px 6px; letter-spacing:-.01em}
+  .pill.ex{background:#ffe9a824; color:#ffe9a8; border:1px solid #ffe9a855}
+  .pill.prov{background:#ffffff16; color:#cfe3f2; border:1px solid #ffffff24}
+  .pill.flag{background:#ffffff10; color:#e8f5ff}
+  .pill.gems{background:#c9b8ff22; color:#d9ccff; border:1px solid #c9b8ff55}
+
+  /* 바텀 시트(상세/교환 모달) */
+  .backdrop{position:fixed; inset:0; background:#020816b8; backdrop-filter:blur(3px); z-index:40}
+  .sheet{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:0; z-index:50;
+    width:100%; max-width:390px; max-height:92vh; overflow-y:auto;
+    background:linear-gradient(180deg,#132b4e,#0d1d37 60%);
+    border:1px solid #e1f0ff52; border-bottom:0; border-radius:26px 26px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow:0 -22px 60px #000a;
+  }
+  .sheet-handle{width:42px; height:4px; border-radius:999px; background:#ffffff40; margin:0 auto 12px}
+  .sheet-head{display:flex; gap:11px; align-items:flex-start}
+  .sheet-head .ico{font-size:34px; line-height:1; margin-top:2px}
+  .sheet-head h2{font-size:16.5px; margin:0; letter-spacing:-.03em; line-height:1.3}
+  .sheet-head .meta{font-size:11px; color:var(--muted); margin-top:3px; line-height:1.45}
+  .sheet-price{font-size:22px; font-weight:900; letter-spacing:-.03em; margin:12px 0 2px}
+  .sheet-price small{font-size:11px; color:var(--muted); font-weight:700; margin-left:5px}
+
+  .sheet-warn{background:#4a3a12cc; border:1px dashed #ffe9a880; color:#ffe9a8; font-size:10.8px; line-height:1.5; border-radius:12px; padding:8px 10px; margin:10px 0 12px}
+
+  .field-label{font-size:11px; font-weight:800; color:#cfe3f2; display:block; margin:0 0 5px}
+  .field{
+    width:100%; background:#081125cc; border:1px solid #ffffff2b; border-radius:12px; color:var(--text);
+    font:inherit; font-size:13px; padding:10px 11px; outline:none;
+  }
+  .field:focus{border-color:#a8f0c6}
+  .field::placeholder{color:#7e97aa}
+  .field-hint{font-size:9.8px; color:var(--muted); margin-top:4px; line-height:1.45}
+
+  .split-box{background:#0a1a33dd; border:1px solid #ffffff26; border-radius:18px; padding:13px 12px; margin-top:13px}
+  .split-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px}
+  .split-top label{font-size:12px; font-weight:900}
+  .split-top .val{font-size:13px; font-weight:900; color:var(--mint)}
+  input[type=range]{width:100%; accent-color:#a8f0c6; height:28px; margin:0}
+  .range-ends{display:flex; justify-content:space-between; font-size:9.5px; color:var(--muted); margin:0 1px 8px}
+  .cap-line{font-size:10px; color:var(--muted); line-height:1.5; margin-bottom:8px}
+  .cap-line b{color:#dff3ff}
+  .cap-bar{height:6px; border-radius:999px; background:#ffffff1c; overflow:hidden; margin:5px 0 2px}
+  .cap-bar i{display:block; height:100%; background:linear-gradient(90deg,#a8f0c6,#7fd3ff); border-radius:999px}
+
+  .eq{
+    display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+    background:#ffffff0e; border:1px solid #ffffff1f; border-radius:14px; padding:10px 8px; margin:10px 0;
+    font-size:11.5px; font-weight:900; letter-spacing:-.02em;
+  }
+  .eq .a{color:var(--mint)}
+  .eq .b{color:#9fd8ff}
+  .eq .op{color:var(--muted); font-weight:800}
+
+  .breakdown{list-style:none; padding:0; margin:0 0 4px}
+  .breakdown li{display:flex; justify-content:space-between; gap:8px; font-size:11.5px; padding:5px 2px; color:#d6e8f4; border-bottom:1px dashed #ffffff1a}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown li.total{font-weight:900; color:#fff; font-size:12.5px}
+  .breakdown li.neg span:last-child{color:var(--mint)}
+  .breakdown li.fee{color:var(--muted); font-size:10.5px}
+  .breakdown li.fee span:last-child{color:#ffd6a8}
+  .breakdown .pay{color:#9fd8ff}
+
+  .guard-msg{font-size:10.5px; line-height:1.5; color:#ffe9a8; background:#4a3a1266; border-radius:10px; padding:7px 9px; margin-top:8px}
+  .guard-msg.ok{color:#bdf1d2; background:#1c403066}
+
+  .sheet-actions{display:flex; flex-direction:column; gap:7px; margin-top:13px}
+  .btn{border:0; border-radius:15px; padding:13px 12px; font-size:13.5px; font-weight:900; letter-spacing:-.02em; width:100%}
+  .btn.pay{background:linear-gradient(180deg,#b9f7d2,#8ee3b4); color:#12352a; box-shadow:0 8px 20px #0005}
+  .btn.pay.gems{background:linear-gradient(180deg,#d7ccff,#b5a2ff); color:#231a57}
+  .btn.ghost{background:#ffffff12; color:#dbeaf6; border:1px solid #ffffff2b}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+
+  .notice{
+    margin-top:9px; border-radius:13px; padding:10px 11px; font-size:11.5px; line-height:1.55;
+    background:#eef8e9; color:#1d4a3a; font-weight:800;
+  }
+  .notice.warn{background:#4a3a12; color:#ffe9a8; border:1px dashed #ffe9a880}
+  .tiny{font-size:9.8px; color:var(--muted); line-height:1.55; margin:12px 2px 0}
+  .foot{font-size:10px; color:#8fa9bb; line-height:1.6; margin:16px 4px 0}
+  .empty{font-size:12px; color:var(--muted); padding:18px 6px; text-align:center}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <header class="top">
+    <div class="brand">
+      <span class="em" aria-hidden="true">☁️</span>
+      <div>
+        <strong>뽀송별 상점</strong>
+        <small>모은 포인트로 바꾸는 작은 선물</small>
+      </div>
+    </div>
+    <span class="badge-open" id="openBadge">오픈 준비 중 · 미리보기</span>
+  </header>
+
+  <div class="preview-banner" role="note">
+    <b>미리보기 화면 · 예시 데이터</b>예요. 실제 결제, 기프티콘·기프트카드 발급, 디지털 아이템 지급은 <b>아직 동작하지 않아요.</b>
+    가격·환율·포인트·광고 예산은 모두 예시예요.
+  </div>
+
+  <section class="wallet" aria-label="내 재화(예시)">
+    <div class="w-card points">
+      <div class="k">🌿 무료 포인트 <span class="tag-ex">예시</span></div>
+      <div class="v" id="pointsVal">1,500P</div>
+      <div class="d">걷기·영수증·광고 활동으로 모아요<br>기프트카드 교환 전용</div>
+    </div>
+    <div class="w-card gems">
+      <div class="k">💎 충전 젬 <span class="tag-ex">예시</span></div>
+      <div class="v" id="gemsVal">120💎</div>
+      <div class="d">현금 충전(IAP) 재화<br>디지털 아이템 전용</div>
+    </div>
+  </section>
+
+  <div class="guard-strip" id="guardStrip"></div>
+
+  <div class="seg" role="tablist" aria-label="지역 선택">
+    <button type="button" role="tab" id="regionKR" aria-selected="true" data-region="KR">🇰🇷 국내</button>
+    <button type="button" role="tab" id="regionGlobal" aria-selected="false" data-region="GLOBAL">🌏 해외</button>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="상품 종류">
+    <button type="button" role="tab" id="tabGift" aria-selected="true" data-tab="gift">🎁 기프트카드</button>
+    <button type="button" role="tab" id="tabDigital" aria-selected="false" data-tab="digital">✨ 디지털 아이템</button>
+  </div>
+
+  <section id="paneGift" role="tabpanel" aria-labelledby="tabGift">
+    <div class="chips" id="countryChips" role="group" aria-label="국가 선택" hidden></div>
+    <p class="region-note" id="regionNote"></p>
+    <div class="grid" id="giftGrid"></div>
+  </section>
+
+  <section id="paneDigital" role="tabpanel" aria-labelledby="tabDigital" hidden>
+    <p class="region-note">디지털 아이템은 <b>충전 젬(💎)</b> 전용이에요. 무료 포인트(earnedPoints)로는 살 수 없어요. <b>· 예시 데이터</b></p>
+    <div class="grid" id="digitalGrid"></div>
+  </section>
+
+  <p class="foot">
+    · 국내 기프트카드는 기프티쇼 비즈(오픈 API 신청 예약 12/28), 해외는 Tremendous·Tango 연동을 준비 중이에요.<br>
+    · 교환 시 모자란 차액만 카드로 바로 결제하는 <b>복합결제(포인트 할인 + 카드 결제)</b> 구조예요.<br>
+    · 카드 결제가 실제로 일어나지 않고, 어떤 버튼을 눌러도 주문·발급·결제는 되지 않아요.
+  </p>
+</div>
+
+<!-- 기프트카드 상세/교환 모달 -->
+<div class="backdrop" id="backdrop" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <span class="ico" id="sheetIcon" aria-hidden="true">☕</span>
+    <div>
+      <h2 id="sheetTitle">상품</h2>
+      <div class="meta" id="sheetMeta"></div>
+    </div>
+  </div>
+  <div class="sheet-price" id="sheetPrice"></div>
+  <div class="sheet-warn">🧪 <b>미리보기</b> — 실제 결제·발급은 되지 않아요. 표시된 금액은 예시 데이터예요.</div>
+
+  <!-- 기프트카드: 복합결제 -->
+  <div id="giftSheetBody">
+    <label class="field-label" for="recipientField" id="recipientLabel">받을 분 휴대폰 번호 (예시)</label>
+    <input class="field" id="recipientField" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000">
+    <div class="field-hint" id="recipientHint"></div>
+
+    <div class="split-box">
+      <div class="split-top">
+        <label for="pointRange">포인트로 할인</label>
+        <span class="val" id="pointsUsedLabel">0P</span>
+      </div>
+      <input type="range" id="pointRange" min="0" max="1500" step="100" value="1500" aria-describedby="capLine">
+      <div class="range-ends"><span id="rangeMin">0P</span><span id="rangeMax">1,500P</span></div>
+      <div class="cap-line" id="capLine"></div>
+      <div class="cap-bar" aria-hidden="true"><i id="capBarFill" style="width:0%"></i></div>
+    </div>
+
+    <div class="eq" id="eqLine" aria-live="polite"></div>
+    <ul class="breakdown" id="breakdown"></ul>
+    <div class="guard-msg" id="guardMsg" hidden></div>
+  </div>
+
+  <!-- 디지털 아이템: 충전 젬 -->
+  <div id="digitalSheetBody" hidden>
+    <div class="breakdown" id="digitalBreakdown"></div>
+    <div class="guard-msg ok" id="digitalGuardMsg"></div>
+  </div>
+
+  <div class="sheet-actions">
+    <button class="btn pay" id="payBtn" type="button">미리보기 결제</button>
+    <button class="btn ghost" id="closeBtn" type="button">닫기</button>
+  </div>
+  <div class="notice warn" id="previewNotice" role="alert" hidden></div>
+  <p class="tiny" id="sheetTiny"></p>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── 정책(예시) — reward-guard.ts 의 EXCHANGE_POLICY 와 같은 숫자 ─────────────────── */
+  var POLICY = {
+    adCostCapRate: 0.30,
+    pointValueKrw: 1,
+    dailyMaxExchanges: 2,
+    monthlyMaxExchanges: 8,
+    dailyMaxAdCostKrw: 2000,
+    monthlyMaxAdCostKrw: 8000,
+    minPgPaymentKrw: 100,
+    pgFeeRate: 0.034,
+    pgFeeVatRate: 0.10
+  };
+
+  /* ── 예시 데이터 ─────────────────────────────────────────────────────────────── */
+  var SAMPLE = {
+    todayKst: '2026-12-27',
+    earnedPoints: 1500,                       // 광고 활동 포인트 (예시)
+    shopGems: 120,                            // 현금 충전(IAP) 재화 (예시)
+    adRevenueBudgetRemainingKrw: 5000,        // 남은 광고 수익 예산(예시) → 30% 상한 = 1,500원
+    history: [ { dateKst: '2026-12-26', adCostKrw: 1000 } ] // 어제 1건 사용(이번 달 1/8 · 오늘 0/2)
+  };
+
+  var FX_AS_OF = '예시 환율 · 2026-12-27 기준(실시간 아님)';
+  var FX = { KRW: 1, USD: 1450, JPY: 9.5, SGD: 1060, IDR: 0.086, PHP: 25.2, THB: 40, MYR: 330 };
+
+  var KR_ITEMS = [
+    { id:'GS25_1000', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'GS25', name:'GS25 모바일 상품권 1,000원', price:1000, cur:'KRW', icon:'🏪', cat:'convenience' },
+    { id:'CU_1000', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'CU', name:'CU 모바일 상품권 1,000원', price:1000, cur:'KRW', icon:'🏪', cat:'convenience' },
+    { id:'SEVEN_3000', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'세븐일레븐', name:'세븐일레븐 모바일 상품권 3,000원', price:3000, cur:'KRW', icon:'🏪', cat:'convenience' },
+    { id:'MEGA_2000', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'메가MGC커피', name:'메가MGC커피 아메리카노 2,000원', price:2000, cur:'KRW', icon:'☕', cat:'coffee' },
+    { id:'STARBUCKS_4500', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'스타벅스', name:'스타벅스 카페 아메리카노 Tall 4,500원', price:4500, cur:'KRW', icon:'☕', cat:'coffee' },
+    { id:'CU_5000', region:'KR', provider:'기프티쇼 비즈', country:'KR', flag:'🇰🇷', brand:'CU', name:'CU 모바일 상품권 5,000원', price:5000, cur:'KRW', icon:'🏪', cat:'convenience' }
+  ];
+
+  var GLOBAL_ITEMS = [
+    { id:'TRM_US_AMAZON_10', provider:'Tremendous', country:'US', sea:false, flag:'🇺🇸', brand:'Amazon.com', name:'Amazon.com eGift Card', price:10, cur:'USD', icon:'🛒' },
+    { id:'TRM_US_STARBUCKS_5', provider:'Tremendous', country:'US', sea:false, flag:'🇺🇸', brand:'Starbucks', name:'Starbucks eGift Card', price:5, cur:'USD', icon:'☕' },
+    { id:'TRM_JP_AMAZON_1000', provider:'Tremendous', country:'JP', sea:false, flag:'🇯🇵', brand:'Amazon.co.jp', name:'Amazon.co.jp eGift Card', price:1000, cur:'JPY', icon:'🛒' },
+    { id:'TRM_JP_STARBUCKS_500', provider:'Tremendous', country:'JP', sea:false, flag:'🇯🇵', brand:'Starbucks Japan', name:'Starbucks Japan eGift', price:500, cur:'JPY', icon:'☕' },
+    { id:'TRM_SG_GRAB_5', provider:'Tremendous', country:'SG', sea:true, flag:'🇸🇬', brand:'Grab', name:'Grab SG Voucher', price:5, cur:'SGD', icon:'🚕' },
+    { id:'TRM_SG_SHOPEE_5', provider:'Tremendous', country:'SG', sea:true, flag:'🇸🇬', brand:'Shopee', name:'Shopee SG Voucher', price:5, cur:'SGD', icon:'🛍️' },
+    { id:'TRM_ID_GRAB_50000', provider:'Tremendous', country:'ID', sea:true, flag:'🇮🇩', brand:'Grab', name:'Grab Indonesia Voucher', price:50000, cur:'IDR', icon:'🚕' },
+    { id:'TRM_TH_GRAB_100', provider:'Tremendous', country:'TH', sea:true, flag:'🇹🇭', brand:'Grab', name:'Grab Thailand Voucher', price:100, cur:'THB', icon:'🚕' },
+    { id:'TNG_MY_GRAB_10', provider:'Tango', country:'MY', sea:true, flag:'🇲🇾', brand:'Grab', name:'Grab Malaysia Voucher', price:10, cur:'MYR', icon:'🚕' },
+    { id:'TNG_PH_SHOPEE_500', provider:'Tango', country:'PH', sea:true, flag:'🇵🇭', brand:'Shopee', name:'Shopee PH Voucher', price:500, cur:'PHP', icon:'🛍️' },
+    { id:'TNG_TH_SHOPEE_100', provider:'Tango', country:'TH', sea:true, flag:'🇹🇭', brand:'Shopee', name:'Shopee TH Voucher', price:100, cur:'THB', icon:'🛍️' }
+  ];
+  GLOBAL_ITEMS.forEach(function (it) { it.region = 'GLOBAL'; });
+
+  var DIGITAL_ITEMS = [
+    { id:'tree_rare_aurora', name:'오로라 희귀 나무', icon:'🌳', priceGems:30, desc:'내 별에 오로라 빛 나무 한 그루 · 스킨' },
+    { id:'bunny_raincoat', name:'토끼 우비', icon:'🧥', priceGems:50, desc:'비 오는 별에서도 포근한 우비 · 토끼 옷' },
+    { id:'ad_free_1d', name:'광고 제거 1일권', icon:'🚫', priceGems:20, desc:'24시간 보상형 광고 없이 받기' },
+    { id:'star_skin_peach', name:'복숭아빛 별 스킨', icon:'⭐', priceGems:40, desc:'내 별 표면 색을 복숭아빛으로' },
+    { id:'badge_nickname_leaf', name:'초록잎 닉네임 배지', icon:'🍃', priceGems:25, desc:'이름 옆에 초록잎 배지 표시' }
+  ];
+
+  /* ── 상태 ─────────────────────────────────────────────────────────────────── */
+  var state = {
+    region: 'KR',
+    tab: 'gift',
+    country: 'ALL',       // ALL | US | JP | SEA (해외)
+    sheetItem: null,      // 열린 상품
+    sheetKind: null       // 'gift' | 'digital'
+  };
+
+  /* ── 유틸 ─────────────────────────────────────────────────────────────────── */
+  function $(id) { return document.getElementById(id); }
+  function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+  function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function toKrw(item) { return Math.round(item.price * (FX[item.cur] || 1)); }
+  function localPrice(item) {
+    var p = num(item.price);
+    switch (item.cur) {
+      case 'KRW': return '₩' + p;
+      case 'USD': return '$' + p;
+      case 'JPY': return '¥' + p;
+      case 'SGD': return 'S$' + p;
+      case 'IDR': return 'Rp' + p;
+      case 'THB': return '฿' + p;
+      case 'PHP': return '₱' + p;
+      case 'MYR': return 'RM' + p;
+      default: return p + ' ' + item.cur;
+    }
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  /* ── 가드 계산 (reward-guard.ts calculateSplitCheckout 과 같은 로직) ─────────── */
+  function checkLimits(extraCount, extraAdCost) {
+    var day = SAMPLE.todayKst.slice(0, 10);
+    var month = day.slice(0, 7);
+    var countToday = 0, adToday = 0, countMonth = 0, adMonth = 0;
+    SAMPLE.history.forEach(function (r) {
+      if (r.dateKst.slice(0, 10) === day) { countToday++; adToday += r.adCostKrw; }
+      if (r.dateKst.slice(0, 7) === month) { countMonth++; adMonth += r.adCostKrw; }
+    });
+    var exceeded = [];
+    if (countToday + extraCount > POLICY.dailyMaxExchanges) exceeded.push('daily_count');
+    if (countMonth + extraCount > POLICY.monthlyMaxExchanges) exceeded.push('monthly_count');
+    if (adToday + extraAdCost > POLICY.dailyMaxAdCostKrw) exceeded.push('daily_ad_cost');
+    if (adMonth + extraAdCost > POLICY.monthlyMaxAdCostKrw) exceeded.push('monthly_ad_cost');
+    return {
+      ok: exceeded.length === 0, exceeded: exceeded,
+      countToday: countToday, adToday: adToday, countMonth: countMonth, adMonth: adMonth
+    };
+  }
+
+  function calcSplit(priceKrw, requestedPoints) {
+    var capKrw = Math.floor(SAMPLE.adRevenueBudgetRemainingKrw * POLICY.adCostCapRate);
+    var earned = SAMPLE.earnedPoints;
+    var req = Math.max(0, Math.min(earned, Math.floor(Number(requestedPoints) || 0)));
+    var byPoints = req * POLICY.pointValueKrw;
+    var pointLimited = Math.min(priceKrw, byPoints);
+    var discount = Math.min(priceKrw, byPoints, capKrw);
+    var pointsUsed = Math.floor(discount / POLICY.pointValueKrw);
+    discount = pointsUsed * POLICY.pointValueKrw;
+    var pay = priceKrw - discount;
+    var degraded = null;
+    var ok = true;
+    var reason = null;
+
+    if (pay > 0 && pay < POLICY.minPgPaymentKrw) {
+      if (priceKrw <= POLICY.minPgPaymentKrw) {
+        if (earned * POLICY.pointValueKrw >= priceKrw && capKrw >= priceKrw) {
+          pointsUsed = Math.ceil(priceKrw / POLICY.pointValueKrw);
+          discount = priceKrw;
+          pay = 0;
+        } else {
+          ok = false; reason = 'below_min_pg_payment';
+        }
+      } else {
+        var allowed = priceKrw - POLICY.minPgPaymentKrw;
+        var capped = Math.floor(Math.min(earned, Math.floor(allowed / POLICY.pointValueKrw), Math.floor(capKrw / POLICY.pointValueKrw)));
+        pointsUsed = capped;
+        discount = capped * POLICY.pointValueKrw;
+        pay = priceKrw - discount;
+        degraded = 'min_pg_payment';
+      }
+    }
+
+    var pgFee = pay > 0 ? Math.round(pay * POLICY.pgFeeRate) : 0;
+    var pgVat = pay > 0 ? Math.round(pgFee * POLICY.pgFeeVatRate) : 0;
+    var limits = checkLimits(1, discount);
+    return {
+      ok: ok && limits.ok,
+      reason: reason || (!limits.ok ? 'limit_' + limits.exceeded[0] : null),
+      limits: limits,
+      priceKrw: priceKrw,
+      pointsUsed: pointsUsed,
+      pointValueKrw: POLICY.pointValueKrw,
+      discount: discount,
+      pay: pay,
+      pgFee: pgFee,
+      pgVat: pgVat,
+      net: pay - pgFee - pgVat,
+      capKrw: capKrw,
+      capApplied: capKrw < pointLimited,
+      degraded: degraded
+    };
+  }
+
+  /* ── 렌더: 헤더 지갑·가드 스트립 ─────────────────────────────────────────────── */
+  function renderWallet() {
+    $('pointsVal').textContent = num(SAMPLE.earnedPoints) + 'P';
+    $('gemsVal').textContent = num(SAMPLE.shopGems) + '💎';
+    var cap = Math.floor(SAMPLE.adRevenueBudgetRemainingKrw * POLICY.adCostCapRate);
+    var u = checkLimits(0, 0);
+    $('guardStrip').innerHTML =
+      '광고 수익 예산 <b>' + won(SAMPLE.adRevenueBudgetRemainingKrw) + '</b> <span class="tag-ex">예시</span>' +
+      ' → 포인트 할인 상한 <b>' + won(cap) + '</b> (광고 수익의 30%)<br>' +
+      '이번 달 광고예산 사용 ' + won(u.adMonth) + ' / ' + won(POLICY.monthlyMaxAdCostKrw) +
+      ' · 교환 ' + u.countMonth + '/' + POLICY.monthlyMaxExchanges + '회' +
+      ' · 오늘 ' + u.countToday + '/' + POLICY.dailyMaxExchanges + '회';
+  }
+
+  /* ── 렌더: 기프트카드 목록 ─────────────────────────────────────────────────── */
+  function visibleGiftItems() {
+    if (state.region === 'KR') return KR_ITEMS;
+    return GLOBAL_ITEMS.filter(function (it) {
+      if (state.country === 'ALL') return true;
+      if (state.country === 'SEA') return it.sea;
+      return it.country === state.country;
+    });
+  }
+
+  function renderCountryChips() {
+    var box = $('countryChips');
+    if (state.region !== 'GLOBAL') { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var opts = [['ALL','전체'],['US','🇺🇸 미국'],['JP','🇯🇵 일본'],['SEA','🌏 동남아']];
+    box.innerHTML = opts.map(function (o) {
+      return '<button type="button" class="chip" data-country="' + o[0] + '" aria-pressed="' + (state.country === o[0]) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+
+  function renderGiftGrid() {
+    var grid = $('giftGrid');
+    var items = visibleGiftItems();
+    if (!items.length) { grid.innerHTML = '<div class="empty">이 국가의 예시 상품이 없어요.</div>'; return; }
+    grid.innerHTML = items.map(function (it, idx) {
+      var krw = toKrw(it);
+      var sub = it.cur === 'KRW' ? '쿠폰 유효기간 30일(예시)' : '≈ ' + won(krw) + ' · ' + FX_AS_OF;
+      return (
+        '<button type="button" class="item" data-kind="gift" data-idx="' + idx + '" aria-label="' + esc(it.name + ' 상세 보기 (예시)') + '">' +
+          '<span class="ico" aria-hidden="true">' + it.icon + '</span>' +
+          '<span class="brand">' + esc(it.brand) + '</span>' +
+          '<span class="name">' + esc(it.name) + '</span>' +
+          '<span class="price">' + localPrice(it) + '</span>' +
+          '<span class="sub">' + esc(sub) + '</span>' +
+          '<span class="badges">' +
+            (it.region === 'GLOBAL' ? '<span class="pill flag">' + it.flag + ' ' + it.country + '</span>' : '<span class="pill flag">🇰🇷 KR</span>') +
+            '<span class="pill prov">' + esc(it.provider) + '</span>' +
+            '<span class="pill ex">예시</span>' +
+          '</span>' +
+        '</button>'
+      );
+    }).join('');
+    // 지역별 안내 문구
+    $('regionNote').innerHTML = state.region === 'KR'
+      ? '🇰🇷 국내 · <b>기프티쇼 비즈</b> 오픈 API 연동 예정(12/28 신청 예약) · 비즈머니 선충전 · API 쿠폰 유효기간 30일 고정 · <b>예시 상품</b>'
+      : '🌏 해외 · <b>Tremendous</b> · <b>Tango</b> 카탈로그 연동 예정 · 현지 통화 기프트카드(US·JP·동남아) · 원화 환산은 예시 환율 · <b>예시 상품</b>';
+  }
+
+  /* ── 렌더: 디지털 아이템 ───────────────────────────────────────────────────── */
+  function renderDigitalGrid() {
+    $('digitalGrid').innerHTML = DIGITAL_ITEMS.map(function (it, idx) {
+      return (
+        '<button type="button" class="item" data-kind="digital" data-idx="' + idx + '" aria-label="' + esc(it.name + ' 상세 보기 (예시)') + '">' +
+          '<span class="ico" aria-hidden="true">' + it.icon + '</span>' +
+          '<span class="brand">디지털 아이템</span>' +
+          '<span class="name">' + esc(it.name) + '</span>' +
+          '<span class="price">' + it.priceGems + '💎</span>' +
+          '<span class="sub">' + esc(it.desc) + '</span>' +
+          '<span class="badges">' +
+            '<span class="pill gems">충전 젬 전용</span>' +
+            '<span class="pill ex">예시</span>' +
+          '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  /* ── 탭/지역 전환 ─────────────────────────────────────────────────────────── */
+  function setRegion(region) {
+    state.region = region;
+    state.country = 'ALL';
+    $('regionKR').setAttribute('aria-selected', String(region === 'KR'));
+    $('regionGlobal').setAttribute('aria-selected', String(region === 'GLOBAL'));
+    renderCountryChips();
+    renderGiftGrid();
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    $('tabGift').setAttribute('aria-selected', String(tab === 'gift'));
+    $('tabDigital').setAttribute('aria-selected', String(tab === 'digital'));
+    $('paneGift').hidden = tab !== 'gift';
+    $('paneDigital').hidden = tab !== 'digital';
+  }
+
+  /* ── 상세/교환 모달 ───────────────────────────────────────────────────────── */
+  function openGiftSheet(item) {
+    state.sheetKind = 'gift';
+    state.sheetItem = item;
+    var krw = toKrw(item);
+    $('sheetIcon').textContent = item.icon;
+    $('sheetTitle').textContent = item.name;
+    $('sheetMeta').innerHTML =
+      (item.region === 'GLOBAL' ? item.flag + ' ' + item.country + ' · ' : '🇰🇷 국내 · ') +
+      '<b>' + esc(item.provider) + '</b> (예시) · ' + esc(item.brand) +
+      (item.region === 'KR' ? ' · 유효기간 30일' : ' · 원화 환산 기준');
+    $('sheetPrice').innerHTML = localPrice(item) +
+      (item.cur === 'KRW' ? '' : '<small>≈ ' + won(krw) + ' (' + FX_AS_OF + ')</small>');
+    $('giftSheetBody').hidden = false;
+    $('digitalSheetBody').hidden = true;
+    $('payBtn').classList.remove('gems');
+
+    if (item.region === 'GLOBAL') {
+      $('recipientLabel').textContent = '받을 분 이메일 (예시)';
+      $('recipientField').type = 'email';
+      $('recipientField').inputMode = 'email';
+      $('recipientField').placeholder = 'friend@example.org';
+      $('recipientHint').textContent = '해외 기프트카드는 이메일로 보내는 방식이에요 · 입력해도 아무 데도 전송되지 않아요.';
+    } else {
+      $('recipientLabel').textContent = '받을 분 휴대폰 번호 (예시)';
+      $('recipientField').type = 'tel';
+      $('recipientField').inputMode = 'tel';
+      $('recipientField').placeholder = '010-0000-0000';
+      $('recipientHint').textContent = '국내 기프티쇼 비즈는 휴대폰(MMS/알림톡)으로 보내요 · 입력해도 아무 데도 전송되지 않아요.';
+    }
+    $('recipientField').value = '';
+
+    var maxPoints = Math.min(SAMPLE.earnedPoints, krw);
+    var range = $('pointRange');
+    range.min = '0';
+    range.max = String(maxPoints);
+    range.step = maxPoints >= 1000 ? '100' : '1';
+    range.value = String(maxPoints);
+    $('rangeMin').textContent = '0P';
+    $('rangeMax').textContent = num(maxPoints) + 'P';
+    updateGiftSheet();
+
+    $('previewNotice').hidden = true;
+    $('sheetTiny').textContent = '가드: 포인트 할인분은 남은 광고 수익(' + won(SAMPLE.adRevenueBudgetRemainingKrw) + ')의 30% = ' + won(Math.floor(SAMPLE.adRevenueBudgetRemainingKrw * POLICY.adCostCapRate)) + ' 까지만 쓸 수 있어요. PG 수수료는 토스페이먼츠 일반 카드 3.4% + VAT 10% 기준 참고값이에요.';
+    openSheet();
+  }
+
+  function updateGiftSheet() {
+    var item = state.sheetItem;
+    if (!item || state.sheetKind !== 'gift') return;
+    var priceKrw = toKrw(item);
+    var requested = Number($('pointRange').value);
+    var r = calcSplit(priceKrw, requested);
+
+    $('pointsUsedLabel').textContent = num(r.pointsUsed) + 'P';
+    $('capLine').innerHTML = '요청 ' + num(requested) + 'P → 실제 사용 <b>' + num(r.pointsUsed) + 'P</b> · ' +
+      '광고 수익 30% 한도 <b>' + won(r.capKrw) + '</b> 중 ' + num(r.discount) + '원 사용' +
+      (r.capApplied ? ' <span style="color:#ffe9a8">(한도에 걸려 줄였어요)</span>' : '');
+    var pct = r.capKrw > 0 ? Math.min(100, Math.round((r.discount / r.capKrw) * 100)) : 0;
+    $('capBarFill').style.width = pct + '%';
+
+    if (!r.ok) {
+      $('eqLine').innerHTML = '<span class="op">지금 조건으로는 교환할 수 없어요</span>';
+      $('breakdown').innerHTML = '';
+      var msg = $('guardMsg');
+      msg.hidden = false;
+      msg.textContent = r.reason === 'below_min_pg_payment'
+        ? 'PG 최소 결제 금액(예시 100원)보다 작아서 결제할 수 없어요. 포인트를 조금 덜 써 보세요.'
+        : '일일/월간 교환 한도 또는 광고 예산 한도를 넘었어요. (' + String(r.reason || '').replace('limit_', '') + ')';
+      updatePayBtn(r);
+      return;
+    }
+
+    $('eqLine').innerHTML =
+      '<span>' + num(priceKrw) + '원</span> ' +
+      '<span class="op">=</span> ' +
+      '<span class="a">포인트 ' + num(r.discount) + '원 할인</span> ' +
+      '<span class="op">+</span> ' +
+      '<span class="b">' + (r.pay > 0 ? '카드 결제 ' + num(r.pay) + '원' : '카드 결제 없음') + '</span>';
+
+    var rows = [];
+    rows.push('<li><span>상품 정가' + (item.cur === 'KRW' ? '' : ' (원화 환산·예시)') + '</span><span>' + won(priceKrw) + '</span></li>');
+    rows.push('<li class="neg"><span>포인트 할인 (' + num(r.pointsUsed) + 'P)</span><span>-' + won(r.discount) + '</span></li>');
+    rows.push('<li class="total ' + (r.pay > 0 ? '' : '') + '"><span>카드로 결제할 금액</span><span class="' + (r.pay > 0 ? 'pay' : '') + '">' + (r.pay > 0 ? won(r.pay) : '0원') + '</span></li>');
+    if (r.pay > 0) {
+      rows.push('<li class="fee"><span>PG 수수료 참고 (3.4% + VAT, 우리 부담)</span><span>-' + won(r.pgFee + r.pgVat) + '</span></li>');
+      rows.push('<li class="fee"><span>실수령액 참고</span><span>' + won(r.net) + '</span></li>');
+    }
+    $('breakdown').innerHTML = rows.join('');
+
+    var g = $('guardMsg');
+    var notes = [];
+    if (r.capApplied) notes.push('광고 수익 30% 한도(' + won(r.capKrw) + ')까지만 포인트 할인을 쓸 수 있어요.');
+    if (r.degraded === 'min_pg_payment') notes.push('카드 결제 최소 금액(예시 100원)에 맞추려고 포인트 사용을 줄였어요.');
+    if (r.discount > 0 && r.discount <= r.capKrw) notes.push('✅ 할인분 ' + won(r.discount) + ' ≤ 광고 수익 30% 한도 ' + won(r.capKrw) + ' — 가드 통과 (예시)');
+    g.hidden = notes.length === 0;
+    g.className = 'guard-msg ' + (r.capApplied ? '' : 'ok');
+    g.textContent = notes.join(' ');
+
+    updatePayBtn(r);
+  }
+
+  function updatePayBtn(r) {
+    var btn = $('payBtn');
+    if (state.sheetKind === 'gift') {
+      btn.disabled = !r.ok;
+      btn.textContent = !r.ok
+        ? '지금 조건으로는 결제할 수 없어요'
+        : (r.pay > 0 ? '카드 ' + won(r.pay) + ' 결제하고 받기 (미리보기)' : '포인트 ' + num(r.pointsUsed) + 'P로 받기 (미리보기)');
+    } else if (state.sheetKind === 'digital') {
+      var it = state.sheetItem;
+      btn.disabled = !it || SAMPLE.shopGems < it.priceGems;
+      btn.textContent = it && SAMPLE.shopGems >= it.priceGems
+        ? '충전 젬 ' + it.priceGems + '💎으로 받기 (미리보기)'
+        : '충전 젬이 부족해요 (예시)';
+    }
+  }
+
+  function openDigitalSheet(item) {
+    state.sheetKind = 'digital';
+    state.sheetItem = item;
+    $('sheetIcon').textContent = item.icon;
+    $('sheetTitle').textContent = item.name;
+    $('sheetMeta').innerHTML = '디지털 아이템 (예시) · <b>충전 젬(shopGems) 전용</b> · 무료 포인트 사용 불가';
+    $('sheetPrice').innerHTML = item.priceGems + '💎<small>현금 충전(IAP) 재화</small>';
+    $('giftSheetBody').hidden = true;
+    $('digitalSheetBody').hidden = false;
+    $('payBtn').classList.add('gems');
+
+    var after = SAMPLE.shopGems - item.priceGems;
+    var rows = [
+      '<li><span>상품</span><span>' + esc(item.name) + '</span></li>',
+      '<li><span>설명</span><span>' + esc(item.desc) + '</span></li>',
+      '<li class="neg"><span>충전 젬 사용 (예시)</span><span>-' + item.priceGems + '💎</span></li>',
+      '<li class="total"><span>남는 충전 젬 (예시 계산)</span><span>' + (after >= 0 ? after + '💎' : '부족') + '</span></li>'
+    ];
+    $('digitalBreakdown').innerHTML = rows.join('');
+    $('digitalGuardMsg').textContent = after >= 0
+      ? '충전 젬 전용 상품이에요. 무료 포인트(earnedPoints)로는 살 수 없고, 실제 차감은 이 미리보기에서 일어나지 않아요.'
+      : '충전 젬이 부족해요 (필요 ' + item.priceGems + '💎 / 보유 ' + SAMPLE.shopGems + '💎 · 예시)';
+
+    $('previewNotice').hidden = true;
+    $('sheetTiny').textContent = '실제 충전 젬 충전·차감은 앱 안 인앱결제(IAP)와 서버 영수증 검증이 붙은 뒤에만 동작해요. 지금은 아무것도 차감되지 않아요.';
+    openSheet();
+    updatePayBtn(null);
+  }
+
+  function openSheet() {
+    $('backdrop').hidden = false;
+    $('sheet').hidden = false;
+    $('sheet').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSheet() {
+    $('backdrop').hidden = true;
+    $('sheet').hidden = true;
+    document.body.style.overflow = '';
+    state.sheetItem = null;
+    state.sheetKind = null;
+    $('previewNotice').hidden = true;
+  }
+
+  /* ── 이벤트 ───────────────────────────────────────────────────────────────── */
+  $('regionKR').addEventListener('click', function () { setRegion('KR'); });
+  $('regionGlobal').addEventListener('click', function () { setRegion('GLOBAL'); });
+  $('tabGift').addEventListener('click', function () { setTab('gift'); });
+  $('tabDigital').addEventListener('click', function () { setTab('digital'); });
+
+  $('countryChips').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-country]');
+    if (!btn) return;
+    state.country = btn.getAttribute('data-country');
+    renderCountryChips();
+    renderGiftGrid();
+  });
+
+  $('giftGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.item');
+    if (!btn) return;
+    var items = visibleGiftItems();
+    var item = items[Number(btn.getAttribute('data-idx'))];
+    if (item) openGiftSheet(item);
+  });
+
+  $('digitalGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.item');
+    if (!btn) return;
+    var item = DIGITAL_ITEMS[Number(btn.getAttribute('data-idx'))];
+    if (item) openDigitalSheet(item);
+  });
+
+  $('pointRange').addEventListener('input', updateGiftSheet);
+  $('closeBtn').addEventListener('click', closeSheet);
+  $('backdrop').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('sheet').hidden) closeSheet();
+  });
+
+  // 미리보기 버튼: 절대 결제·발급·차감을 하지 않는다. 안내만 띄운다.
+  $('payBtn').addEventListener('click', function () {
+    var n = $('previewNotice');
+    if (state.sheetKind === 'gift') {
+      var r = calcSplit(toKrw(state.sheetItem), Number($('pointRange').value));
+      if (!r.ok) return;
+      n.textContent = '🧪 미리보기예요 — 아직 결제·기프티콘 발급 기능이 연결되지 않아 아무것도 결제·발급되지 않았어요. ' +
+        '(예상: 포인트 ' + num(r.pointsUsed) + 'P 할인 + 카드 ' + won(r.pay) + ' 결제)';
+    } else {
+      n.textContent = '🧪 미리보기예요 — 충전 젬 충전(IAP)과 지급 기능이 아직 없어 아무것도 차감·지급되지 않았어요.';
+    }
+    n.hidden = false;
+  });
+
+  /* ── 첫 렌더 ─────────────────────────────────────────────────────────────── */
+  renderWallet();
+  renderCountryChips();
+  renderGiftGrid();
+  renderDigitalGrid();
+  setTab('gift');
+})();
+</script>
+</body>
+</html>

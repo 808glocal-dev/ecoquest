@@ -18,7 +18,8 @@
 // 2026-12-26: 뽀송별 웹에 '내 지갑' 탭(전자영수증 예시 화면) 추가 — CACHE v54.
 // 2026-12-25: 인사·대화를 별 위에서(패널 없이) — 토끼 손 흔들기+머리 위 말풍선, 화면 맨 아래 얇은 대화 바, ☰ 메뉴 안 별도 화면(여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인) — style.css v22, main.js v54, engine.js v25, travelers.js v8, i18n.js v41, CACHE v53.
 // 2026-12-27: 1.0.4 — 보상형 광고·오토 3종(자동 수확 부스트·토끼 자동 산책·미션 2배)·추정 CO₂ 동시 표시·미션 기본 5P·오늘의 추천 미션 원클릭 배너·랜덤 별 자동 착륙·로그인 유지 수정 — main.js v58, style.css v24, data.js v23, engine.js v26, items.js v9, app-login.js v2, ad-reward.js v1, CACHE v58.
-const CACHE = 'pposong-live-v58-20261227-20261227';
+// 2026-12-27: 1.0.4 스토어 제출 — 이메일 없이 익명 계정으로 바로 시작(로그인 창 제거)·기록 지키기(이메일 연결)은 내 정보의 선택 항목·상점/광고 보상 익명 허용·함께 쌓은 것 메뉴 — main.js v59, ad-reward.js v2, data.js v24, app-login.js v3, account.js v3, CACHE v59.
+const CACHE = 'pposong-live-v59-20261227-20261227';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

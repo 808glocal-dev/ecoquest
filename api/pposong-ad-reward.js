@@ -103,7 +103,8 @@ export default async function handler(req, res) {
   try {
     bootstrap();
     const u = await admin.auth().verifyIdToken(token, true);
-    if (u.firebase && u.firebase.sign_in_provider === 'anonymous') return error(res, 403, '로그인한 회원만 참여할 수 있어요');
+    /* 1.0.4(2026-12-27): 이메일 없이 시작하는 익명(게스트) 계정도 똑같이 참여합니다.
+       하루 한도(adClaims)와 claimId 중복 제거는 익명 uid 에도 그대로 겁니다. */
     uid = u.uid; db = admin.firestore(); F = admin.firestore.FieldValue; day = KST();
     const usr = await db.collection('users').doc(uid).get();
     if (!usr.exists) return error(res, 403, '기존 회원 등록이 먼저 필요해요');

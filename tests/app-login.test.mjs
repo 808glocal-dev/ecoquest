@@ -74,8 +74,9 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   const html = read('../game/index.html');
   /* 2026-12-25: 인사·대화를 별 위로(토끼 손 흔들기·말풍선·아래 대화 바, ☰ 메뉴 별도 화면) — style.css v22, main.js v54 */
   /* 2026-12-27 (1.0.4): 보상형 광고·오토 3종·오늘의 추천 미션·랜덤 착륙 — style.css v24, main.js v58 */
+  /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작 — main.js v59 (기록 지키기는 내 정보의 선택) */
   assert(/style\.css\?v=24/.test(html), 'style.css?v=24');
-  assert(/main\.js\?v=58/.test(html), 'main.js?v=58');
+  assert(/main\.js\?v=59/.test(html), 'main.js?v=59');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */
@@ -146,13 +147,21 @@ test('회원가입은 기존 회원 문서와 같은 모양으로 users/{uid} �
   assert(data.includes('NICKNAME_MIN=2,NICKNAME_MAX=12,PASSWORD_MIN=6'), '닉네임 2~12글자·비밀번호 6자 이상');
 });
 
-test('앱에서는 구글 버튼을 숨기고 이메일 로그인 안내를 보여 주며, 웹의 구글 로그인은 그대로다', () => {
+test('1.0.4(2026-12-27): 로그인 창 없이 익명으로 바로 시작하고, 이메일은 기록 지키기(선택)로만 남긴다', () => {
   const account = read('../game/account.js');
-  assert(account.includes("app ? '이메일로 로그인' : 'Google로 로그인'"), '앱은 이메일로 로그인, 웹은 Google로 로그인');
-  assert(account.includes('이메일로 로그인하면 실천 기록이 서버에 쌓여'), '앱 안내 문구');
+  assert(account.includes("이 기기에만 저장 중 · 이메일 연결하면 기기를 바꿔도 남아요"), '익명 계정 안내 문구');
+  assert(account.includes("'이메일 연결 (선택)'"), '내 정보의 선택 항목으로만 이메일 연결');
+  assert(account.includes('o.guest'), '익명 계정 상태를 따로 그립니다');
   const main = read('../game/main.js');
-  assert(main.includes("isAppShell()?'이메일로 로그인':'Google로 로그인'"), '실천 기록 화면의 로그인 버튼 문구');
-  assert(main.includes("isAppShell()?'이메일로 로그인':'Google로 로그인'"), '상단 로그인 단추 설명');
+  /* 로그인 창을 띄우는 옛 문구가 진행 흐름에 남아 있지 않습니다. */
+  assert(!main.includes("isAppShell()?'이메일로 로그인':'Google로 로그인'"), '앱 흐름에 이메일 로그인 유도 문구 없음');
+  assert(!main.includes("await login()"), '미션·상점·지갑 흐름이 login() 을 부르지 않습니다');
+  const data = read('../game/data.js');
+  assert(data.includes('A.signInAnonymously(auth)'), '익명 세션 자동 시작');
+  assert(data.includes('A.linkWithCredential(cur,A.EmailAuthProvider.credential(mail,pw))'), '기록 지키기는 linkWithCredential 로 익명 계정을 그대로 연결');
+  assert(data.includes('export async function ensureGuestSession'), 'ensureGuestSession 재사용');
+  const api = read('../api/pposong-ad-reward.js');
+  assert(!api.includes("sign_in_provider === 'anonymous'"), '광고 보상 API 가 익명 토큰을 거절하지 않습니다');
   /* 웹 로그인 화면(app-auth.html)은 지우지 않고 그대로 둡니다. */
   const html = read('../app-auth.html');
   assert(html.includes('signInWithRedirect'), '웹/옛 앱용 구글 로그인 페이지는 그대로');

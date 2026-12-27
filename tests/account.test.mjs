@@ -83,3 +83,18 @@ test('내 정보: 로그아웃은 확인을 받은 뒤에만 실행한다', JSDO
   press('로그아웃하기');
   assert.equal(loggedOut, 1, '로그아웃은 한 번만 실행되어야 합니다');
 });
+
+test('1.0.4 익명 시작: 내 정보는 "이 기기에만 저장 중" 안내와 작은 이메일 연결만 보여 준다', JSDOM ? {} : { skip: 'jsdom 없음' }, async () => {
+  const { renderAccountBody } = await import('../game/account.js');
+  const { host } = mount();
+  let linked = 0;
+  renderAccountBody(host, { signedIn: false, guest: true, name: '별님1234', missionCount: 2, co2: 0.66, number: (n) => String(n), onLinkEmail: () => { linked++; } });
+  const buttons = [...host.querySelectorAll('button')].map((b) => b.textContent);
+  assert.ok(host.textContent.includes('이 기기에만 저장 중 · 이메일 연결하면 기기를 바꿔도 남아요'), '기기에만 저장 중 안내');
+  assert.ok(buttons.includes('이메일 연결 (선택)'), '이메일 연결은 선택 항목으로만');
+  assert.ok(!buttons.some((t) => t.includes('로그인')), '로그인 버튼으로 유도하지 않습니다');
+  assert.ok(!buttons.includes('로그아웃'), '익명 계정에는 로그아웃이 없습니다');
+  assert.ok(host.textContent.includes('실천 2회'), '익명 계정도 쌓인 기록을 보여 줍니다');
+  buttons.forEach((_, i) => { if (buttons[i] === '이메일 연결 (선택)') host.querySelectorAll('button')[i].click(); });
+  assert.equal(linked, 1, '이메일 연결을 누르면 연결 화면을 엽니다');
+});

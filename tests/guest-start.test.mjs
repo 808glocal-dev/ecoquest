@@ -65,3 +65,35 @@ test('☰ 메뉴에 함께 쌓은 것(/rank) 항목이 있다', () => {
   assert(main.includes('rank:()=>openRankPage()'), '메뉴 동작');
   assert(main.includes("function openRankPage(){try{closePanel()}catch(e){}openSitePath('/rank')}"), 'openSitePath 로 /rank 열기');
 });
+
+test('기존 로그인 사용자도 로그인 창 없이 바로 시작한다 — 세션 복원·익명 진입·이메일 로그인 후 기록 복구', () => {
+  const data = read('../game/data.js');
+  const main = read('../game/main.js');
+  const appLogin = read('../game/app-login.js');
+
+  /* ① 앱을 다시 열었을 때 저장된 로그인 세션은 자동으로 복원된다(앱은 localStorage 저장 + Preferences 복사본). */
+  assert(data.includes('A.browserLocalPersistence'), '앱은 localStorage 저장으로 로그인 유지');
+  assert(data.includes('restoreAuthMirror()'), 'Preferences 복사본에서 세션 복원');
+  assert(data.includes('A.onAuthStateChanged(auth,async next=>{'), '세션 변화를 받아 자동으로 로그인 상태가 됨');
+
+  /* ②③ 세션이 없거나 익명이면 익명 자동 시작. 복원 중인 기존 세션은 익명으로 덮지 않는다. */
+  const guest = data.slice(data.indexOf('export async function ensureGuestSession()'), data.indexOf('export async function linkEmailWithAnonymous'));
+  assert(guest.includes('if(user)return user;'), '이미 세션(복원된 기존 계정 포함)이 있으면 그대로 씁니다');
+  assert(guest.includes('while(!ready&&!user&&Date.now()-t0<2500)'), '세션 복원을 잠시 기다린 뒤에만 익명 로그인');
+  assert(/initializeSession\(\)\.then\(\(\)=>\{[^}]*if\(!getSession\(\)\.user\)ensureGuestSession\(\)/.test(main), '앱 시작 시 세션이 없으면 익명 자동 시작');
+  assert(!main.includes('await login()'), '어떤 흐름도 로그인 창을 강제로 띄우지 않습니다');
+
+  /* ③ '기록 지키기'에서 기존 이메일로 로그인하면 원래 기록·포인트가 그대로 보인다. */
+  assert(appLogin.includes('signInWithEmail(mail, password)'), '이미 쓰는 이메일이면 기존 계정으로 로그인하기');
+  const signin = data.slice(data.indexOf('export async function signInWithEmail'), data.indexOf('export async function signUpWithEmail'));
+  assert(signin.includes('fetchProfile()'), '로그인 직후 회원 정보(포인트·실천 기록)를 불러옵니다');
+  assert(signin.includes('emit()'), '화면 상태를 바로 갱신합니다');
+  assert(main.includes("onDone:(user,m)=>{notify(m==='link'?'이메일을 연결했어요. 이제 기기를 바꿔도 기록이 남아요.':m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='link';renderAccount()}"), '로그인 후 계정 화면에 원래 기록을 보여 줍니다');
+
+  /* ④ 1.0.3 에서 1.0.4 로 올라온 기기도 같은 화면 코드를 쓰므로 같은 흐름이다(가능하면 앱 저장소 값 확인). */
+  const appGradle = new URL('../../apps/ecoquest-app/android/app/build.gradle', import.meta.url);
+  if (fs.existsSync(appGradle)) {
+    const gradle = fs.readFileSync(appGradle, 'utf8');
+    assert(/versionCode 5\b/.test(gradle) && /versionName "1\.0\.4"/.test(gradle), '앱 저장소: versionCode 5 / versionName 1.0.4');
+  }
+});

@@ -1,6 +1,7 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
+import {getLang} from './i18n.js?v=41';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
@@ -245,13 +246,14 @@ async function ensureProfileDocument(u,nickname){
  try{await F.setDoc(F.doc(db,'stats','global'),{totalUsers:F.increment(1),todayUsers:F.increment(1)},{merge:true})}catch(e){console.warn('전체 회원 수 갱신 실패',e?.code||e)}
  return data;
 }
-/* 익명 계정 기본 닉네임: '별님' + 4자리 숫자. 이미 쓰는 닉네임이면 다시 뽑습니다(최대 6번). */async function defaultNickname(){
+/* 익명 계정 기본 닉네임: 한국어 '별님' / 영어 'Starry' + 4자리 숫자. 이미 쓰는 닉네임이면 다시 뽑습니다(최대 6번). */async function defaultNickname(){
+ const base=getLang()==='en'?'Starry':'별님';
  for(let i=0;i<6;i++){
-  const cand='별님'+String(Math.floor(1000+Math.random()*9000));
+  const cand=base+String(Math.floor(1000+Math.random()*9000));
   let taken=null;try{taken=await isNicknameTaken(cand)}catch(e){}
   if(taken!==true)return cand;
  }
- return '별님'+String(Math.floor(10000+Math.random()*90000));
+ return base+String(Math.floor(10000+Math.random()*90000));
 }
 /* 같은 uid 에 대해 프로필 문서 준비가 두 번(로그인 상태 변경과 ensureGuestSession) 겹쳐 실행되지 않게 묶습니다. */
 const profileSetupInFlight=new Map();

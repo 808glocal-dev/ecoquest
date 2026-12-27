@@ -1,5 +1,5 @@
 /* Source: existing site MISSIONS 40 items. Do not change IDs. */
-export const MISSIONS = [
+export const ALL_MISSIONS = [
   {
     "id": "m1",
     "emoji": "🧴",
@@ -361,3 +361,9 @@ export const MISSIONS = [
     "planet": "sharing"
   }
 ];
+
+/* 2026-12-28 — 단순하게: 지금 진짜 할 수 있는 미션만 연다(텀블러·식물 물 주기·줍깅).
+   나머지 미션은 포인트가 모이면 하나씩 열 예정. */
+export const OPEN_MISSION_IDS = ['m1','m9','m11'];
+export const MISSIONS = ALL_MISSIONS.filter(m => OPEN_MISSION_IDS.includes(m.id));
+export const LOCKED_MISSION_COUNT = ALL_MISSIONS.length - MISSIONS.length;

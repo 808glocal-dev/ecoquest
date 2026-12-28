@@ -1,6 +1,6 @@
 import {renderAccountBody} from './account.js?v=4';
 import {renderAppLoginBody} from './app-login.js?v=4';
-import {initI18n,langRow} from './i18n.js?v=44';
+import {initI18n,langRow} from './i18n.js?v=45';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -18,7 +18,7 @@ import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,re
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
 import {mountStepsPanel,STEP_REWARD} from './steps-reward.js?v=1';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
-import {mountGiftExchange} from './gifticon.js?v=1';
+import {mountGiftExchange} from './gifticon.js?v=2';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();

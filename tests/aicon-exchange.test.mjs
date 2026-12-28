@@ -147,22 +147,28 @@ function setup({ users = { u1: 20000 }, counters = {}, issue = [], lookup = [], 
 
 /* ── 상품·비율 설정 ─────────────────────────────────────────────────────── */
 
-test('상품 10종: 견적서 10종 그대로이고, 교환가는 1P=0.5원(정가×2P)이며 원가보다 비싸다', () => {
+test('상품 10종: 견적서 10종 그대로이고, 교환가는 1P=1원(정가×1P)이며 원가보다 비싸다', () => {
   assert.equal(PRODUCTS.length, 10);
-  assert.equal(EXCHANGE.pointValueKrw, 0.5);
+  assert.equal(EXCHANGE.pointValueKrw, 1);
   for (const p of PRODUCTS) {
     assert.equal(p.points, p.priceKrw / EXCHANGE.pointValueKrw, p.id + ' 교환가');
     assert.match(p.couponId, /^cpn_[0-9a-f]+$/, p.id + ' couponId');
     assert.ok(p.supplyKrw < p.priceKrw, p.id + ' 견적 할인 반영');
-    /* 1P 당 원가: 0.5원 이하 → 교환가(0.5원/P)보다 낮아 손해 없음 */
+    /* 1P 당 원가: 1원 이하 → 교환가(1원/P)보다 낮아 손해 없음 */
     assert.ok(p.supplyKrw / p.points <= EXCHANGE.pointValueKrw, p.id + ' 원가/P');
     assert.ok(p.validityDays >= 30, p.id + ' 유효기간');
   }
-  /* 한 달 한도(20,000P) 안에 가장 비싼 상품(20,000P)이 들어온다 */
+  /* 대표 확정 2026-12-29 05:14 KST: 1P = 1원 — 정가 1,000원=1,000P … 10,000원=10,000P */
+  assert.equal(findProduct('daiso-1000').points, 1000);
+  assert.equal(findProduct('daiso-3000').points, 3000);
+  assert.equal(findProduct('cu-3000').points, 3000);
+  assert.equal(findProduct('twosome-5000').points, 5000);
+  assert.equal(findProduct('twosome-10000').points, 10000);
+  /* 한 달 한도(10,000P) 안에 가장 비싼 상품(10,000P)이 들어온다 */
   assert.ok(Math.max(...PRODUCTS.map((p) => p.points)) <= EXCHANGE.monthlyMaxPoints);
   assert.equal(EXCHANGE.dailyMax, 1);
   assert.equal(EXCHANGE.monthlyMax, 2);
-  assert.equal(EXCHANGE.monthlyMaxPoints, 20000);
+  assert.equal(EXCHANGE.monthlyMaxPoints, 10000);
   /* 화면에 내보내는 상품에는 couponId·원가가 없다 */
   const pub = publicProduct(PRODUCTS[0]);
   assert.equal(pub.couponId, undefined);
@@ -186,8 +192,8 @@ test('catalog: 로그인 없이도 상품 목록 10종을 주고, 내 정보(포
   assert.equal(res.body.products.length, 10);
   assert.equal(res.body.testMode, true);
   assert.equal(res.body.configured, true);
-  assert.equal(res.body.pointValueKrw, 0.5);
-  assert.deepEqual(res.body.limits, { dailyMax: 1, monthlyMax: 2, monthlyMaxPoints: 20000 });
+  assert.equal(res.body.pointValueKrw, 1);
+  assert.deepEqual(res.body.limits, { dailyMax: 1, monthlyMax: 2, monthlyMaxPoints: 10000 });
   assert.ok(!JSON.stringify(res.body).includes('cpn_'), 'couponId 는 밖으로 내보내지 않는다');
   assert.ok(!JSON.stringify(res.body).includes('supplyKrw'), '원가는 밖으로 내보내지 않는다');
 });
@@ -195,12 +201,12 @@ test('catalog: 로그인 없이도 상품 목록 10종을 주고, 내 정보(포
 test('catalog: 로그인하면 내 포인트·이번 달 사용량·최근 교환 내역을 준다', async () => {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(1798600000000));
   const month = day.slice(0, 7);
-  const { call } = setup({ counters: { u1: { day, dayCount: 1, month, monthCount: 1, monthPoints: 6000 } } });
+  const { call } = setup({ counters: { u1: { day, dayCount: 1, month, monthCount: 1, monthPoints: 3000 } } });
   const res = await call({ action: 'catalog' }, 'tok-u1');
   assert.equal(res.code, 200);
   assert.equal(res.body.loggedIn, true);
   assert.equal(res.body.balance, 20000);
-  assert.deepEqual(res.body.usage, { day, dayCount: 1, month, monthCount: 1, monthPoints: 6000 });
+  assert.deepEqual(res.body.usage, { day, dayCount: 1, month, monthCount: 1, monthPoints: 3000 });
 });
 
 test('catalog: 잘못된 토큰이면 로그인하지 않은 것으로 보고 상품 목록만 준다', async () => {
@@ -233,14 +239,14 @@ test('redeem: 포인트를 차감하고 aicon PIN 을 받아 저장·반환한�
   assert.deepEqual(res.body.exchange.validity, { from: '2026-12-29', to: '2027-02-26' });
   assert.equal(res.body.exchange.orderNumber, '569217522824');
 
-  /* 포인트 20,000 → 14,000, 원장에 -6,000 */
-  assert.equal(store.points.get('u1'), 14000);
+  /* 포인트 20,000 → 17,000, 원장에 -3,000 */
+  assert.equal(store.points.get('u1'), 17000);
   assert.equal(store.ledger.length, 1);
-  assert.deepEqual([store.ledger[0].amount, store.ledger[0].source], [-6000, 'gifticon_exchange']);
+  assert.deepEqual([store.ledger[0].amount, store.ledger[0].source], [-3000, 'gifticon_exchange']);
   const rec = store.exchanges[0];
   assert.equal(rec.status, 'issued');
   assert.equal(rec.couponId, 'cpn_019d8aedeef47348a48767a2b2922e5b');
-  assert.equal(rec.points, 6000);
+  assert.equal(rec.points, 3000);
 
   /* aicon 호출: orderId = pp-<requestId>, Idempotency-Key = UUID, couponId = 상품의 것 */
   assert.equal(aicon.calls.issue.length, 1);
@@ -266,7 +272,7 @@ test('redeem: 같은 requestId 로 다시 보내면 두 번 차감·두 번 발�
   assert.equal(second.body.already, true);
   assert.equal(second.body.exchange.pinNumber, '1234-5678-9012');
   assert.equal(aicon.calls.issue.length, 1, 'aicon 은 한 번만 부른다');
-  assert.equal(store.points.get('u1'), 14000, '포인트는 한 번만 빠진다');
+  assert.equal(store.points.get('u1'), 17000, '포인트는 한 번만 빠진다');
   assert.equal(store.exchanges.length, 1);
 });
 
@@ -290,12 +296,12 @@ test('redeem: 로그인(토큰)이 없으면 401 — 포인트·aicon 을 건드
 /* ── redeem: 거절(차감 전) ─────────────────────────────────────────────────── */
 
 test('redeem: 포인트가 모자라면 409 INSUFFICIENT_POINTS — 차감·aicon 호출 없음', async () => {
-  const { call, store, aicon } = setup({ users: { u1: 5999 } });
+  const { call, store, aicon } = setup({ users: { u1: 2999 } });
   const res = await call({ action: 'redeem', productId: 'cu-3000' });
   assert.equal(res.code, 409);
   assert.equal(res.body.code, 'INSUFFICIENT_POINTS');
-  assert.match(res.body.error, /6,000P/);
-  assert.equal(store.points.get('u1'), 5999);
+  assert.match(res.body.error, /3,000P/);
+  assert.equal(store.points.get('u1'), 2999);
   assert.equal(aicon.calls.issue.length, 0);
 });
 
@@ -310,7 +316,7 @@ test('redeem: 하루 1건 한도 — 오늘 이미 받았으면 409 LIMIT_DAILY'
   assert.equal(aicon.calls.issue.length, 1);
 });
 
-test('redeem: 한 달 2건·20,000P 한도 — 건수 초과와 금액 초과를 구분한다', async () => {
+test('redeem: 한 달 2건·10,000P 한도 — 건수 초과와 금액 초과를 구분한다', async () => {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(1798600000000));
   const month = day.slice(0, 7);
   {
@@ -320,14 +326,14 @@ test('redeem: 한 달 2건·20,000P 한도 — 건수 초과와 금액 초과를
     assert.equal(res.body.code, 'LIMIT_MONTHLY_COUNT');
   }
   {
-    const { call } = setup({ users: { u1: 50000 }, counters: { u1: { day: '2000-01-01', dayCount: 1, month, monthCount: 1, monthPoints: 15000 } } });
+    const { call } = setup({ users: { u1: 50000 }, counters: { u1: { day: '2000-01-01', dayCount: 1, month, monthCount: 1, monthPoints: 8000 } } });
     const res = await call({ action: 'redeem', productId: 'cu-3000' });
     assert.equal(res.code, 409);
     assert.equal(res.body.code, 'LIMIT_MONTHLY_POINTS');
   }
   {
     /* 어제 사용한 건은 오늘 한도에 걸리지 않는다(하루 경계는 KST 자정) */
-    const { call } = setup({ users: { u1: 50000 }, counters: { u1: { day: '2000-01-01', dayCount: 1, month: '2000-01', monthCount: 2, monthPoints: 20000 } }, issue: [ISSUED()] });
+    const { call } = setup({ users: { u1: 50000 }, counters: { u1: { day: '2000-01-01', dayCount: 1, month: '2000-01', monthCount: 2, monthPoints: 10000 } }, issue: [ISSUED()] });
     const res = await call({ action: 'redeem', productId: 'daiso-1000' });
     assert.equal(res.code, 200);
   }
@@ -366,7 +372,7 @@ test('redeem: aicon 이 402(크레딧 부족)로 거절하면 포인트·한도�
   assert.equal(res.body.code, 'ISSUE_FAILED');
   assert.match(res.body.error, /포인트는 그대로 돌려드렸어요/);
   assert.equal(store.points.get('u1'), 20000, '포인트가 그대로 돌아온다');
-  assert.deepEqual(store.ledger.map((l) => [l.amount, l.source]), [[-6000, 'gifticon_exchange'], [6000, 'gifticon_refund']]);
+  assert.deepEqual(store.ledger.map((l) => [l.amount, l.source]), [[-3000, 'gifticon_exchange'], [3000, 'gifticon_refund']]);
   assert.equal(store.exchanges[0].status, 'failed');
   assert.equal(aicon.calls.lookup.length, 0, '분명한 거절은 조회하지 않는다');
 });
@@ -388,7 +394,7 @@ test('redeem: 응답을 못 받았지만(네트워크 오류) 조회에서 발�
   assert.equal(res.body.ok, true);
   assert.equal(res.body.exchange.status, 'issued');
   assert.equal(res.body.exchange.pinNumber, '9999-8888-7777');
-  assert.equal(store.points.get('u1'), 14000, '발급됐으므로 환불하지 않는다');
+  assert.equal(store.points.get('u1'), 17000, '발급됐으므로 환불하지 않는다');
 });
 
 /* ── pending → reconcile ──────────────────────────────────────────────────── */
@@ -401,7 +407,7 @@ test('redeem: 409·조회 404 면 바로 환불하지 않고 pending(202)으로 
   const res = await call({ action: 'redeem', productId: 'cu-3000' });
   assert.equal(res.code, 202);
   assert.equal(res.body.pending, true);
-  assert.equal(store.points.get('u1'), 14000, '확인 전에는 포인트를 보류한다');
+  assert.equal(store.points.get('u1'), 17000, '확인 전에는 포인트를 보류한다');
   assert.equal(store.exchanges[0].status, 'pending');
 
   /* 아직 20초가 안 지났으면 catalog 가 다시 조회하지 않는다 */
@@ -438,7 +444,7 @@ test('redeem: pending 이던 건이 나중에 발급된 것으로 확인되면 r
   assert.equal(rec.body.issued.length, 1);
   assert.equal(rec.body.issued[0].pinNumber, '5555-6666-7777');
   assert.equal(store.exchanges[0].status, 'issued');
-  assert.equal(store.points.get('u1'), 14000);
+  assert.equal(store.points.get('u1'), 17000);
 });
 
 test('redeem: pending 이던 요청을 같은 requestId 로 다시 보내면 aicon 에 같은 orderId·멱등키로 다시 요청한다', async () => {
@@ -523,7 +529,10 @@ test('번역: 기프티콘 교환 문구가 영어로 바뀐다', async () => {
     ['유효기간 60일 · 정가 1,000원', 'Valid for 60 days · regular price ₩1,000'],
     ['유효기간 2026-12-29 ~ 2027-02-26', 'Valid 2026-12-29 ~ 2027-02-26'],
     ['주문번호 569217522824', 'Order No. 569217522824'],
-    ['오늘 0/1건, 이번 달 0/2건, 이번 달 0/20,000P', 'Today 0/1 · this month 0/2 · 0/20,000P this month'],
+    ['오늘 0/1건, 이번 달 0/2건, 이번 달 0/10,000P', 'Today 0/1 · this month 0/2 · 0/10,000P this month'],
+    ['1P = 1원 상당으로 계산해요. 예: 다이소 1,000원권 = 1,000P', '1P counts as ₩1. Example: Daiso ₩1,000 = 1,000P'],
+    ['1P = 1원 상당으로 계산해요. 하루 1건, 한 달 2건, 한 달 10,000P까지 받을 수 있어요.', '1P counts as ₩1. Up to 1 a day, 2 a month, and 10,000P a month.'],
+    ['정가 1,000원 · 1P = 1원 상당', 'Regular price ₩1,000 · 1P = ₩1'],
     ['확인 중', 'Checking'],
     ['발급 실패 · 포인트를 돌려드렸어요', 'Issue failed · points refunded'],
     ['오늘 한도 초과', 'Daily limit reached'],
@@ -545,14 +554,14 @@ try { ({ JSDOM } = await import('jsdom')); } catch (e) { /* 없으면 건너뜀 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const jsonRes = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
 const CATALOG = {
-  ok: true, loggedIn: true, configured: true, testMode: true, pointValueKrw: 0.5,
-  limits: { dailyMax: 1, monthlyMax: 2, monthlyMaxPoints: 20000 },
+  ok: true, loggedIn: true, configured: true, testMode: true, pointValueKrw: 1,
+  limits: { dailyMax: 1, monthlyMax: 2, monthlyMaxPoints: 10000 },
   balance: 20000, usage: { day: '2026-12-29', dayCount: 0, month: '2026-12', monthCount: 0, monthPoints: 0 },
   products: PRODUCTS.map(publicProduct), history: [],
 };
 const ISSUED_EX = {
   orderId: 'pp-test', productId: 'cu-3000', brand: 'CU', name: 'CU 모바일상품권 3,000원', emoji: '🏪',
-  priceKrw: 3000, points: 6000, status: 'issued', pinNumber: '1234-5678-9012',
+  priceKrw: 3000, points: 3000, status: 'issued', pinNumber: '1234-5678-9012',
   couponViewUrl: 'https://coupon.aiconbiz.kr/c/abc?code=def', validity: { from: '2026-12-29', to: '2027-02-26' },
   orderNumber: '569217522824', createdAt: 1, day: '2026-12-29',
 };
@@ -581,7 +590,8 @@ test('화면: gifticon.js — 상품·포인트를 그리고, 교환 → 확인 
     });
     await tick();
     assert.match(root.textContent, /내 포인트 20,000P/);
-    assert.match(root.textContent, /CU 모바일상품권 3,000원 · 6,000P/);
+    assert.match(root.textContent, /1P = 1원 상당으로 계산해요\. 예: 다이소 1,000원권 = 1,000P/);
+    assert.match(root.textContent, /CU 모바일상품권 3,000원 · 3,000P/);
     assert.match(root.textContent, /유효기간 59일 · 정가 3,000원/);
     assert.equal(calls[0].body.action, 'catalog');
     assert.equal(calls[0].auth, 'Bearer tok-123');

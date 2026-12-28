@@ -157,7 +157,7 @@
 </section>
 
 <script type="module">
-import { initI18n } from '../game/i18n.js?v=44';
+import { initI18n } from '../game/i18n.js?v=45';
 initI18n();
 
 const API = '/api/aicon-exchange';
@@ -226,7 +226,7 @@ function render() {
     $('limitsBox').append(
       el('span', '', d.testMode ? '테스트 모드로 동작 중이에요 — 지금 받는 번호는 실제 매장에서 쓸 수 없는 시험용 번호예요.' : ''),
       document.createElement('br'),
-      el('span', '', '2P = 1원 상당으로 계산해요. 하루 1건, 한 달 2건, 한 달 20,000P까지 받을 수 있어요.')
+      el('span', '', `1P = ${fmtNum(d.pointValueKrw)}원 상당으로 계산해요. 하루 ${d.limits.dailyMax}건, 한 달 ${d.limits.monthlyMax}건, 한 달 ${fmtNum(d.limits.monthlyMaxPoints)}P까지 받을 수 있어요.`)
     );
     $('whoami').textContent = d.loggedIn ? (user && user.displayName ? user.displayName : '로그인됨') : '';
     $('loginBtn').hidden = !!d.loggedIn;
@@ -326,7 +326,7 @@ function renderSheet() {
   const hd = el('div'); hd.append(el('h3', '', p.name), el('div', 'meta', `${p.brand} · 유효기간 ${p.validityDays}일`));
   head.append(hd); body.append(head);
   body.append(el('div', 'sheet-price', fmtP(p.points)));
-  body.append(el('div', 'meta', `정가 ${fmtNum(p.priceKrw)}원 · 2P = 1원 상당`));
+  body.append(el('div', 'meta', `정가 ${fmtNum(p.priceKrw)}원 · 1P = ${fmtNum(d.pointValueKrw)}원 상당`));
 
   if (!d.configured) {
     body.append(el('div', 'sheet-note', '지금은 기프티콘 교환을 준비하고 있어요. 조금 뒤 다시 열어 주세요.'));

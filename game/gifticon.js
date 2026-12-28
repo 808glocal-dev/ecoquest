@@ -141,7 +141,9 @@ export function mountGiftExchange(container, deps = {}) {
       const u = d.usage;
       container.append(mkP(`오늘 ${u.dayCount}/${d.limits.dailyMax}건, 이번 달 ${u.monthCount}/${d.limits.monthlyMax}건, 이번 달 ${fmtNum(u.monthPoints)}/${fmtNum(d.limits.monthlyMaxPoints)}P`));
     }
-    container.append(mkP('2P = 1원 상당으로 계산해요. 예: 다이소 1,000원권 = 2,000P'));
+    const pv = Number(d.pointValueKrw) || 1;
+    const sample = (d.products || []).find((p) => p.id === 'daiso-1000') || (d.products || [])[0];
+    container.append(mkP(`1P = ${fmtNum(pv)}원 상당으로 계산해요.` + (sample ? ` 예: 다이소 1,000원권 = ${fmtP(sample.points)}` : '')));
     if (d.testMode) container.append(mkP('테스트 모드로 동작 중이에요 — 지금 받는 번호는 실제 매장에서 쓸 수 없는 시험용 번호예요.'));
     if (!d.configured) container.append(mkP('지금은 기프티콘 교환을 준비하고 있어요. 조금 뒤 다시 열어 주세요.'));
     if (!d.loggedIn) {

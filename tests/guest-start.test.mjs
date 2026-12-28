@@ -3,7 +3,7 @@
    · 익명 계정에도 users/{uid} 문서와 기본 닉네임이 자동으로 생긴다.
    · 미션·상점·광고 보상이 익명 계정을 거절하지 않는다.
    · 이메일은 '기록 지키기(선택)'로만 남기고 linkWithCredential 로 익명 계정을 그대로 연결한다.
-   · ☰ 메뉴에 '함께 쌓은 것'(/rank) 항목이 있다.
+   · '함께 쌓은 것'(/rank)은 하단 dock의 함께 버튼으로 연다.
    jsdom 없이 파일 읽기만 씁니다. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,10 +59,13 @@ test('로그인 창을 띄우는 흐름을 막고 이메일 연결은 내 정보
   assert(del.includes('익명'), '계정 삭제 안내에 익명 계정 경우를 적습니다');
 });
 
-test('☰ 메뉴에 함께 쌓은 것(/rank) 항목이 있다', () => {
+test('함께 쌓은 것(/rank)은 하단 dock의 함께 버튼으로 연다(☰ 메뉴는 2026-12-29 제거)', () => {
   const main = read('../game/main.js');
-  assert(main.includes("['rank','🌍','함께 쌓은 것']"), '메뉴 항목');
-  assert(main.includes('rank:()=>openRankPage()'), '메뉴 동작');
+  const html = read('../game/index.html');
+  assert(html.includes('data-panel="rank"'), 'dock 함께 버튼');
+  assert(!html.includes('id="menuBtn"'), '☰ 메뉴 버튼은 없다');
+  assert(!main.includes('renderMenuHome'), '☰ 메뉴 화면 없음');
+  assert(main.includes('rank:()=>openRankPage()'), 'dock 동작');
   assert(main.includes("function openRankPage(){try{closePanel()}catch(e){}openSitePath('/rank')}"), 'openSitePath 로 /rank 열기');
 });
 

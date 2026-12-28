@@ -75,9 +75,9 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   /* 2026-12-25: 인사·대화를 별 위로(토끼 손 흔들기·말풍선·아래 대화 바, ☰ 메뉴 별도 화면) — style.css v22, main.js v54 */
   /* 2026-12-27 (1.0.4): 보상형 광고·오토 3종·오늘의 추천 미션·랜덤 착륙 — style.css v24, main.js v58 */
   /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작 — main.js v59 (기록 지키기는 내 정보의 선택) */
-  assert(/style\.css\?v=27/.test(html), 'style.css?v=27');
+  assert(/style\.css\?v=28/.test(html), 'style.css?v=28');
   /* 2026-12-29: 걸음 적립 — style.css v25, main.js v60 → 간편 소셜 로그인 — style.css v26, main.js v61 → 기프티콘 1P=1원 — main.js v64 */
-  assert(/main\.js\?v=64/.test(html), 'main.js?v=64');
+  assert(/main\.js\?v=65/.test(html), 'main.js?v=65');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */

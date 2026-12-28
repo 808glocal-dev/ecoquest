@@ -726,6 +726,7 @@ const EXACT={
  '함께':'Together',
  '전체 별':'All stars',
  '🐰 자동 산책':'🐰 Auto walk',
+ '🐰 오토':'🐰 Auto',
  '⏳ 자동 수확':'⏳ Auto harvest',
  '⏳ 자동 수확 켜짐':'⏳ Auto harvest on',
  '⏳ 자동 수확 시작':'⏳ Auto harvest started',

@@ -32,6 +32,11 @@ export const AD_REWARD = Object.freeze({
   missionDoubleBonus: 5, // 미션 2배(광고) 추가분 → 총 10P
   boost: { hours: 4, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 4시간 동안 1시간마다 +1P
   autoWalkBoost: { minutes: 10, speed: 1.75 },        // 토끼 자동 산책: 광고 1회 → 10분 동안 산책 속도 1.75배
+  /* 2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 App Open 광고 단위를 만들어 아래 adUnitId 를 넣고
+     enabled: true 로 바꾸면 켜집니다. 지금은 광고 단위가 없어 꺼져 있고, 빈도 제한은 4시간에 한 번·하루 첫 진입 위주입니다.
+     (뽀송별 본앱에는 잠금화면 광고를 넣지 않습니다 — Google Play 정책상 별도 잠금화면 전용 앱이 필요해요.) */
+  appOpen: { enabled: false, adUnitId: { android: '', ios: '' }, minIntervalMs: 4 * 60 * 60 * 1000 },
+  trashAdBonus: { afterPicks: 5, finishRound: true }, // 쓰레기 5개 주웠을 때·한 바퀴(10개) 다 주웠을 때 보상형 광고 자리
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -198,6 +203,30 @@ async function ensureLogin(deps) {
     if (typeof fn === 'function') return await fn();
   } catch (e) { say(deps, '잠시 뒤 다시 시도해 주세요.'); }
   return null;
+}
+
+/* 앱 진입 App Open 광고(2026-12-29) — AdMob 콘솔에서 App Open 광고 단위를 만들어 AD_REWARD.appOpen 에 넣으면 켜집니다.
+   포인트 적립은 없고(노출만), 4시간에 한 번·하루 경계는 KST 기준으로 제한합니다. 웹에서는 항상 꺼짐. */
+export async function showAppOpenAd(deps = {}) {
+  const cfg = AD_REWARD.appOpen;
+  if (!adRewardAvailable() || !cfg || !cfg.enabled) return { ok: false, reason: 'not_configured' };
+  const pf = platform(), adId = cfg.adUnitId && cfg.adUnitId[pf];
+  if (!hasRealUnitId(adId)) return { ok: false, reason: 'not_configured' };
+  const KEY = 'pposong.appOpen.last';
+  try {
+    const last = Number(localStorage.getItem(KEY) || 0);
+    if (last && Date.now() - last < (Number(cfg.minIntervalMs) || 0)) return { ok: false, reason: 'cooldown' };
+  } catch (e) { /* 저장소를 못 읽어도 한 번은 띄웁니다 */ }
+  try {
+    const P = await ensureSdkReady();
+    await P.loadAppOpen({ adId });
+    await P.showAppOpen({ adId });
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* 무시 */ }
+    return { ok: true };
+  } catch (e) {
+    console.warn('[ad-reward] App Open 광고 표시 실패', e && (e.code || e.message));
+    return { ok: false, reason: 'error', message: e && e.message };
+  }
 }
 
 /* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */

@@ -97,13 +97,14 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-27 (1.0.4): 보상형 광고·오토 3종·추정 CO₂·미션 5P·추천 미션·랜덤 착륙 — main.js v58, data.js v23, style.css v24, engine.js v26, items.js v9, ad-reward.js v1, CACHE v58 */
   /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작·함께 쌓은 것 메뉴 — main.js v59, data.js v24, ad-reward.js v2, account.js v3, app-login.js v3, CACHE v59 */
   /* 2026-12-29: 걷기·운동 적립 '걸음 별빛' — main.js v60, style.css v25, steps-reward.js v1, CACHE v60 */
+  /* 2026-12-29: 간편 소셜 로그인(구글·카카오·Apple)·☰ 메뉴 걸음 타일 제거 — main.js v61, i18n.js v43, data.js v25, account.js v4, app-login.js v4, style.css v26, CACHE v61 */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=60'),'game/index.html main.js v60');
-  assert(main.includes("from './i18n.js?v=42'"),'main.js i18n.js v41');
-  assert(main.includes("from './data.js?v=24'"),'main.js data.js v24');
+  assert(game.includes('./main.js?v=61'),'game/index.html main.js v61');
+  assert(main.includes("from './i18n.js?v=43'"),'main.js i18n.js v43');
+  assert(main.includes("from './data.js?v=25'"),'main.js data.js v25');
   assert(main.includes("from './ad-reward.js?v=3'"),'main.js ad-reward.js v2');
-  assert(main.includes("from './account.js?v=3'"),'main.js account.js v3');
-  assert(main.includes("from './app-login.js?v=3'"),'main.js app-login.js v3');
+  assert(main.includes("from './account.js?v=4'"),'main.js account.js v4');
+  assert(main.includes("from './app-login.js?v=4'"),'main.js app-login.js v4');
   assert(main.includes("from './steps-reward.js?v=1'"),'main.js steps-reward.js v1');
-  assert(/pposong-live-v60-\d{8}/.test(sw),'service-worker CACHE v60');
+  assert(/pposong-live-v61-\d{8}/.test(sw),'service-worker CACHE v61');
 });

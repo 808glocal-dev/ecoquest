@@ -31,7 +31,7 @@ h1{margin:0 0 10px;font-size:20px;font-weight:900;letter-spacing:-.5px}
 <body>
 <main class="card">
   <div class="emoji">☁️</div>
-  <h1>뽀송별 로그인</h1>
+  <h1 id="title">뽀송별 로그인</h1>
   <p id="msg">구글 로그인을 준비하고 있어요…</p>
   <a id="back" class="btn primary pulse" hidden>뽀송별 앱으로 돌아가기</a>
   <button id="retry" class="btn" hidden>다시 시도</button>
@@ -68,7 +68,11 @@ const CONTACT_HINT = '한두 번 다시 해도 같은 화면이 나오면 <a hre
 const qs = new URLSearchParams(location.search);
 const FROM_APP = qs.get('app') === '1';
 const STATE = qs.get('state') || '';
+/* 2026-12-29: 구글(기본)과 애플. 카카오는 /api/kakao-login → /kakao-auth.html 이 맡습니다. */
+const PROVIDER = qs.get('provider') === 'apple' ? 'apple' : 'google';
+const PROVIDER_NAME = PROVIDER === 'apple' ? 'Apple' : '구글';
 const $ = (id) => document.getElementById(id);
+if (PROVIDER === 'apple') { try { document.title = '뽀송별 · Apple 로그인'; $('title').textContent = '뽀송별 Apple 로그인'; } catch (e) {} }
 
 let auth = null;
 let authMod = null;
@@ -95,7 +99,7 @@ $('retry').onclick = () => {
   try { sessionStorage.removeItem(TRIED_KEY); } catch (e) {}
   $('retry').hidden = true;
   $('hint').hidden = true;
-  say('구글 로그인 화면으로 이동하고 있어요…');
+  say(`${PROVIDER_NAME} 로그인 화면으로 이동하고 있어요…`);
   setTimeout(() => run(), 300);
 };
 
@@ -127,7 +131,7 @@ async function run() {
     result = await authMod.getRedirectResult(auth);
   } catch (err) {
     console.warn('리디렉트 결과 확인 실패', err);
-    say(`구글 로그인 결과를 확인하지 못했어요. (${(err && err.code) || ''})`);
+    say(`${PROVIDER_NAME} 로그인 결과를 확인하지 못했어요. (${(err && err.code) || ''})`);
     showRetry(null, CONTACT_HINT);
     return;
   }
@@ -145,24 +149,37 @@ async function run() {
   }
 
   try { sessionStorage.setItem(TRIED_KEY, '1'); } catch (e) {}
-  say('구글 계정으로 로그인해 주세요. 잠시 뒤 구글 화면으로 이동합니다…');
-  const provider = new authMod.GoogleAuthProvider();
-  provider.addScope('openid');
-  provider.addScope('email');
-  provider.addScope('profile');
+  say(`${PROVIDER_NAME} 계정으로 로그인해 주세요. 잠시 뒤 ${PROVIDER_NAME} 화면으로 이동합니다…`);
+  const provider = PROVIDER === 'apple' ? new authMod.OAuthProvider('apple.com') : new authMod.GoogleAuthProvider();
+  if (PROVIDER === 'google') {
+    provider.addScope('openid');
+    provider.addScope('email');
+    provider.addScope('profile');
+  } else {
+    provider.addScope('email');
+    provider.addScope('name');
+  }
   await authMod.signInWithRedirect(auth, provider);
 }
 
 async function handoff(result) {
-  const cred = authMod.GoogleAuthProvider.credentialFromResult(result);
-  const idToken = cred && cred.idToken ? cred.idToken : '';
+  let idToken = '', accessToken = '';
+  if (PROVIDER === 'apple') {
+    const cred = authMod.OAuthProvider.credentialFromResult(result);
+    idToken = cred && cred.idToken ? cred.idToken : '';
+    accessToken = cred && cred.accessToken ? cred.accessToken : '';
+  } else {
+    const cred = authMod.GoogleAuthProvider.credentialFromResult(result);
+    idToken = cred && cred.idToken ? cred.idToken : '';
+  }
   if (!idToken) {
-    say('구글 로그인은 됐지만 앱에 넘길 인증 정보를 받지 못했어요.');
+    say(`${PROVIDER_NAME} 로그인은 됐지만 앱에 넘길 인증 정보를 받지 못했어요.`);
     showRetry();
     return;
   }
 
-  let link = `${APP_DEEP_LINK}?id_token=${encodeURIComponent(idToken)}`;
+  let link = `${APP_DEEP_LINK}?provider=${PROVIDER}&id_token=${encodeURIComponent(idToken)}`;
+  if (accessToken) link += `&access_token=${encodeURIComponent(accessToken)}`;
   if (STATE) link += `&state=${encodeURIComponent(STATE)}`;
 
   // 먼저 버튼을 그려 둡니다. 자동 이동이 브라우저에서 막히면 이 버튼으로 넘어가면 됩니다.

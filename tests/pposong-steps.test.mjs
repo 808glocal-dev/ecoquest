@@ -52,7 +52,9 @@ test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
   const main=read('../game/main.js');
   assert(main.includes("from './steps-reward.js?v=1'"),'main.js 가 steps-reward.js 를 버전 쿼리와 함께 불러야 합니다');
   assert(main.includes('function renderSteps()'),'renderSteps 화면');
-  assert(main.includes("['steps','🚶','걸음']"),'☰ 메뉴에 걸음 타일');
+  /* 2026-12-29 사용자 지시: ☰ 메뉴의 걸음 타일은 뺐습니다(미션 목록 안의 '🚶 걸음 적립' 타일만 남김). */
+  assert(!main.includes("['steps','🚶','걸음']"),'☰ 메뉴 걸음 타일은 제거');
+  assert(main.includes("const items=[['quests','🌱','미션'],['bag','🎒','가방'],['wallet','💳','지갑'],['rank','🌍','함께 쌓은 것'],['guide','⚙️','안내']]"),'☰ 메뉴는 5개 타일');
   assert(main.includes('🚶 걸음 적립'),'미션 목록에 걸음 적립 타일');
   assert(main.includes('steps:()=>renderSteps()'),'menuActions·data-panel 에 steps');
   const steps=read('../game/steps-reward.js');
@@ -69,8 +71,8 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
   }
   const webHtml=read('../game/index.html'), appHtml=read('../../apps/ecoquest-app/www/index.html');
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=60/.test(html),'main.js?v=60');
-    assert(/style\.css\?v=25/.test(html),'style.css?v=25');
+    assert(/main\.js\?v=61/.test(html),'main.js?v=61');
+    assert(/style\.css\?v=26/.test(html),'style.css?v=26');
   }
 });
 

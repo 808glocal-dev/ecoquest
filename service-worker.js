@@ -20,7 +20,8 @@
 // 2026-12-27: 1.0.4 — 보상형 광고·오토 3종(자동 수확 부스트·토끼 자동 산책·미션 2배)·추정 CO₂ 동시 표시·미션 기본 5P·오늘의 추천 미션 원클릭 배너·랜덤 별 자동 착륙·로그인 유지 수정 — main.js v58, style.css v24, data.js v23, engine.js v26, items.js v9, app-login.js v2, ad-reward.js v1, CACHE v58.
 // 2026-12-27: 1.0.4 스토어 제출 — 이메일 없이 익명 계정으로 바로 시작(로그인 창 제거)·기록 지키기(이메일 연결)은 내 정보의 선택 항목·상점/광고 보상 익명 허용·함께 쌓은 것 메뉴 — main.js v59, ad-reward.js v2, data.js v24, app-login.js v3, account.js v3, CACHE v59.
 // 2026-12-29: 걷기·운동 적립 '걸음 별빛'(5,000걸음 +5P·10,000걸음 +10P·광고 2배)·걸음 세기/직접 입력·☰ 메뉴 걸음 타일 — main.js v60, style.css v25, steps-reward.js v1, i18n.js, CACHE v60.
-const CACHE = 'pposong-live-v60-20261229-20261229';
+// 2026-12-29: 간편 소셜 로그인(구글·카카오·Apple) — 앱·웹 로그인 패널에 간편 버튼, 카카오는 /api/kakao-login → /kakao-auth.html, 계정 화면에 소셜 버튼, ☰ 메뉴 걸음 타일 제거 — main.js v61, data.js v25, app-login.js v4, account.js v4, i18n.js v43, style.css v26, CACHE v61.
+const CACHE = 'pposong-live-v61-20261229-20261229';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

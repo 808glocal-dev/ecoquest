@@ -172,6 +172,17 @@
 .login-field .login-note{margin:2px 0 0}
 .login-note.good{color:#a8e6b0}
 .login-note.bad{color:#ffb3b3}
+/* 2026-12-29: 간편 소셜 로그인(구글·카카오·Apple) 버튼 */
+.social-login{display:grid;gap:9px;margin:4px 0 2px}
+.social-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:12px 16px;border-radius:14px;border:1px solid #ffffff2e;background:#ffffff12;color:#f4fbff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.social-btn:disabled{opacity:.55}
+.social-btn .social-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-weight:900;font-size:17px;line-height:1}
+.social-btn.google{background:#ffffff;color:#1f1f1f;border-color:#ffffff}
+.social-btn.google .social-icon.g{color:#4285F4}
+.social-btn.kakao{background:#FEE500;color:#191919;border-color:#FEE500}
+.social-btn.apple{background:#111111;color:#ffffff;border-color:#ffffff55}
+.login-sep{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:#9db6c8;font-size:12px;font-weight:700}
+.login-sep::before,.login-sep::after{content:"";flex:1;height:1px;background:#ffffff26}
 
 /* 2026-12-25: 함께 머무는 별 패널 축소·정리, ☰ 메뉴를 위쪽으로, 토끼 위 인사·대화 아이콘 */
 #menuBtn{top:calc(70px + env(safe-area-inset-top));bottom:auto;right:12px;width:48px;height:48px;border-radius:15px;font-size:21px;z-index:7}

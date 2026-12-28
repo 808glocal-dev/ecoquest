@@ -199,5 +199,11 @@
   </div>
 </footer>
 
+<script>
+/* 2026-12-29: 카카오 로그인 복귀. 카카오는 https://www.eco-quest.kr/?code=…&state=… 로 돌려보내고
+   Vercel 이 https://eco-quest.kr 로 308 넘깁니다(쿼리 유지). 뽀송별 카카오 로그인(state 가 app_ 또는 web_)이면
+   /kakao-auth.html 로 넘겨 로그인을 마칩니다. */
+(function(){try{var q=new URLSearchParams(location.search);var s=q.get('state')||'';if(q.get('code')&&/^(app|web)_[A-Za-z0-9-]{8,64}$/.test(s)){location.replace('/kakao-auth.html'+location.search);}}catch(e){}})();
+</script>
 </body>
 </html>

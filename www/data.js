@@ -81,15 +81,31 @@ const SITE_ORIGIN='https://eco-quest.kr';
 const APP_AUTH_PAGE='https://eco-quest.kr/app-auth.html';
 const APP_AUTH_STATE_KEY='eq_app_auth_state';
 const APP_AUTH_TOKEN_KEY='eq_app_auth_token';
+const APP_AUTH_LINK_KEY='eq_app_auth_link';
+/* App Store 심사 4.8 — 구글·카카오 로그인을 넣으면 Sign in with Apple 도 함께 있어야 합니다.
+   Firebase 콘솔(Authentication > Sign-in method > Apple)과 Apple Developer(Service ID·Key) 설정을 마친 뒤 true 로 바꿔 빌드합니다.
+   (콘솔 설정 순서는 docs/social-login-setup-20261229.md) */
+export const APPLE_LOGIN_ENABLED=false;
 let appLoginInFlight=null,lastAppToken='';
 function nativePlugins(){try{return (typeof window!=='undefined'&&window.Capacitor&&window.Capacitor.Plugins)||null}catch(e){return null}}
 /* 앱 껍데기(뽀송별) 안에서 열렸는지. MainActivity 가 UA 에 PposongApp/1.0 을 붙입니다. */
 export function isAppShell(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/PposongApp\//.test(navigator.userAgent||'')}catch(e){return false}}
+export function isIosPlatform(){try{const cap=typeof window!=='undefined'?window.Capacitor:null;return !!(cap&&typeof cap.getPlatform==='function'&&cap.getPlatform()==='ios')}catch(e){return false}}
 function newAppAuthState(){try{const raw=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);const s=String(raw).replace(/-/g,'');localStorage.setItem(APP_AUTH_STATE_KEY,s);return s}catch(e){return ''}}
-/* 크롬 커스텀 탭으로 로그인 페이지를 엽니다(@capacitor/browser). */
-export async function openAppGoogleLogin(){
+function randomNonce(){try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID().replace(/-/g,'');}catch(e){}return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+/* 앱에서 간편 소셜 로그인(구글·카카오·애플)을 엽니다.
+   · 구글·애플: https://eco-quest.kr/app-auth.html (구글 리디렉트 → kr.ecoquest.app://auth?id_token=… / 애플 → id_token+access_token)
+   · 카카오   : https://eco-quest.kr/api/kakao-login?start=1&state=app_<nonce> → 카카오 → /kakao-auth.html → kr.ecoquest.app://auth?custom_token=…
+   iOS 는 ASWebAuthenticationSession(네이티브 AppAuthSession)으로 결과 주소를 직접 돌려받고,
+   Android 는 크롬 커스텀 탭으로 열면 MainActivity.onNewIntent 가 결과를 웹뷰로 넣어 줍니다.
+   link=true(기록 지키기)이면 구글 로그인을 지금 익명 계정에 연결(linkWithCredential)해 기록을 그대로 지킵니다. */
+export async function openAppSocialLogin(provider='google',{link=false}={}){
+ const pv=provider==='kakao'?'kakao':provider==='apple'?'apple':'google';
  const p=nativePlugins(),s=newAppAuthState();
- const url=APP_AUTH_PAGE+'?app=1'+(s?'&state='+encodeURIComponent(s):'');
+ try{if(link)localStorage.setItem(APP_AUTH_LINK_KEY,'1');else localStorage.removeItem(APP_AUTH_LINK_KEY)}catch(e){}
+ const url=pv==='kakao'
+  ? SITE_ORIGIN+'/api/kakao-login?start=1&state=app_'+(s||randomNonce())
+  : APP_AUTH_PAGE+'?app=1&provider='+pv+(s?'&state='+encodeURIComponent(s):'');
  /* iOS: Browser(SFSafariViewController)는 사용자 지정 스킴(kr.ecoquest.app://) 복귀를 놓치는 일이 있어,
     ASWebAuthenticationSession(네이티브 AppAuthSession)으로 로그인하고 결과 주소를 직접 돌려받습니다. */
  const cap=typeof window!=='undefined'?window.Capacitor:null;
@@ -98,13 +114,14 @@ export async function openAppGoogleLogin(){
   let res=null,failed=null;
   try{res=await p.AppAuthSession.start({url,callbackScheme:'kr.ecoquest.app'})}catch(e){failed=e}
   if(failed){
-   if(failed.code==='CANCELED'||/cancel/i.test(String(failed.message||'')))return null;
+   if(failed.code==='CANCELED'||/cancel/i.test(String(failed.message||''))){try{localStorage.removeItem(APP_AUTH_LINK_KEY)}catch(e){}return null}
    console.warn('iOS 로그인 세션을 쓰지 못해 브라우저 탭으로 다시 시도합니다',failed);
   }else{
    const cb=new URL(String((res&&res.url)||''));
    if(cb.protocol==='kr.ecoquest.app:'&&cb.hostname==='auth'){
-    const idToken=cb.searchParams.get('id_token');
-    if(idToken){const payload={id_token:idToken};const st=cb.searchParams.get('state');if(st)payload.state=st;await completeAppLogin(payload);return url}
+    const payload={provider:pv};
+    for(const k of ['id_token','access_token','custom_token','state','nickname']){const v=cb.searchParams.get(k);if(v)payload[k]=v}
+    if(payload.id_token||payload.custom_token){await completeAppLogin(payload);return url}
    }
    throw Error('로그인 결과 주소를 읽지 못했어요');
   }
@@ -112,34 +129,67 @@ export async function openAppGoogleLogin(){
  if(p&&p.Browser&&p.Browser.open){try{await p.Browser.open({url})}catch(e){window.open(url,'_blank');return url}return url}
  window.open(url,'_blank','noopener');return url;
 }
+/* 옛 이름(12/11~12/19 흐름) — 구글 로그인으로 엽니다. */
+export async function openAppGoogleLogin(){return openAppSocialLogin('google')}
 /* 앱(번들)에서는 사이트 안쪽 주소(/privacy·/terms·/company.html 등)를 브라우저 탭으로 엽니다. */
 export function openSitePath(path){
  const url=SITE_ORIGIN+String(path||'/');
  try{const p=nativePlugins();if(isAppShell()&&p&&p.Browser&&p.Browser.open){p.Browser.open({url});return}}catch(e){console.warn('브라우저 탭 열기 실패',e)}
  try{window.open(url,'_blank','noopener')}catch(e){}
 }
-/* 크롬에서 돌아온 구글 ID 토큰으로 웹뷰의 Firebase 세션을 만듭니다. */
+/* 앱이 돌려준 로그인 결과(구글·애플 id_token / 카카오 custom_token)로 웹뷰의 Firebase 세션을 만듭니다. */
 export function completeAppLogin(payload){
- if(!payload||!payload.id_token)return Promise.reject(Error('구글 로그인 결과를 받지 못했습니다'));
- const fp=String(payload.id_token).slice(-24);
+ const token=String((payload&&(payload.custom_token||payload.id_token))||'');
+ if(!payload||!token)return Promise.reject(Error('로그인 결과를 받지 못했습니다'));
+ const fp=String(payload.provider||'')+':'+token.slice(-24);
  let seen='';try{seen=localStorage.getItem(APP_AUTH_TOKEN_KEY)||''}catch(e){}
  if(fp&&fp===seen)return Promise.resolve(getSession().user);      // 이미 처리한 결과(재전달·새로고침)
- if(payload.id_token===lastAppToken)return Promise.resolve(getSession().user);
+ if(token===lastAppToken)return Promise.resolve(getSession().user);
  if(appLoginInFlight)return appLoginInFlight;
  appLoginInFlight=(async()=>{
   if(!auth)await initializeSession();
   if(!auth)throw Error('로그인 모듈 연결에 실패했습니다');
   let saved='';try{saved=localStorage.getItem(APP_AUTH_STATE_KEY)||''}catch(e){}
-  if(saved&&payload.state&&payload.state!==saved)throw Error('로그인 요청을 확인하지 못했어요. 앱에서 다시 시도해 주세요');
-  lastAppToken=payload.id_token;
-  const cred=await A.signInWithCredential(auth,A.GoogleAuthProvider.credential(payload.id_token));
+  const st=String(payload.state||'').replace(/^app_/,'');
+  if(saved&&st&&st!==saved)throw Error('로그인 요청을 확인하지 못했어요. 앱에서 다시 시도해 주세요');
+  lastAppToken=token;
+  const provider=payload.provider||(payload.custom_token?'kakao':'google');
+  let cred;
+  if(payload.custom_token){
+   /* 카카오: 서버(/api/kakao-login)가 인가 코드를 확인하고 만든 Firebase 맞춤 토큰 */
+   cred=await A.signInWithCustomToken(auth,payload.custom_token);
+  }else if(provider==='apple'){
+   const sp=new A.OAuthProvider('apple.com');
+   cred=await A.signInWithCredential(auth,sp.credential({idToken:payload.id_token,accessToken:payload.access_token||''}));
+  }else{
+   const gcred=A.GoogleAuthProvider.credential(payload.id_token);
+   let link=false;try{link=localStorage.getItem(APP_AUTH_LINK_KEY)==='1'}catch(e){}
+   const cur=auth.currentUser;
+   if(link&&cur&&cur.isAnonymous){
+    /* 기록 지키기: 지금 익명 계정(같은 uid)에 구글을 연결합니다. 이미 다른 계정에 쓰인 구글이면 기존 계정으로 로그인합니다. */
+    try{cred=await A.linkWithCredential(cur,gcred)}
+    catch(e){
+     const code=String((e&&e.code)||'');
+     if(code==='auth/credential-already-in-use'||code==='auth/email-already-in-use'||code==='auth/provider-already-linked')cred=await A.signInWithCredential(auth,gcred);
+     else throw e;
+    }
+   }else{
+    cred=await A.signInWithCredential(auth,gcred);
+   }
+  }
+  try{localStorage.removeItem(APP_AUTH_LINK_KEY)}catch(e){}
   try{localStorage.setItem(APP_AUTH_TOKEN_KEY,fp)}catch(e){}
   try{const p=nativePlugins();if(p&&p.Browser&&p.Browser.close)await p.Browser.close()}catch(e){}
   const signedIn=(cred&&cred.user)||getSession().user;
-  try{window.dispatchEvent(new CustomEvent('pposong-auth',{detail:{user:signedIn}}))}catch(e){}
+  /* 처음 소셜 계정으로 들어온 사람도 회원 문서(users/{uid})를 만들어 기록·포인트가 바로 쌓이게 합니다. */
+  try{await withTimeout(ensureProfileDocument(signedIn,payload.nickname||''),6000,'')}catch(e){console.warn('회원 문서 준비 실패',e?.code||e)}
+  try{profile=await withTimeout(fetchProfile(),4000,'')}catch(e){}
+  emit();
+  try{window.dispatchEvent(new CustomEvent('pposong-auth',{detail:{user:signedIn,provider}}))}catch(e){}
   return signedIn;
  })().catch(err=>{
   lastAppToken='';
+  try{localStorage.removeItem(APP_AUTH_LINK_KEY)}catch(e){}
   try{window.dispatchEvent(new CustomEvent('pposong-auth-error',{detail:err}))}catch(e){}
   throw err;
  });
@@ -166,11 +216,9 @@ export function initAppAuth(){
     try{
      const u=new URL(String((ev&&ev.url)||''));
      if(u.protocol!=='kr.ecoquest.app:'||u.hostname!=='auth')return;
-     const idToken=u.searchParams.get('id_token');
-     if(!idToken)return;
-     const payload={id_token:idToken};
-     const state=u.searchParams.get('state');
-     if(state)payload.state=state;
+     if(!u.searchParams.get('id_token')&&!u.searchParams.get('custom_token'))return;
+     const payload={};
+     for(const k of ['provider','id_token','access_token','custom_token','state','nickname']){const v=u.searchParams.get(k);if(v)payload[k]=v}
      if(typeof window.__pposongAuthHandle==='function')window.__pposongAuthHandle(payload);
     }catch(e){console.warn('앱 로그인 링크를 읽지 못했습니다',e)}
    });
@@ -190,6 +238,42 @@ export async function login(){
  /* 아이폰 사파리은 팝업 창을 바로 닫아 버려(팝업 클로즈드 바이 유저) 같은 창에서 구글을 거쳐 돌아오는 리디렉트 로그인을 씁니다. 결과는 initializeSession 의 getRedirectResult 가 받습니다. */
  await A.signInWithRedirect(auth,new A.GoogleAuthProvider());
  return null
+}
+/* ── 간편 소셜 로그인(2026-12-29): 구글 · 카카오 · 애플 ──────────────────────────
+   앱에서는 바깥 로그인 창(AppAuthSession/커스텀 탭)으로, 웹에서는 리디렉트로 진행합니다.
+   · 구글: 웹 signInWithRedirect / 앱 app-auth.html → id_token → signInWithCredential
+   · 카카오: 웹·앱 모두 https://eco-quest.kr/api/kakao-login → 카카오 → /kakao-auth.html(또는 앱 딥링크) → signInWithCustomToken
+   · 애플: 앱 app-auth.html(provider=apple) → Firebase OAuthProvider('apple.com')(APPLE_LOGIN_ENABLED 를 켤 때만 버튼 표시) */
+export function startWebKakaoLogin(){
+ const nonce=randomNonce();
+ try{sessionStorage.setItem('pposong.kakao.nonce',nonce)}catch(e){}
+ location.assign(SITE_ORIGIN+'/api/kakao-login?start=1&state=web_'+encodeURIComponent(nonce));
+}
+export async function socialLogin(provider='google',{link=false}={}){
+ const p=provider==='kakao'?'kakao':provider==='apple'?'apple':'google';
+ if(p==='apple'&&!APPLE_LOGIN_ENABLED)throw Error('애플 로그인은 준비 중이에요.');
+ if(isAppShell())return openAppSocialLogin(p,{link});
+ if(p==='kakao'){startWebKakaoLogin();return 'redirect'}
+ if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}
+ const prov=p==='apple'?new A.OAuthProvider('apple.com'):new A.GoogleAuthProvider();
+ await A.signInWithRedirect(auth,prov);
+ return 'redirect';
+}
+/* 간편 로그인에서 난 오류를 화면에 보여 줄 한국어 문장으로 바꿉니다. ('' 이면 조용히 넘김 — 사용자가 창을 닫은 경우) */
+export function socialAuthMessage(err){
+ const code=String((err&&err.code)||'');
+ switch(code){
+  case 'auth/popup-closed-by-user':case 'auth/cancelled-popup-request':case 'auth/user-cancelled':return '';
+  case 'auth/network-request-failed':return '인터넷 연결을 확인해 주세요.';
+  case 'auth/operation-not-allowed':case 'auth/configuration-not-found':return '지금은 이 로그인을 쓸 수 없어요. info@eco-quest.kr로 알려 주세요.';
+  case 'auth/unauthorized-domain':case 'auth/unauthorized-continue-uri':return '로그인 주소가 아직 허용되지 않았어요. info@eco-quest.kr로 알려 주세요.';
+  case 'auth/account-exists-with-different-credential':return '같은 이메일로 다른 방법으로 가입된 계정이 있어요. 그 방법으로 로그인해 주세요.';
+  case 'auth/credential-already-in-use':return '이미 다른 계정에 연결된 계정이에요. 기존 계정으로 로그인했어요.';
+  case 'auth/too-many-requests':return '잠시 뒤에 다시 시도해 주세요.';
+  case 'auth/invalid-credential':case 'auth/invalid-id-token':return '로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.';
+ }
+ if(err&&err.message&&!code.startsWith('auth/'))return String(err.message);
+ return '간편 로그인을 마치지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 }
 /* ── 앱 안에서 끝나는 로그인(이메일·비밀번호) ─────────────────────────────
    앱(뽀송별)에서는 바깥 브라우저로 나가지 않고 앱 화면 안에서 로그인·회원가입을 마칩니다.
@@ -239,8 +323,9 @@ async function ensureProfileDocument(u,nickname){
  }
  const data={point:0,missionCount:0,streak:0,doneMissions:[],co2:0,todayMissions:[],activeChallenges:[],createdAt:F.serverTimestamp()};
  let nick=cleanNickname(nickname||u.displayName||'');
- /* 1.0.4: 이메일 없이 시작한 익명 계정 — 닉네임을 묻지 않고 기본값을 자동으로 정합니다(겹치면 다시 뽑기). */
- if(!nick&&u.isAnonymous&&!nickname){try{nick=await defaultNickname()}catch(e){console.warn('기본 닉네임 만들기 실패',e?.code||e)}}
+ /* 1.0.4: 이메일 없이 시작한 익명 계정 — 닉네임을 묻지 않고 기본값을 자동으로 정합니다(겹치면 다시 뽑기).
+    2026-12-29: 소셜 로그인(카카오·애플·구글)으로 처음 들어온 계정도 닉네임이 없으면 기본 닉네임을 붙입니다. */
+ if(!nick){try{nick=await defaultNickname()}catch(e){console.warn('기본 닉네임 만들기 실패',e?.code||e)}}
  if(nick)data.nickname=nick;
  await F.setDoc(ref,data);
  try{await F.setDoc(F.doc(db,'stats','global'),{totalUsers:F.increment(1),todayUsers:F.increment(1)},{merge:true})}catch(e){console.warn('전체 회원 수 갱신 실패',e?.code||e)}

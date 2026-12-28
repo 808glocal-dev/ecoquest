@@ -4,6 +4,7 @@
 
    화면에서 쓰는 class(.metric/.note/.status/.row/.group/.item/.quiet/.pill/.wide)는
    game/style.css 에 이미 있는 것을 그대로 씁니다. */
+import {renderSocialButtons} from './app-login.js?v=4';
 
 function makeElement(tag, cls, text) {
   const e = document.createElement(tag);
@@ -81,6 +82,12 @@ export function renderAccountBody(box, o = {}) {
       const row = makeElement('div', 'row');
       row.append(makeButton('📖 내 기록 보기', () => { if (o.onRecords) o.onRecords(); }, 'pill'));
       box.append(row);
+      /* 2026-12-29: 간편 로그인(구글·카카오·애플) — 누르면 바로 그 계정으로 로그인/가입합니다. */
+      if (typeof o.onSocial === 'function') {
+        const host = makeElement('div', 'group');
+        renderSocialButtons(host, { onSocial: o.onSocial, link: true });
+        box.append(host);
+      }
       box.append(makeElement('p', 'note', '이 기기에만 저장 중 · 이메일 연결하면 기기를 바꿔도 남아요.'));
       if (typeof o.onLinkEmail === 'function') box.append(makeButton('이메일 연결 (선택)', () => o.onLinkEmail(), 'quiet wide'));
       box.append(legalLinks());
@@ -90,6 +97,7 @@ export function renderAccountBody(box, o = {}) {
     box.append(makeElement('p', 'subtext', app
       ? '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 이메일로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'
       : '지금은 로그인하지 않은 채로 별을 여행하고 있어요. 구글 계정으로 로그인하면 실천 기록이 서버에 쌓여 다른 기기에서도 이어서 볼 수 있어요.'));
+    if (typeof o.onSocial === 'function') renderSocialButtons(box, { onSocial: o.onSocial });
     box.append(makeButton(app ? '이메일로 로그인' : 'Google로 로그인', () => { if (o.onLogin) o.onLogin(); }, 'primary'));
     box.append(makeElement('p', 'note', '가방과 꾸미기는 로그인하지 않아도 이 기기에 저장돼요.'));
     return box;

@@ -19,11 +19,12 @@ import org.json.JSONObject;
  * eco-quest.kr 을 WebView 로 띄우는 Capacitor 하이브리드 앱입니다.
  * 3D(WebGL) 렌더링과 안드로이드 뒤로가기를 위해 아래 설정을 명시합니다.
  *
- * 구글 로그인: 구글은 앱 웹뷰 안의 OAuth 를 disallowed_useragent 로 막습니다.
- * 그래서 웹사이트가 로그인 버튼에서 크롬 커스텀 탭(@capacitor/browser)으로
- * https://eco-quest.kr/app-auth.html 을 엽니다. 인증이 끝나면 그 페이지가
- * kr.ecoquest.app://auth?id_token=...&state=... 로 돌려보내고, 여기서 그 결과를
- * 웹뷰 페이지에 전달해 Firebase 세션을 만듭니다(웹 쪽 game/data.js 의 completeAppLogin).
+ * 구글·애플·카카오 간편 로그인: 구글·애플·카카오 모두 앱 웹뷰 안의 OAuth 를 막거나(disallowed_useragent) SDK 가 없어서,
+ * 로그인은 바깥 창(크롬 커스텀 탭 또는 iOS ASWebAuthenticationSession)에서 합니다.
+ *  · 구글·애플: https://eco-quest.kr/app-auth.html → kr.ecoquest.app://auth?provider=…&id_token=…
+ *  · 카카오    : https://eco-quest.kr/api/kakao-login?start=1 → 카카오 → https://eco-quest.kr/kakao-auth.html →
+ *                kr.ecoquest.app://auth?provider=kakao&custom_token=…
+ * 여기서는 그 복귀 링크의 값을 그대로 웹뷰 페이지에 넘겨 Firebase 세션을 만들게 합니다(웹 쪽 game/data.js 의 completeAppLogin).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -111,17 +112,17 @@ public class MainActivity extends BridgeActivity {
         }
 
         String idToken = data.getQueryParameter("id_token");
-        if (idToken == null || idToken.isEmpty()) {
-            Log.w(TAG, "로그인 복귀 링크에 id_token 이 없습니다.");
+        String customToken = data.getQueryParameter("custom_token");
+        if ((idToken == null || idToken.isEmpty()) && (customToken == null || customToken.isEmpty())) {
+            Log.w(TAG, "로그인 복귀 링크에 id_token·custom_token 이 없습니다.");
             return;
         }
 
         try {
             JSONObject payload = new JSONObject();
-            payload.put("id_token", idToken);
-            String state = data.getQueryParameter("state");
-            if (state != null) {
-                payload.put("state", state);
+            for (String key : new String[]{"provider", "id_token", "access_token", "custom_token", "state", "nickname"}) {
+                String value = data.getQueryParameter(key);
+                if (value != null && !value.isEmpty()) payload.put(key, value);
             }
             pendingAuthJson = payload.toString();
             injectAttempt = 0;

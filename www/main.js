@@ -1,6 +1,6 @@
-import {renderAccountBody} from './account.js?v=3';
-import {renderAppLoginBody} from './app-login.js?v=3';
-import {initI18n,langRow} from './i18n.js?v=42';
+import {renderAccountBody} from './account.js?v=4';
+import {renderAppLoginBody} from './app-login.js?v=4';
+import {initI18n,langRow} from './i18n.js?v=43';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -9,7 +9,7 @@ import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews} from './data.js?v=24';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=25';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -191,7 +191,7 @@ function markPeerSeen(peerUid,messages){
 publishStats=statsPrefOn();
 function notify(msg){const o=el('toast');o.textContent=msg;o.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>o.classList.remove('show'),3300)}
 /* 앱(뽀송별)에서 크롬 커스텀 탭으로 로그인한 결과가 돌아올 때 */
-window.addEventListener('pposong-auth',()=>{try{notify('구글 계정으로 로그인했어요')}catch(e){}});
+window.addEventListener('pposong-auth',e=>{try{const pv=e&&e.detail&&e.detail.provider;notify(pv==='kakao'?'카카오 계정으로 로그인했어요':pv==='apple'?'Apple 계정으로 로그인했어요':'구글 계정으로 로그인했어요')}catch(err){}});
 window.addEventListener('pposong-auth-error',e=>{try{notify('로그인 실패: '+((e.detail&&e.detail.message)||'알 수 없는 오류'))}catch(err){}});
 function status(txt){notify(txt)}
 /* ── 별에서 쓰레기 줍기(2026-12-12) ───────────────────────────────────────
@@ -787,11 +787,32 @@ function renderAccount(){
   missionCount:s.profile?.missionCount,
   co2:s.profile?.co2,
   number,
-  onLogin:()=>openAccountOrLogin(),
+  onLogin:()=>{appLoginMode='signin';renderAppLogin()},
   onLinkEmail:()=>{appLoginMode='link';renderAppLogin()},
+  onSocial:(provider)=>handleSocialLogin(provider,{link:true}),
   onRecords:()=>renderRecords(),
   onLogout:doLogout,
  });
+}
+/* ── 간편 소셜 로그인(2026-12-29): 구글 · 카카오 · (iOS) Apple ───────────────
+   내 정보 화면과 로그인 패널의 버튼이 data.js 의 socialLogin 을 부릅니다.
+   앱: 바깥 로그인 창(AppAuthSession/커스텀 탭) → kr.ecoquest.app://auth 복귀 → completeAppLogin
+   웹: 구글·Apple 은 signInWithRedirect, 카카오는 /api/kakao-login → /kakao-auth.html → /game/ */
+let socialBusy=false;
+async function handleSocialLogin(provider,{link=false}={}){
+ if(socialBusy)return;
+ socialBusy=true;
+ try{
+  const res=await socialLogin(provider,{link});
+  if(res==='redirect')return;              // 웹 리디렉트: 페이지가 넘어갑니다
+  if(res===null)return;                    // 사용자가 로그인 창을 닫음
+  const u=getSession().user;
+  if(u&&!u.isAnonymous){notify(provider==='kakao'?'카카오 계정으로 로그인했어요':provider==='apple'?'Apple 계정으로 로그인했어요':'구글 계정으로 로그인했어요');if(panelKind==='login'||panelKind==='account')renderAccount()}
+ }catch(e){
+  const msg=socialAuthMessage(e);
+  if(msg)notify(msg);
+  console.warn('[social-login] 실패',provider,e?.code||e?.message||e);
+ }finally{socialBusy=false}
 }
 /* ── 앱 안 로그인 화면(2026-12-19) ──────────────────────────────────────────
    앱(뽀송별)에서는 구글 로그인 페이지를 바깥 브라우저로 띄우지 않고, 이 패널 안에서
@@ -800,10 +821,11 @@ function renderAccount(){
 let appLoginMode='link';
 function renderAppLogin(){
  const signup=appLoginMode==='signup',link=appLoginMode==='link';
- showPanel('login',link?'기록 지키기':'로그인',link?'이메일 연결 (선택)':signup?'이메일로 새 계정 만들기':'앱 안에서 로그인');
+ showPanel('login',link?'기록 지키기':'로그인',link?'이메일 연결 (선택)':signup?'이메일로 새 계정 만들기':'간편 로그인 · 이메일');
  renderAppLoginBody(el('panelBody'),{
   mode:appLoginMode,
   onMode:m=>{appLoginMode=m;renderAppLogin()},
+  onSocial:(provider)=>handleSocialLogin(provider,{link:appLoginMode==='link'}),
   onClose:()=>{closePanel();if(getSession().user)renderAccount()},
   notify,
   onDone:(user,m)=>{notify(m==='link'?'이메일을 연결했어요. 이제 기기를 바꿔도 기록이 남아요.':m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='link';renderAccount()},
@@ -1477,7 +1499,7 @@ const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:r
 function renderMenuHome(){
  showPanel('menu','메뉴','뽀송별');const b=el('panelBody');
  const grid=document.createElement('div');grid.className='menu-grid';
- const items=[['quests','🌱','미션'],['steps','🚶','걸음'],['bag','🎒','가방'],['wallet','💳','지갑'],['rank','🌍','함께 쌓은 것'],['guide','⚙️','안내']];
+ const items=[['quests','🌱','미션'],['bag','🎒','가방'],['wallet','💳','지갑'],['rank','🌍','함께 쌓은 것'],['guide','⚙️','안내']];
  for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}
  b.append(grid);
 

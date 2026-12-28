@@ -1,10 +1,9 @@
-/* 앱(뽀송별) 안에서 끝나는 로그인 화면.
-   앱 껍데기에서는 구글 로그인 페이지를 바깥 브라우저로 띄우지 않고,
-   이 화면(#panel) 안에서 이메일·비밀번호로 로그인하고 새 계정을 만듭니다.
-   실제 Firebase 처리는 data.js 의 signInWithEmail / signUpWithEmail / sendPasswordReset 이 맡습니다.
-   (2026-12-19) */
+/* 앱(뽀송별)과 웹 안에서 끝나는 로그인 화면 (2026-12-19 → 2026-12-29 간편 로그인 추가).
+   · 맨 위: 구글 · 카카오 · (아이폰 앱) Apple 간편 로그인 — 한 번 누르면 계정을 만들고 로그인합니다.
+   · 아래: 이메일·비밀번호 로그인 / 회원가입 / 기록 지키기(익명 계정에 이메일 연결).
+   실제 Firebase 처리는 data.js 의 socialLogin / signInWithEmail / signUpWithEmail / linkEmailWithAnonymous 가 맡습니다. */
 
-import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN} from './data.js?v=24';
+import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN, isAppShell, isIosPlatform, APPLE_LOGIN_ENABLED} from './data.js?v=25';
 
 /* 간편 로그인(1.0.4): 마지막으로 입력한 이메일만 이 기기에 기억해 다음에 자동으로 채워 둡니다.
    비밀번호는 절대 저장하지 않습니다. */
@@ -25,11 +24,60 @@ function field(labelText, input) {
   return wrap;
 }
 
+/* 이 기기에서 지금 쓸 수 있는 간편 로그인 목록. Apple 은 iOS 앱에서 콘솔 설정을 마치고 APPLE_LOGIN_ENABLED 를 켤 때만 보입니다. */
+export function socialProviders() {
+  const list = [{ id: 'google', label: 'Google로 계속하기' }, { id: 'kakao', label: '카카오로 계속하기' }];
+  if (isAppShell() && isIosPlatform() && APPLE_LOGIN_ENABLED) list.push({ id: 'apple', label: 'Apple로 계속하기' });
+  return list;
+}
+
+/**
+ * 간편 로그인 버튼 묶음을 그립니다. (내 정보 화면과 로그인 패널이 같이 씁니다)
+ * @param {HTMLElement} host
+ * @param {object} o
+ * @param {Function} [o.onSocial]  (provider) => Promise|void
+ * @param {boolean} [o.link]       기록 지키기 문맥인지
+ */
+export function renderSocialButtons(host, o = {}) {
+  const wrap = mk('div', 'social-login');
+  const note = mk('p', 'login-note');
+  if (o.link) note.textContent = 'Google은 지금 기록에 그대로 연결돼요. 카카오는 카카오 계정으로 로그인돼요(지금 기록은 아래 이메일 연결로 지킬 수 있어요).';
+  const buttons = [];
+  let busy = false;
+  function setBusy(on, activeId) {
+    busy = on;
+    buttons.forEach(({ id, el }) => { el.disabled = on; el.classList.toggle('busy', on && id === activeId); });
+  }
+  socialProviders().forEach(({ id, label }) => {
+    const b = mk('button', 'social-btn ' + id);
+    b.type = 'button';
+    b.dataset.provider = id;
+    const icon = mk('span', 'social-icon');
+    if (id === 'google') { icon.textContent = 'G'; icon.classList.add('g'); }
+    else if (id === 'kakao') { icon.innerHTML = '<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2C5.925 2 2 5.364 2 9.5c0 2.636 1.643 4.95 4.142 6.28L5.2 19.5l4.643-3.077c.38.052.765.077 1.157.077 5.075 0 9-3.364 9-7.5S16.075 2 11 2z" fill="#191919"/></svg>'; }
+    else if (id === 'apple') { icon.textContent = ''; }
+    const text = mk('span', 'social-label', label);
+    b.append(icon, text);
+    b.addEventListener('click', async () => {
+      if (busy || typeof o.onSocial !== 'function') return;
+      setBusy(true, id);
+      text.textContent = (id === 'google' ? 'Google' : id === 'kakao' ? '카카오' : 'Apple') + '로 이동하는 중…';
+      try { await o.onSocial(id); } finally { setBusy(false); text.textContent = label; }
+    });
+    buttons.push({ id, el: b });
+    wrap.append(b);
+  });
+  host.append(wrap);
+  if (o.link) host.append(note);
+  return wrap;
+}
+
 /**
  * @param {HTMLElement} box   패널 본문(#panelBody)
  * @param {object} o
- * @param {'signin'|'signup'} [o.mode]
- * @param {Function} [o.onMode]  로그인 ↔ 회원가입 전환
+ * @param {'signin'|'signup'|'link'} [o.mode]
+ * @param {Function} [o.onMode]  로그인 ↔ 회원가입 ↔ 기록 지키기 전환
+ * @param {Function} [o.onSocial] 간편 로그인 실행 (provider) => Promise
  * @param {Function} [o.onDone]  로그인·가입 성공 (user, mode)
  * @param {Function} [o.onClose] '로그인 없이 둘러보기'
  * @param {Function} [o.notify]
@@ -39,17 +87,23 @@ export function renderAppLoginBody(box, o = {}) {
   const mode = o.mode === 'signup' ? 'signup' : o.mode === 'link' ? 'link' : 'signin';
   box.replaceChildren();
 
-  /* 로그인 / 회원가입 전환 탭 — 연결(link) 화면에는 없습니다. */
-  if (mode !== 'link') {
-    const tabs = mk('div', 'tabs login-tabs');
-    [['signin', '로그인'], ['signup', '회원가입']].forEach(([key, label]) => {
-      const b = mk('button', 'pill' + (mode === key ? ' on' : ''), label);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', mode === key ? 'true' : 'false');
-      b.addEventListener('click', () => { if (mode !== key && typeof o.onMode === 'function') o.onMode(key); });
-      tabs.append(b);
-    });
-    box.append(tabs);
+  /* 로그인 / 회원가입 / 기록 지키기 전환 탭 — 어느 화면에서도 다른 길로 바로 갈 수 있게 늘 보여 줍니다. */
+  const tabs = mk('div', 'tabs login-tabs');
+  [['signin', '로그인'], ['signup', '회원가입'], ['link', '기록 지키기']].forEach(([key, label]) => {
+    const b = mk('button', 'pill' + (mode === key ? ' on' : ''), label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', mode === key ? 'true' : 'false');
+    b.addEventListener('click', () => { if (mode !== key && typeof o.onMode === 'function') o.onMode(key); });
+    tabs.append(b);
+  });
+  box.append(tabs);
+
+  /* 간편 로그인: 구글 · 카카오 · (아이폰 앱) Apple */
+  if (typeof o.onSocial === 'function') {
+    renderSocialButtons(box, { onSocial: o.onSocial, link: mode === 'link' });
+    const sep = mk('div', 'login-sep');
+    sep.append(mk('span', '', '또는 이메일로'));
+    box.append(sep);
   }
 
   const msg = mk('p', 'login-msg');
@@ -195,8 +249,9 @@ export function renderAppLoginBody(box, o = {}) {
     });
   }
 
-  /* 비밀번호 찾기: 가입한 이메일로 재설정 메일을 보내고, 링크는 웹브라우저에서 엽니다. */
-  if (mode === 'signin') {
+  /* 비밀번호 찾기: 가입한 이메일로 재설정 메일을 보내고, 링크는 웹브라우저에서 엽니다.
+     로그인·기록 지키기 화면 모두에 둡니다(기록 지키기에서 막혔을 때 빠져나갈 길). */
+  if (mode === 'signin' || mode === 'link') {
     const reset = mk('button', 'quiet wide login-reset', '비밀번호를 잊었어요');
     reset.type = 'button';
     let resetting = false;

@@ -21,7 +21,8 @@
 // 2026-12-27: 1.0.4 스토어 제출 — 이메일 없이 익명 계정으로 바로 시작(로그인 창 제거)·기록 지키기(이메일 연결)은 내 정보의 선택 항목·상점/광고 보상 익명 허용·함께 쌓은 것 메뉴 — main.js v59, ad-reward.js v2, data.js v24, app-login.js v3, account.js v3, CACHE v59.
 // 2026-12-29: 걷기·운동 적립 '걸음 별빛'(5,000걸음 +5P·10,000걸음 +10P·광고 2배)·걸음 세기/직접 입력·☰ 메뉴 걸음 타일 — main.js v60, style.css v25, steps-reward.js v1, i18n.js, CACHE v60.
 // 2026-12-29: 간편 소셜 로그인(구글·카카오·Apple) — 앱·웹 로그인 패널에 간편 버튼, 카카오는 /api/kakao-login → /kakao-auth.html, 계정 화면에 소셜 버튼, ☰ 메뉴 걸음 타일 제거 — main.js v61, data.js v25, app-login.js v4, account.js v4, i18n.js v43, style.css v26, CACHE v61.
-const CACHE = 'pposong-live-v61-20261229-20261229';
+// 2026-12-29: 포인트 기프티콘 교환(aicon PIN) — 지갑 화면의 교환 입구·기프티콘 교환 화면(gifticon.js), /shop/ 실제 교환 페이지 — main.js v62, i18n.js v44, style.css v27, gifticon.js v1, CACHE v62.
+const CACHE = 'pposong-live-v62-20261229-20261229';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

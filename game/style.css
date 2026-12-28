@@ -377,3 +377,9 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 #panel .steps-manual-row .primary{font-size:12.5px}
 
 #actions .pill#adOfferBtn{font-weight:800}
+
+/* 2026-12-29 · 포인트 기프티콘 교환 */
+.gift-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.gift-actions .pill{margin-top:0;padding:8px 12px;border-radius:12px;font-size:12px}
+.gift-pin{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:#081125cc;border:1px dashed #a8f0c688;color:#eafff2;font-size:19px;font-weight:900;letter-spacing:.08em;text-align:center;user-select:all;word-break:break-all}
+.item.gift-result{border-color:#a8f0c6aa;background:#1d4a3a44}

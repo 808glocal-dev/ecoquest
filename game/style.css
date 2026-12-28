@@ -342,3 +342,27 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 #actions{left:50%!important;right:auto!important;bottom:calc(66px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;max-width:calc(100vw - 24px)!important;z-index:16}
 .visitor-label.star-label{font-weight:600;padding:3px 9px;border-radius:12px}
 .visitor-label.star-label.locked{opacity:.55;color:#cfe0f2}
+
+/* 2026-12-29: 걷기·운동 적립 '걸음 별빛' 화면 */
+.steps-panel{display:grid;gap:10px}
+.steps-hero{border:1px solid rgba(143,240,178,.30);background:linear-gradient(180deg,rgba(143,240,178,.12),rgba(20,40,70,.30));border-radius:18px;padding:14px 16px}
+.steps-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#17342b;background:#bfeccc;border-radius:9px;padding:2px 8px}
+.steps-lbl{margin-top:8px;font-size:12px;color:#bfe3d2;font-weight:700}
+.steps-big{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.steps-big strong{font-size:34px;line-height:1.1;letter-spacing:-.02em;color:#f4fff7}
+.steps-big span{font-size:13px;color:#bfe3d2;font-weight:700}
+.steps-sub{margin-top:4px;font-size:12px;color:#cfe9dc}
+.steps-bar{height:10px;border-radius:6px;background:#ffffff1f;overflow:hidden;margin-top:9px}
+.steps-fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8fdcb0,#e6f5a9);transition:width .3s}
+.steps-points{margin-top:8px;font-size:12px;font-weight:700;color:#eaf9ef}
+.steps-goal.done{border-color:rgba(143,240,178,.45);background:linear-gradient(180deg,rgba(143,240,178,.10),rgba(20,40,70,.28))}
+.steps-meta:empty{display:none}
+.steps-manual-row{flex-wrap:nowrap;gap:7px;margin-top:8px}
+.steps-input{flex:1 1 auto;min-width:0;border-radius:13px;border:1px solid #cfe7f552;background:#0a1c33cc;color:#f2fbff;padding:11px 12px;font-size:16px;outline:none;-webkit-appearance:none}
+.steps-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
+.steps-input::placeholder{color:#8ea9bf;opacity:1}
+.steps-manual-row .primary{flex:0 0 auto;min-height:44px;padding:10px 14px}
+.steps-ad-note{display:block;margin-top:6px;color:#c9e4db!important}
+#panel .steps-manual-row .primary{font-size:12.5px}
+
+#actions .pill#adOfferBtn{font-weight:800}

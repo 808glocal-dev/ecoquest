@@ -1,4 +1,4 @@
-// api/verify-mission.js  — 엄격 검증판
+// api/verify-mission.js  — 2026-12-29: 너그러운 인증판 (관련 대상이 하나라도 보이면 통과)
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
@@ -10,25 +10,28 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'API key not set' });
 
-  const prompt = `당신은 환경 미션 인증 사진을 검증하는 엄격한 AI 심사관입니다.
+  const prompt = `당신은 뽀송별 환경 미션 인증 사진을 다정하게 확인하는 AI 심사관입니다.
 사용자가 "${missionName}" 미션을 실천했다며 사진을 제출했습니다.
 이 미션과 관련된 키워드: ${missionKeywords || missionName}
 
-[판정 규칙 — 엄격하게]
-- 사진에 이 미션의 핵심 대상이 "실제로" 보일 때만 passed: true 입니다.
-   · "식물/텃밭/화분" 미션 → 실제 식물·새싹·화분·텃밭이 보여야 함
-   · "텀블러/다회용컵" 미션 → 실제 텀블러나 다회용 컵이 보여야 함
-   · "대중교통/출근" 미션 → 지하철·버스·역·정류장·교통카드 등 이동 정황이 보여야 함
-   · "분리수거/제로웨이스트" 미션 → 분리배출·재활용·다회용기 등이 보여야 함
-- 미션과 무관한 사진(키보드, 빈 책상, 벽, 천장, 사람 얼굴만, 무관한 음식 등 미션 대상이 없음)은 반드시 passed: false 입니다.
-- 사진이 흐리거나 대상이 불분명해서 확신할 수 없으면 passed: false 입니다.
-- 절대 관대하게 봐주지 마세요. 미션 대상이 명확히 보일 때만 통과시키세요.
+[판정 기준 — 너그럽게]
+- 사진에 이 미션과 관련된 대상이 하나라도 보이거나, 미션을 실천한 정황이 짐작되면 passed: true 입니다.
+   · "식물 물 주기" 미션 → 화분·식물·새싹·잎·물뿌리개·분무기·물 주는 모습 중 하나만 보여도 통과입니다. 물을 따르는 동작이 꼭 잡혀 있지 않아도, 식물만 보여도 통과입니다.
+   · "텀블러 사용하기" 미션 → 텀블러·다회용컵·보온병·머그컵이 보이면 카페·야외·집 어디서 찍었든 통과입니다. 카페 배경이나 음료가 없어도 통과입니다.
+   · 그 밖의 미션도 키워드와 관련된 사물·장소·행동 중 하나만 보이면 통과입니다.
+- 사진이 조금 흔들리거나 흐려도 관련 사물이 보이면 passed: true 입니다.
+- 미션과 완전히 무관한 사진(키보드, 벽, 천장, 사람 얼굴만 등)만 passed: false 입니다.
 
 [점수]
-- score는 미션 적합도 0~100 정수. 통과는 보통 70~95, 불통과는 0~50.
+- score는 미션 적합도 0~100 정수. 통과는 65~95, 불통과는 0~40.
+- 통과했는데 사진이 조금 흔들리거나 흐려도 65 이상으로 주세요.
+
+[comment]
+- 통과면 짧고 다정한 칭찬 한 마디(예: "식물에 물을 줬어요! 참 잘했어요.").
+- 불통과면 "아쉬워요 — 미션과 관련된 사물이 조금 더 보이게 한 번 더 찍어 주세요."처럼 부드럽게 다시 찍어 달라고 안내하세요.
 
 반드시 아래 JSON 형식으로만, 다른 텍스트 없이 응답하세요:
-{"passed": true 또는 false, "score": 0~100 정수, "title": "결과 한 줄", "comment": "사용자에게 보여줄 1~2문장(불통과면 무엇이 부족한지 친근하게 안내)", "detected": "사진에서 실제로 보인 핵심 사물 한두 개"}`;
+{"passed": true 또는 false, "score": 0~100 정수, "title": "결과 한 줄", "comment": "사용자에게 보여줄 1~2문장", "detected": "사진에서 실제로 보인 핵심 사물 한두 개"}`;
 
   try {
     const r = await fetch(
@@ -43,7 +46,7 @@ export default async function handler(req, res) {
               { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } }
             ]
           }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
         })
       }
     );
@@ -71,33 +74,35 @@ export default async function handler(req, res) {
       if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }
     }
 
-    // ── 파싱 실패 / 빈 응답 → 통과 금지, 재촬영 유도 (★ 더 이상 fallback true 안 함) ──
+    // ── 파싱 실패 / 빈 응답 → 재촬영을 부드럽게 안내 ──
     if (!parsed || typeof parsed.passed !== 'boolean') {
       console.warn('[verify-mission] parse fail. raw:', String(text).slice(0, 300));
       return res.status(200).json({
         passed: false, score: 0,
-        title: '다시 확인이 필요해요',
-        comment: '사진을 제대로 인식하지 못했어요. 미션에 맞는 사진을 더 또렷하게 찍어주세요!',
+        title: '한 번 더 찍어 볼까요?',
+        comment: '사진을 잘 읽지 못했어요. 한 번 더 찍어 주시면 바로 확인할게요!',
         _debug: 'parse_fail'
       });
     }
 
     // ── 정상 결과 ──
+    const passed = parsed.passed === true;
+    const rawScore = Number.isFinite(parsed.score) ? Math.round(parsed.score) : (passed ? 80 : 20);
+    const score = passed ? Math.max(65, Math.min(95, rawScore)) : Math.max(0, Math.min(40, rawScore));
     return res.status(200).json({
-      passed: parsed.passed === true,
-      score: Number.isFinite(parsed.score) ? Math.round(parsed.score) : (parsed.passed ? 80 : 30),
-      title: parsed.title || (parsed.passed ? '인증 완료!' : '인증 실패'),
-      comment: parsed.comment || (parsed.passed ? '잘 하셨어요!' : '미션에 맞는 사진을 다시 찍어주세요!'),
+      passed,
+      score,
+      title: parsed.title || (passed ? '인증 완료!' : '한 번 더 찍어 볼까요?'),
+      comment: parsed.comment || (passed ? '잘 하셨어요!' : '아쉬워요 — 미션과 관련된 사물이 조금 더 보이게 한 번 더 찍어 주세요!'),
       detected: parsed.detected || ''
     });
 
   } catch (e) {
     console.error('[verify-mission] fetch error', e);
-    // ── 네트워크/예외 → 통과 금지 ──
     return res.status(200).json({
       passed: false, score: 0,
-      title: '연결 오류',
-      comment: '잠시 후 다시 시도해주세요.',
+      title: '연결이 잠시 끊겼어요',
+      comment: '잠시 후 다시 시도해주세요. 찍어 둔 사진은 그대로 두셔도 돼요.',
       _debug: String(e && e.message || e)
     });
   }

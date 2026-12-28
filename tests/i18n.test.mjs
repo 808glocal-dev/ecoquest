@@ -20,13 +20,13 @@ const CASES=[
  /* 별(행성) 이름과 미션 */
  ['초록숨별','Greenbreath Star'],
  ['초록숨별 · 이끼 숲, 고사리 길, 깊은 나무 그늘','Greenbreath Star · Mossy forest, fern paths, deep tree shade'],
- ['🧴 텀블러로 카페 이용하기','🧴 Use a tumbler at the café'],
+ ['🧴 텀블러 사용하기','🧴 Use a tumbler'],
  ['작은 실천들','Small actions'],
  ['초록숨별 · 추정 0.332kg CO₂','Greenbreath Star · est. 0.332kg CO₂'],
  ['이 미션은 초록숨별의 작은 카메라 장소에서 진행할 수 있어요. 마음이 내킬 때 천천히 찾아가요.','This mission happens at a little camera spot on Greenbreath Star. Take your time heading there whenever you feel like it.'],
- ['📸 사진에서 보일 내용: 텀블러, 개인 컵, 머그컵','📸 What the photo should show: tumbler, personal cup, mug'],
+ ['📸 사진에서 보일 내용: 텀블러, 다회용컵, 보온병, 머그컵','📸 What the photo should show: tumbler, reusable cup, thermos, mug'],
  ['🪐 초록숨별로 여행하기','🪐 Travel to Greenbreath Star'],
- ['📷 텀블러로 카페 이용하기 장소에 도착했어요. ✧ 텀불러 요정이 기다리고 있어요.','📷 You arrived at the Use a tumbler at the café spot. ✧ Tumbler Faerie is waiting for you.'],
+ ['📷 텀블러 사용하기 장소에 도착했어요. ✧ 텀불러 요정이 기다리고 있어요.','📷 You arrived at the Use a tumbler spot. ✧ Tumbler Faerie is waiting for you.'],
  /* 가방·쉼터·기록 */
  ['나의 작은 가방','My little bag'],
  ['🍃 초록숨 잎사귀 × 3','🍃 Greenbreath leaf × 3'],

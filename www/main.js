@@ -1,6 +1,6 @@
 import {renderAccountBody} from './account.js?v=4';
 import {renderAppLoginBody} from './app-login.js?v=4';
-import {initI18n,langRow} from './i18n.js?v=45';
+import {initI18n,langRow} from './i18n.js?v=46';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -9,7 +9,7 @@ import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=25';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=26';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -260,10 +260,11 @@ function writeAutoWalk(v){try{localStorage.setItem(AUTO_WALK_KEY,JSON.stringify(
 let autoWalkState=readAutoWalk(),autoWalkUI=null;
 function autoWalkFastLeft(){return Math.max(0,autoWalkState.fastUntil-Date.now())}
 function syncAutoWalkSpeed(){try{engine?.setFastWalk?.(autoWalkState.fastUntil)}catch(e){}}
-/* 2026-12-27: 자동 산책 켜기/끄기를 미션 패널 안까지 들어가지 않고 화면 아래 칩으로 바로 누르게 합니다. */
+/* 2026-12-27: 자동 산책 켜기/끄기를 미션 패널 안까지 들어가지 않고 바로 누르게 합니다.
+   2026-12-29(대표 지시): 바깥 이름을 '🐰 오토'로 줄이고 🪐 우주로 옆(상단 왼쪽)에 두며, 켜짐은 .accent 강조로 보여 줍니다. */
 function updateAutoWalkHud(){
  const btn=el('autoWalkBtn');if(!btn)return;
- btn.textContent=autoWalkState.on?'🛑 자동 산책 끄기':'🐰 자동 산책 켜기';
+ btn.textContent='🐰 오토';
  btn.classList.toggle('accent',!!autoWalkState.on);
  btn.setAttribute('aria-pressed',autoWalkState.on?'true':'false');
 }
@@ -431,7 +432,7 @@ function startPhotoCapture(){
 }
 /* 별 여행(우주) 화면의 별 이름표 노드 — modeChanged가 엔진 생성 중 먼저 불리므로 선언을 위에 둡니다. */
 const orbitLabelNodes=new Map();
-function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('quick'))el('quick').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('autoWalkBtn'))el('autoWalkBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
+function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('landBar'))el('landBar').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('autoWalkBtn'))el('autoWalkBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
 let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 /* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
@@ -1309,8 +1310,7 @@ function renderIntroScreen(){
  if(!s.user){
   box.append(makeParagraph('잠시만요, 기록을 준비하고 있어요…'));
   box.append(makeButton('준비하기',async()=>{await ensureGuestSession().catch(()=>null);if(panelKind==='intro')renderIntroScreen()},{className:'primary'}));
-  box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
-  return;
+   return;
  }
  const input=document.createElement('input');
  input.className='intro-input';input.type='text';input.maxLength=MAX_INTRO;input.placeholder='예: 오늘은 초록숨별에서 천천히 걷는 중';input.value=readIntro(s.user.uid);
@@ -1326,7 +1326,6 @@ function renderIntroScreen(){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save.click()}});
  box.append(makeParagraph('같은 별에 있는 여행자에게 닉네임과 함께 보여요. 비워 두면 소개가 없는 상태로 보여요.'));
  box.append(input,count,save);
- box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
 }
 function renderShareScreen(){
  const s=getSession();
@@ -1335,8 +1334,7 @@ function renderShareScreen(){
  if(!s.user){
   box.append(makeParagraph('잠시만요, 기록을 준비하고 있어요…'));
   box.append(makeButton('준비하기',async()=>{await ensureGuestSession().catch(()=>null);if(panelKind==='share')renderShareScreen()},{className:'primary'}));
-  box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
-  return;
+   return;
  }
  box.append(makeParagraph('닉네임과 한 줄 소개는 같은 별의 여행자에게 기본으로 보여요. 실천 횟수와 추정 CO₂는 이 설정을 켰을 때만 함께 보여요.'));
  const label=makeElement('label','opt');
@@ -1345,7 +1343,6 @@ function renderShareScreen(){
  label.append(cb,makeElement('span','','내 실천 횟수·추정 CO₂도 함께 공개'));
  box.append(label);
  box.append(makeParagraph('이 선택은 이 기기에도 저장되어 다음에 착륙할 때 그대로 적용돼요.','note'));
- box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
 }
 function renderVisibilityScreen(){
  const s=getSession(),landed=worldMode==='land';
@@ -1355,8 +1352,7 @@ function renderVisibilityScreen(){
  if(!s.user){
   box.append(makeParagraph('잠시만요, 기록을 준비하고 있어요…'));
   box.append(makeButton('준비하기',async()=>{await ensureGuestSession().catch(()=>null);if(panelKind==='visibility')renderVisibilityScreen()},{className:'primary'}));
-  box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
-  return;
+   return;
  }
  if(landed){
   box.append(makeButton(share?'🙈 이 별에서 숨기기':'👀 다시 보이기',async()=>{await toggleShare(!share);if(panelKind==='visibility')renderVisibilityScreen()},{className:'primary wide'}));
@@ -1364,7 +1360,6 @@ function renderVisibilityScreen(){
  }else{
   box.append(makeParagraph('한 별에 착륙하면 여기서 보이기·숨기기를 바꿀 수 있어요.','note'));
  }
- box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
 }
 function renderSoundScreen(){
  showPanel('sound','알림 소리','새 메시지가 왔을 때 알려 줘요');
@@ -1379,7 +1374,6 @@ function renderSoundScreen(){
  label.append(cb,makeElement('span','','새 메시지 알림 소리'));
  box.append(label);
  box.append(makeParagraph('꺼도 새 메시지 배지와 토끼 위 말풍선은 그대로 보여요.','note'));
- box.append(makeButton('← 메뉴로',renderMenuHome,{className:'quiet wide'}));
 }
 function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인은 ☰ 메뉴에서 열 수 있어요.','걸음 적립: ☰ 메뉴의 걸음에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +5P·10,000걸음 +10P를 받아요. 앱에서 광고를 보면 2배가 돼요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 ☰ 메뉴의 알림 소리 화면에서 끌 수 있어요(배지는 그대로 보입니다).','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user)b.append(makeButton(getSession().user.isAnonymous?'👤 내 정보':'👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
 /* 잔잔한 배경 음악 — 파일 없이 WebAudio로 바로 켜니다. 우주에서는 별빛처럼 느리고 넓게, 별에 내리면 숲과 계절의 음을 냅니다. */
@@ -1510,19 +1504,9 @@ el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();autoLandRa
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{if(nearTraveler)greetVisitor(nearTraveler.uid)};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
-const menuActions={play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),steps:()=>renderSteps(),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,guide:renderGuide,wallet:renderWallet,rank:()=>openRankPage()};
 /* 1.0.4(2026-12-27): 함께 쌓은 것 — 모두의 총합·랭킹 페이지(https://eco-quest.kr/rank)를 사이트 열기 방식으로 엽니다. */
 function openRankPage(){try{closePanel()}catch(e){}openSitePath('/rank')}
 const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:renderShareScreen,sound:renderSoundScreen,visibility:renderVisibilityScreen,account:openAccountOrLogin};
-function renderMenuHome(){
- showPanel('menu','메뉴','뽀송별');const b=el('panelBody');
- const grid=document.createElement('div');grid.className='menu-grid';
- const items=[['quests','🌱','미션'],['bag','🎒','가방'],['wallet','💳','지갑'],['rank','🌍','함께 쌓은 것'],['guide','⚙️','안내']];
- for(const [k,ic,label] of items){const btn=document.createElement('button');btn.type='button';btn.className='menu-tile';const s=document.createElement('span');s.textContent=ic;const sm=document.createElement('small');sm.textContent=label;btn.append(s,sm);btn.onclick=()=>{if(k==='music'){musicToggle();return}menuActions[k]()};grid.append(btn)}
- b.append(grid);
-
-}
-if(el('menuBtn'))el('menuBtn').onclick=()=>{if(panelKind==='menu')closePanel();else renderMenuHome()};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;
 if(el('autoWalkBtn')){el('autoWalkBtn').onclick=toggleAutoWalk;updateAutoWalkHud()}
 /* 2026-12-27: 광고 보고 받기·자동 수확 부스트를 별 화면 오른쪽 퀵 버튼에서 바로 누릅니다. */

@@ -145,12 +145,7 @@
 
 /* 2026-12-19: 화면을 비우고 ☰ 메뉴 하나로 정리 */
 #side,#touchPad,#leftTips,#musicBtn{display:none!important}
-#menuBtn{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;width:56px;height:56px;border-radius:18px;border:1px solid #ffffff33;background:#12251fe0;color:#f4fbff;font-size:24px;line-height:1;box-shadow:0 10px 26px #0006;backdrop-filter:blur(10px)}
 #panel{left:50%!important;right:auto!important;top:auto!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;transform:translateX(-50%);width:min(460px,calc(100vw - 28px));max-height:min(64vh,600px);border-radius:24px;background:#0f271fe8!important;border:1px solid #ffffff2b}
-.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.menu-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:18px;border:1px solid #ffffff26;background:#ffffff10;color:#f4fbff;font-size:12px}
-.menu-tile span{font-size:26px;line-height:1}
-.menu-tile:active{background:#ffffff26}
 
 /* 2026-12-19: 앱 안 로그인(이메일·비밀번호) 화면 */
 .login-tabs{margin-bottom:10px}
@@ -185,7 +180,6 @@
 .login-sep::before,.login-sep::after{content:"";flex:1;height:1px;background:#ffffff26}
 
 /* 2026-12-25: 함께 머무는 별 패널 축소·정리, ☰ 메뉴를 위쪽으로, 토끼 위 인사·대화 아이콘 */
-#menuBtn{top:calc(70px + env(safe-area-inset-top));bottom:auto;right:12px;width:48px;height:48px;border-radius:15px;font-size:21px;z-index:7}
 #panel{left:auto!important;right:12px!important;top:calc(126px + env(safe-area-inset-top))!important;bottom:auto!important;transform:none!important;width:min(340px,calc(100vw - 40px));max-height:min(56vh,480px);border-radius:20px!important;padding:14px 14px 12px;display:flex;flex-direction:column;overflow:hidden;z-index:5}
 #panel .panel-heading{margin-bottom:10px;flex:0 0 auto}
 #panel h2{font-size:19px;margin:2px 0 0}
@@ -194,9 +188,6 @@
 #panelBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}
 #panelBody::-webkit-scrollbar{width:4px}
 #panelBody::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:3px}
-.menu-grid{gap:7px}
-.menu-tile{min-height:58px;padding:7px 3px;border-radius:14px;font-size:11px;gap:3px}
-.menu-tile span{font-size:20px}
 @media(max-width:650px){#actions{max-width:calc(100vw - 16px);bottom:calc(12px + env(safe-area-inset-bottom))}}
 /* 함께 머무는 별: 맨 위에 여행자 목록, 내 소개·공개 설정은 접힌 설정 영역으로 */
 .travelers-heading{font-size:12.5px;margin:0 0 6px}
@@ -344,12 +335,13 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 #side .dock{flex:1;width:auto!important;flex-direction:column;gap:2px;padding:7px 2px!important;border-radius:14px;background:#0d1f3bb8}
 #side .dock span{font-size:17px!important;line-height:1}
 #side .dock small{font-size:9px!important;opacity:.9}
-#orbitBtn{position:absolute!important;top:calc(64px + env(safe-area-inset-top))!important;left:12px!important;right:auto!important;bottom:auto!important;transform:none!important;padding:8px 13px!important;font-size:13px!important;z-index:18}
-#quick{position:absolute;right:10px;top:36%;display:grid;gap:6px;justify-items:end;z-index:16}
-#quick[hidden]{display:none!important}
-#quick .pill{padding:9px 13px!important;font-size:13px!important;border-radius:14px;white-space:nowrap}
-#quick .pill[hidden]{display:none!important}
-#quick .pill.accent{background:#eef8e9;color:#22483f;border-color:#d3e9d6;font-weight:800}
+/* 2026-12-29: 우주로·오토·자동 수확을 상단 왼쪽 한 줄로(대표 지시) — 오른쪽 #quick 은 없앰. */
+#landBar{position:absolute!important;top:calc(64px + env(safe-area-inset-top));left:12px;display:flex;align-items:center;gap:6px;z-index:18}
+#landBar[hidden]{display:none!important}
+#landBar .pill{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px!important;border-radius:14px;font-size:12.5px!important;line-height:1;white-space:nowrap}
+#landBar #orbitBtn{position:static!important;padding:0 13px!important;font-size:13px!important}
+#landBar .pill[hidden]{display:none!important}
+#landBar .pill.accent{background:#eef8e9;color:#22483f;border-color:#d3e9d6;font-weight:800}
 #actions{left:50%!important;right:auto!important;bottom:calc(66px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;max-width:calc(100vw - 24px)!important;z-index:16}
 .visitor-label.star-label{font-weight:600;padding:3px 9px;border-radius:12px}
 .visitor-label.star-label.locked{opacity:.55;color:#cfe0f2}

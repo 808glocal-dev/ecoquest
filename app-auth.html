@@ -155,6 +155,7 @@ async function run() {
     provider.addScope('openid');
     provider.addScope('email');
     provider.addScope('profile');
+    try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (e) {}
   } else {
     provider.addScope('email');
     provider.addScope('name');

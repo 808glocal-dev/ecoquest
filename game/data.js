@@ -78,6 +78,9 @@ export async function initializeSession(){if(initPromise)return initPromise;init
    앱(native)은 그 결과를 웹뷰에 넣어 주고, 여기 completeAppLogin 이 Firebase 세션을 만듭니다.
    웹브라우저에서는 같은 창에서 구글을 거쳐 돌아오는 signInWithRedirect 를 씁니다. */
 const SITE_ORIGIN='https://eco-quest.kr';
+/* 구글 로그인은 계정 선택 창을 항상 띄웁니다(대표 지시 2026-12-29: 다른 구글 계정으로 바꿔 로그인). */
+function googleProvider(){const g=new A.GoogleAuthProvider();try{g.setCustomParameters({prompt:'select_account'})}catch(e){}return g}
+
 const APP_AUTH_PAGE='https://eco-quest.kr/app-auth.html';
 const APP_AUTH_STATE_KEY='eq_app_auth_state';
 const APP_AUTH_TOKEN_KEY='eq_app_auth_token';
@@ -236,7 +239,7 @@ export async function login(){
  }
  if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}
  /* 아이폰 사파리은 팝업 창을 바로 닫아 버려(팝업 클로즈드 바이 유저) 같은 창에서 구글을 거쳐 돌아오는 리디렉트 로그인을 씁니다. 결과는 initializeSession 의 getRedirectResult 가 받습니다. */
- await A.signInWithRedirect(auth,new A.GoogleAuthProvider());
+ await A.signInWithRedirect(auth,googleProvider());
  return null
 }
 /* ── 간편 소셜 로그인(2026-12-29): 구글 · 카카오 · 애플 ──────────────────────────
@@ -255,7 +258,7 @@ export async function socialLogin(provider='google',{link=false}={}){
  if(isAppShell())return openAppSocialLogin(p,{link});
  if(p==='kakao'){startWebKakaoLogin();return 'redirect'}
  if(!auth){await initializeSession();if(!auth)throw Error('로그인 모듈 연결에 실패했습니다')}
- const prov=p==='apple'?new A.OAuthProvider('apple.com'):new A.GoogleAuthProvider();
+ const prov=p==='apple'?new A.OAuthProvider('apple.com'):googleProvider();
  await A.signInWithRedirect(auth,prov);
  return 'redirect';
 }

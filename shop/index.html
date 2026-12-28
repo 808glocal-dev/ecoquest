@@ -380,7 +380,7 @@ async function doRedeem(p) {
 async function doLogin() {
   if (state.authBusy || !A || !auth) return;
   state.authBusy = true; setNotice('로그인 창으로 이동해요…', '');
-  try { await A.signInWithRedirect(auth, new A.GoogleAuthProvider()); }
+  try { const prov = new A.GoogleAuthProvider(); try { prov.setCustomParameters({ prompt: 'select_account' }); } catch (e) {} await A.signInWithRedirect(auth, prov); }
   catch (e) { state.authBusy = false; setNotice('로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'err'); }
 }
 async function doLogout() {

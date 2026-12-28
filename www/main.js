@@ -1,6 +1,6 @@
 import {renderAccountBody} from './account.js?v=4';
 import {renderAppLoginBody} from './app-login.js?v=4';
-import {initI18n,langRow} from './i18n.js?v=43';
+import {initI18n,langRow} from './i18n.js?v=44';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -17,6 +17,8 @@ import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as lo
 import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=3';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
 import {mountStepsPanel,STEP_REWARD} from './steps-reward.js?v=1';
+/* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
+import {mountGiftExchange} from './gifticon.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -689,6 +691,16 @@ function walletBurst(host){
 function renderWallet(){
  showPanel('wallet','내 지갑','카드로 결제하면 영수증이 저절로 쌓여요');
  const b=el('panelBody');
+ /* 🎁 포인트로 기프티콘 교환(2026-12-29): 모은 포인트로 실제 기프티콘(PIN)을 받는 화면으로 가는 입구 */
+ {
+  const point=Number(getSession().profile?.point)||0;
+  const gift=makeElement('div','group');
+  gift.append(makeElement('strong','','🎁 포인트로 기프티콘 교환'));
+  if(getSession().profile)gift.append(makeElement('small','',`지금 ${number(point)}P`));
+  gift.append(makeElement('small','','모은 포인트로 기프티콘을 받을 수 있어요'));
+  gift.append(makeButton('🎁 기프티콘 교환하기',renderGiftShop,{className:'primary'}));
+  b.append(gift);
+ }
  const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
  const hero=makeElement('div','wal-hero');
  hero.append(makeElement('span','wal-tag','예시 화면'));
@@ -768,7 +780,13 @@ function renderShop(){
   list.append(row);
  });
  b.append(list);
- b.append(makeParagraph('포인트는 현금으로 바꿀 수 없고 앱 안 디지털 아이템에만 써요. 쿠폰·실물 교환은 준비 중이에요.','note'));
+ b.append(makeParagraph('포인트는 현금으로 바꿀 수 없고, 앱 안 디지털 아이템이나 기프티콘(지갑 > 기프티콘 교환)으로 받을 수 있어요.','note'));
+}
+/* ── 기프티콘 교환(2026-12-29): 모은 포인트로 다이소·CU·올리브영·투썸플레이스 등 기프티콘(PIN)을 받는 화면 ──
+   상품·교환가는 서버(lib/aicon-products.js)가 정하고, 포인트 차감·복구는 서버(api/aicon-exchange.js) 트랜잭션으로만 합니다. */
+function renderGiftShop(){
+ showPanel('gift','기프티콘 교환','모은 포인트로 받는 기프티콘');
+ mountGiftExchange(el('panelBody'),rewardDeps);
 }
 /* ── 내 정보(계정) 화면 ───────────────────────────────────────────────────
    위쪽 닉네임 칩을 누르면 열립니다. 로그아웃은 여기 한 곳에 모으고,

@@ -136,7 +136,11 @@ export default async function handler(req, res) {
   } catch (e) {
     const code2 = String((e && e.code) || '');
     if (code2 === 'config') return res.status(500).json({ error: '서버 Firebase 설정이 준비되지 않았어요.' });
-    if (code2 === 'kakao/token_failed' || code2 === 'kakao/user_failed' || code2 === 'kakao/no_id') {
+    if (code2 === 'kakao/token_failed') {
+      console.warn('[kakao-login] 인가 코드 확인 실패', e && e.kakaoError);
+      return res.status(400).json({ error: '카카오 로그인을 확인하지 못했어요. 뽀송별에서 다시 시도해 주세요.' });
+    }
+    if (code2 === 'kakao/user_failed' || code2 === 'kakao/no_id') {
       return res.status(400).json({ error: e.message || '카카오 로그인을 확인하지 못했어요.' });
     }
     console.error('[kakao-login] 실패', e);

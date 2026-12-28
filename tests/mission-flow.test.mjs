@@ -99,7 +99,7 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-29: 걷기·운동 적립 '걸음 별빛' — main.js v60, style.css v25, steps-reward.js v1, CACHE v60 */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   assert(game.includes('./main.js?v=60'),'game/index.html main.js v60');
-  assert(main.includes("from './i18n.js?v=41'"),'main.js i18n.js v41');
+  assert(main.includes("from './i18n.js?v=42'"),'main.js i18n.js v41');
   assert(main.includes("from './data.js?v=24'"),'main.js data.js v24');
   assert(main.includes("from './ad-reward.js?v=3'"),'main.js ad-reward.js v2');
   assert(main.includes("from './account.js?v=3'"),'main.js account.js v3');

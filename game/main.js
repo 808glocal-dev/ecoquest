@@ -1,6 +1,6 @@
 import {renderAccountBody} from './account.js?v=3';
 import {renderAppLoginBody} from './app-login.js?v=3';
-import {initI18n,langRow} from './i18n.js?v=41';
+import {initI18n,langRow} from './i18n.js?v=42';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';

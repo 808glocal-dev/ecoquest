@@ -499,11 +499,9 @@ const EXACT={
  '한 별에 착륙하면 여기서 보이기·숨기기를 바꿀 수 있어요.':'Land on a star to change whether you are visible or hidden here.',
  '새 메시지가 왔을 때 알려 줘요':'Let you know when a new message arrives',
  '꺼도 새 메시지 배지와 토끼 위 말풍선은 그대로 보여요.':'Even when off, new-message badges and the bubble above the bunny still show.',
- '내 소개·공개 설정·알림 소리·자신 숨기기는 ☰ 메뉴에서 열 수 있어요.':'Open My intro, Sharing settings, Notification sound, and Hide myself from the ☰ menu.',
- '이 별에서 숨기기로 했어요. ☰ 메뉴의 ‘자신 숨기기’에서 다시 보이기로 바꿀 수 있어요.':'You chose to hide on this star. You can switch back to visible in ☰ menu → Hide myself.',
- '별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.':'Tap another traveler’s bunny on the star and 👋 Say hi · 💬 Chat icons appear above it. Tap Say hi and the bunny waves its hand and sends a short greeting in a speech bubble above its head. Chat continues in the thin chat bar at the very bottom of the screen, and messages also show as bubbles above the bunnies. When you land, travelers on the same star automatically see each other’s nickname and one-line intro.',
- '여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인은 ☰ 메뉴에서 열 수 있어요.':'Travelers, My intro, Sharing settings, Notification sound, Hide myself, and Log in can be opened from the ☰ menu.',
- '새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 ☰ 메뉴의 알림 소리 화면에서 끌 수 있어요(배지는 그대로 보입니다).':'When a new message arrives, a number badge appears on the traveler button (🐰), and if you have not opened the chat bar you also get a short notification and sound. You can turn the sound off in ☰ menu → Notification sound (badges stay).',
+ '이 별에서 숨기기로 했어요. 다시 보이기를 켜면 여행자에게 보여요.':'You chose to hide on this star. Turn visibility back on to be seen by travelers.',
+  '별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.':'Tap another traveler’s bunny on the star and 👋 Say hi · 💬 Chat icons appear above it. Tap Say hi and the bunny waves its hand and sends a short greeting in a speech bubble above its head. Chat continues in the thin chat bar at the very bottom of the screen, and messages also show as bubbles above the bunnies. When you land, travelers on the same star automatically see each other’s nickname and one-line intro.',
+  '새 메시지가 오면 화면 아래 대화 바와 토끼 머리 위 말풍선으로 알려 주고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요.':'When a new message arrives, it shows in the chat bar at the bottom and in a speech bubble above the bunny’s head. If the chat bar is closed, you also get a short notification and a sound.',
 
  /* 안내 */
  '쉬어 가는 방법':'How to wander here',
@@ -806,6 +804,14 @@ const EXACT={
  '또는 이메일로':'Or with email',
  '간편 로그인 · 이메일':'Quick sign-in · Email',
  'Google은 지금 기록에 그대로 연결돼요. 카카오는 카카오 계정으로 로그인돼요(지금 기록은 아래 이메일 연결로 지킬 수 있어요).':'Google links to your records right here. Kakao signs in to your Kakao account (use email link below to keep these records).',
+ /* 2026-12-30 · deel. 스타일 로그인 첫 화면 */
+ 'Google은 지금 기록에 그대로 연결돼요.':'Google links to your records right here.',
+ '이메일로 시작하기':'Start with email',
+ 'Google로 이동하는 중…':'Opening Google…',
+ '로그인에 문제가 있나요?':'Trouble logging in?',
+ '문의하기':'Contact us',
+ '← 다른 방법으로':'← Other ways',
+ '작은 하루가 포근해지는 별':'A star that makes your day cozier',
  '카카오 계정으로 로그인했어요':'Signed in with Kakao',
  'Apple 계정으로 로그인했어요':'Signed in with Apple',
  '애플 로그인은 준비 중이에요.':'Apple sign-in is not ready yet.',
@@ -868,7 +874,7 @@ const EXACT={
  '걸음을 기록하지 못했어요. 잠시 뒤 다시 시도해 주세요.':'Could not save your steps. Please try again in a moment.',
  '인증 상태를 확인해 주세요. 잠시 뒤 다시 시도해 주세요.':'Please check your sign-in. Try again in a moment.',
  '광고는 봤어요. 2배 보상 적립이 잠시 밀려서 다음에 다시 확인할게요.':'You watched the ad. Adding the double reward is delayed, so we’ll check again next time.',
- '걸음 적립: ☰ 메뉴의 걸음에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +5P·10,000걸음 +10P를 받아요. 앱에서 광고를 보면 2배가 돼요.':'Step rewards: open Steps in the ☰ menu, enter today’s steps or count them while the screen is on, and get 5,000 steps +5P · 10,000 steps +10P. In the app, watch an ad to double it.',
+ '걸음 적립: 미션 목록의 ‘🚶 걸음 적립’에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +5P·10,000걸음 +10P를 받아요. 앱에서 광고를 보면 2배가 돼요.':'Step rewards: open ‘🚶 Step rewards’ in the mission list, enter today’s steps or count them while the screen is on, and get 5,000 steps +5P · 10,000 steps +10P. In the app, watch an ad to double it.',
  /* 2026-12-29 · 포인트 기프티콘 교환(aicon) */
  '🎁 포인트로 기프티콘 교환':'🎁 Trade points for gift cards',
  '모은 포인트로 기프티콘을 받을 수 있어요':'Use your points for gift cards',

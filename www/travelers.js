@@ -371,8 +371,7 @@ export function mountTravelerPanel(host,opts={}){
  const listBox=h('div',{className:'group'});
  const receivedHeading=h('strong',{className:'travelers-heading',text:'받은 인사'});
  const receivedBox=h('div',{className:'group received'});
- const hint=p('내 소개·공개 설정·알림 소리·자신 숨기기는 ☰ 메뉴에서 열 수 있어요.','note menu-hint');
- wrap.append(heading,listBox,receivedHeading,receivedBox,hint);
+ wrap.append(heading,listBox,receivedHeading,receivedBox);
  host.append(wrap);
 
  function syncChrome(){
@@ -437,7 +436,7 @@ export function mountTravelerPanel(host,opts={}){
   listBox.replaceChildren();
   if(!s.loggedIn){listBox.append(p('로그인하면 이 별에 있는 여행자를 볼 수 있어요.'));return}
   if(!s.planetReady){listBox.append(p('착륙한 별에서 여행자를 만날 수 있어요.'));return}
-  if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. ☰ 메뉴의 ‘자신 숨기기’에서 다시 보이기로 바꿀 수 있어요.'));return}
+  if(!s.sharing){listBox.append(p('이 별에서 숨기기로 했어요. 다시 보이기를 켜면 여행자에게 보여요.'));return}
   if(s.denied&&!s.travelers.length){listBox.append(p(s.error||'여행자 목록을 받지 못했어요. 잠시 뒤 다시 열어 보세요.','status'));return}
   if(flash)listBox.append(p(flash,'status'));
   if(!s.travelers.length){listBox.append(p('지금은 이 별에 나 혼자예요. 조금 기다리면 다른 여행자가 나타날지도 몰라요.'));return}

@@ -73,8 +73,8 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
   }
   const webHtml=read('../game/index.html'), appHtml=read('../../apps/ecoquest-app/www/index.html');
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=65/.test(html),'main.js?v=65');
-    assert(/style\.css\?v=28/.test(html),'style.css?v=28');
+    assert(/main\.js\?v=66/.test(html),'main.js?v=66');
+    assert(/style\.css\?v=29/.test(html),'style.css?v=29');
   }
 });
 

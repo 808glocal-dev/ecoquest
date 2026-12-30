@@ -1,6 +1,6 @@
-import {renderAccountBody} from './account.js?v=4';
-import {renderAppLoginBody} from './app-login.js?v=4';
-import {initI18n,langRow} from './i18n.js?v=46';
+import {renderAccountBody} from './account.js?v=5';
+import {renderAppLoginBody} from './app-login.js?v=5';
+import {initI18n,langRow} from './i18n.js?v=47';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -438,8 +438,8 @@ let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:st
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
 /* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
 chatDock=el('chatDock')?mountChatDock(el('chatDock'),{onSend:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),onClose:()=>endChat(),onError:msg=>notify(msg)}):null;
-function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
-function closePanel(){panelKind='';el('panel').hidden=true;travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
+function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
+function closePanel(){panelKind='';el('panel').hidden=true;el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
@@ -843,7 +843,7 @@ function renderAppLogin(){
  showPanel('login',link?'기록 지키기':'로그인',link?'이메일 연결 (선택)':signup?'이메일로 새 계정 만들기':'간편 로그인 · 이메일');
  renderAppLoginBody(el('panelBody'),{
   mode:appLoginMode,
-  onMode:m=>{appLoginMode=m;renderAppLogin()},
+  onMode:m=>{appLoginMode=m},   /* 탭 전환은 app-login.js 안에서 다시 그립니다(맨 위 첫 화면을 건너뛰지 않게). */
   onSocial:(provider)=>handleSocialLogin(provider,{link:appLoginMode==='link'}),
   onClose:()=>{closePanel();if(getSession().user)renderAccount()},
   notify,
@@ -1375,7 +1375,7 @@ function renderSoundScreen(){
  box.append(label);
  box.append(makeParagraph('꺼도 새 메시지 배지와 토끼 위 말풍선은 그대로 보여요.','note'));
 }
-function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','여행자 목록·내 소개·공개 설정·알림 소리·자신 숨기기·로그인은 ☰ 메뉴에서 열 수 있어요.','걸음 적립: ☰ 메뉴의 걸음에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +5P·10,000걸음 +10P를 받아요. 앱에서 광고를 보면 2배가 돼요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 여행자 버튼(🐰)에 숫자 배지가 뜨고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요. 알림 소리는 ☰ 메뉴의 알림 소리 화면에서 끌 수 있어요(배지는 그대로 보입니다).','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user)b.append(makeButton(getSession().user.isAnonymous?'👤 내 정보':'👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
+function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','걸음 적립: 미션 목록의 ‘🚶 걸음 적립’에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +5P·10,000걸음 +10P를 받아요. 앱에서 광고를 보면 2배가 돼요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 화면 아래 대화 바와 토끼 머리 위 말풍선으로 알려 주고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요.','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user)b.append(makeButton(getSession().user.isAnonymous?'👤 내 정보':'👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
 /* 잔잔한 배경 음악 — 파일 없이 WebAudio로 바로 켜니다. 우주에서는 별빛처럼 느리고 넓게, 별에 내리면 숲과 계절의 음을 냅니다. */
 let musicTimer=null,musicPad=[];
 function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audio){const c=audio;audio=null;try{c.gainNode.gain.linearRampToValueAtTime(0,c.currentTime+.2)}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},320)}el('musicBtn').textContent='♫ 음악 켜기'}

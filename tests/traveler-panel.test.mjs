@@ -27,7 +27,7 @@ test('여행자 목록: 로그인 전 안내 → 목록·인사 입력창·받�
  assert.equal(host.querySelector('.intro-input'),null,'내 소개는 ☰ 메뉴 별도 화면으로 옮겼습니다');
  assert.equal(host.querySelector('label.opt'),null,'알림 소리는 ☰ 메뉴 별도 화면으로 옮겼습니다');
  assert.equal(host.querySelector('.chat-view'),null,'패널 대화창은 없앴습니다');
- assert(host.textContent.includes('☰ 메뉴에서 열 수 있어요'));
+ assert(!host.textContent.includes('☰'),'없어진 ☰ 메뉴 안내가 남지 않습니다');
 
  /* 로그인·착륙·공개 후: 이름·한 줄 소개·접속 표시가 보인다 */
  const now=Date.now();

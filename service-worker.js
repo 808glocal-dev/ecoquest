@@ -24,7 +24,8 @@
 // 2026-12-29: 포인트 기프티콘 교환(aicon PIN) — 지갑 화면의 교환 입구·기프티콘 교환 화면(gifticon.js), /shop/ 실제 교환 페이지 — main.js v62, i18n.js v44, style.css v27, gifticon.js v1, CACHE v62.
 // 2026-12-29: 기프티콘 교환 비율 1P = 1원 확정(대표) — 정가 1,000원=1,000P·한 달 10,000P 한도, 화면 안내를 catalog의 pointValueKrw·limits로 따라가게 함 — main.js v63, i18n.js v45, gifticon.js v2, CACHE v63.
 // 2026-12-29: 우주로·오토·자동 수확을 상단 왼쪽 한 줄로(자동 산책 → '🐰 오토'), ☰ 메뉴 버튼 제거 — main.js v65, style.css v28, i18n.js v46, CACHE v65.
-const CACHE = 'pposong-live-v65-20261229-20261229';
+// 2026-12-30: 로그인 화면 deel. 스타일 개편(구글만·계정 선택창 바로) — main.js v66, style.css v29, app-login.js v5, account.js v5, i18n.js v47, CACHE v66.
+const CACHE = 'pposong-live-v66-20261230-20261230';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

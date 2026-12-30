@@ -101,14 +101,15 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-29: 포인트 기프티콘 교환(aicon PIN) — main.js v62, i18n.js v44, style.css v27, gifticon.js v1, CACHE v62 */
   /* 2026-12-29: 기프티콘 교환 비율 1P=1원 확정(한 달 10,000P) — main.js v64, i18n.js v45, gifticon.js v2, CACHE v64 */
   /* 2026-12-29: 우주로·오토·자동 수확 상단 왼쪽 한 줄 · ☰ 메뉴 제거 — main.js v65, style.css v28, i18n.js v46, CACHE v65 */
+  /* 2026-12-30: 로그인 화면 deel. 스타일 개편 — main.js v66, style.css v29, i18n.js v47, app-login.js v5, account.js v5, CACHE v66 */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=65'),'game/index.html main.js v65');
-  assert(main.includes("from './i18n.js?v=46'"),'main.js i18n.js v46');
+  assert(game.includes('./main.js?v=66'),'game/index.html main.js v66');
+  assert(main.includes("from './i18n.js?v=47'"),'main.js i18n.js v47');
   assert(main.includes("from './data.js?v=26'"),'main.js data.js v26');
   assert(main.includes("from './ad-reward.js?v=3'"),'main.js ad-reward.js v2');
-  assert(main.includes("from './account.js?v=4'"),'main.js account.js v4');
-  assert(main.includes("from './app-login.js?v=4'"),'main.js app-login.js v4');
+  assert(main.includes("from './account.js?v=5'"),'main.js account.js v4');
+  assert(main.includes("from './app-login.js?v=5'"),'main.js app-login.js v4');
   assert(main.includes("from './steps-reward.js?v=1'"),'main.js steps-reward.js v1');
   assert(main.includes("from './gifticon.js?v=2'"),'main.js gifticon.js v2');
-  assert(/pposong-live-v65-\d{8}/.test(sw),'service-worker CACHE v65');
+  assert(/pposong-live-v66-\d{8}/.test(sw),'service-worker CACHE v66');
 });

@@ -44,6 +44,34 @@ test('shop/index.html: 해외 섹션은 data-i18n-skip 이라 문구를 JS 가 �
   assert.ok(SHOP.includes('getLang'), 'game/i18n.js 의 현재 언어');
 });
 
+/* ── Vercel Hobby 12함수 한도 대응(2026-12-30): /api/tremendous-exchange 는 rewrite 로 aicon-exchange 한 함수가 받는다 ── */
+test('배포: /api/tremendous-exchange 는 vercel.json rewrite 로 /api/aicon-exchange?exchange=tremendous 에 들어간다', () => {
+  const vercel = JSON.parse(read('../vercel.json'));
+  const rw = (vercel.rewrites || []).find((r) => r.source === '/api/tremendous-exchange');
+  assert.ok(rw, 'rewrite 규칙');
+  assert.equal(rw.destination, '/api/aicon-exchange?exchange=tremendous');
+});
+
+test('배포: api/ 서버리스 함수는 12개 이하 — 해외 핸들러는 lib/tremendous-exchange.js 에 있다', () => {
+  const files = fs.readdirSync(new URL('../api', import.meta.url)).filter((f) => /\.(?:js|mjs|ts)$/.test(f));
+  assert.ok(files.length <= 12, 'Hobby 플랜 한도 12개: ' + files.length + '개 — ' + files.join(', '));
+  assert.ok(!files.includes('tremendous-exchange.js'), 'api/ 에 따로 두면 13번째 함수가 된다');
+  assert.ok(fs.existsSync(new URL('../lib/tremendous-exchange.js', import.meta.url)), 'lib/tremendous-exchange.js');
+  const api = read('../api/aicon-exchange.js');
+  assert.ok(api.includes("from '../lib/tremendous-exchange.js'"), '해외 핸들러 import');
+  assert.ok(api.includes('export function isTremendousRequest(req)'), '분기 함수');
+  assert.ok(api.includes('export function createAiconExchangeHandler'), '국내 핸들러 export 유지');
+});
+
+test('배포: isTremendousRequest — exchange=tremendous 또는 tremendous-exchange 경로만 해외로 보낸다', async () => {
+  const { isTremendousRequest } = await import('../api/aicon-exchange.js');
+  assert.equal(isTremendousRequest({ query: { exchange: 'tremendous' }, url: '/api/aicon-exchange?exchange=tremendous' }), true);
+  assert.equal(isTremendousRequest({ query: {}, url: '/api/tremendous-exchange' }), true);
+  assert.equal(isTremendousRequest({ query: {}, url: '/api/aicon-exchange' }), false);
+  assert.equal(isTremendousRequest({ query: { action: 'catalog' }, url: '/api/aicon-exchange?exchange=domestic' }), false);
+  assert.equal(isTremendousRequest({}), false);
+});
+
 let JSDOM = null;
 try { ({ JSDOM } = await import('jsdom')); } catch (e) { /* 없으면 건너뜀 */ }
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));

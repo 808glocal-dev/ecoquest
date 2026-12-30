@@ -30,6 +30,7 @@
 import admin from 'firebase-admin';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { EXCHANGE, PRODUCTS, publicProduct, findProduct } from '../lib/aicon-products.js';
+import { createTremendousExchangeHandler } from '../lib/tremendous-exchange.js';
 
 const AICON_TIMEOUT_MS = 15000;
 const HISTORY_LIMIT = 20;
@@ -475,4 +476,19 @@ export function createAiconExchangeHandler(deps = {}) {
   };
 }
 
-export default createAiconExchangeHandler();
+/* Vercel Hobby 플랜은 배포당 서버리스 함수가 12개까지라(2026-12-30), 해외 기프트카드 교환
+   (/api/tremendous-exchange)은 vercel.json rewrite 로 이 함수에 들어옵니다:
+     /api/tremendous-exchange → /api/aicon-exchange?exchange=tremendous
+    · /api/aicon-exchange            → 기존 국내 aicon 교환 (그대로)
+    · /api/tremendous-exchange       → lib/tremendous-exchange.js (해외 Tremendous, 게이트 닫힘 기본) */
+export function isTremendousRequest(req) {
+  const q = (req && req.query) || {};
+  const url = String((req && req.url) || '');
+  if (q.exchange === 'tremendous') return true;
+  return /tremendous-exchange/.test(url) && !/aicon-exchange/.test(url);
+}
+const aiconExchangeHandler = createAiconExchangeHandler();
+const tremendousExchangeHandler = createTremendousExchangeHandler();
+export default function handler(req, res) {
+  return isTremendousRequest(req) ? tremendousExchangeHandler(req, res) : aiconExchangeHandler(req, res);
+}

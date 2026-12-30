@@ -111,6 +111,10 @@
     {
       "source": "/shop/",
       "destination": "/shop/index.html"
+    },
+    {
+      "source": "/api/tremendous-exchange",
+      "destination": "/api/aicon-exchange?exchange=tremendous"
     }
   ],
   "redirects": [

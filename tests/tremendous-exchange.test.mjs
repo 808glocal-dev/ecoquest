@@ -7,7 +7,7 @@
    - 포인트 차감·한도(일/월/합산 10,000P)·계정 나이·익명 차단·환불·보류·재확인·멱등 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTremendousExchangeHandler } from '../api/tremendous-exchange.js';
+import { createTremendousExchangeHandler } from '../lib/tremendous-exchange.js';
 import {
   OFFERS, GLOBAL_EXCHANGE, FX_KRW_PER_UNIT, USD_KRW, findOffer, publicOffer, offersForCountry,
   costKrw, costKrwPerPoint, worstKrwPerPoint, breakEvenRate, MIN_POINTS, offerBrandNames, TREMENDOUS_BASE,

@@ -86,9 +86,9 @@ const APP_AUTH_STATE_KEY='eq_app_auth_state';
 const APP_AUTH_TOKEN_KEY='eq_app_auth_token';
 const APP_AUTH_LINK_KEY='eq_app_auth_link';
 /* App Store 심사 4.8 — 구글·카카오 로그인을 넣으면 Sign in with Apple 도 함께 있어야 합니다.
-   Firebase 콘솔(Authentication > Sign-in method > Apple)과 Apple Developer(Service ID·Key) 설정을 마친 뒤 true 로 바꿔 빌드합니다.
-   (콘솔 설정 순서는 docs/social-login-setup-20261229.md) */
-export const APPLE_LOGIN_ENABLED=false;
+   2026-12-31: Apple Developer(App ID capability·Services ID kr.ecoquest.app.signin·Key 8T4F524T9Y)와
+   Firebase Apple 제공자(kr.ecoquest.app.signin, Team HHRL6XLZ85) 설정을 마치고 켰습니다(1.0.8). */
+export const APPLE_LOGIN_ENABLED=true;
 let appLoginInFlight=null,lastAppToken='';
 function nativePlugins(){try{return (typeof window!=='undefined'&&window.Capacitor&&window.Capacitor.Plugins)||null}catch(e){return null}}
 /* 앱 껍데기(뽀송별) 안에서 열렸는지. MainActivity 가 UA 에 PposongApp/1.0 을 붙입니다. */

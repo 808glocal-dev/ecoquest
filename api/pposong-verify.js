@@ -75,7 +75,7 @@ passed와 별개로, 사진에서 보이는 행동을 12자 이내 한국어 한
    if(inviterRef&&inviteCode){
     inviteDayRef=inviterRef.collection('inviteDays').doc(day);
     const [inviterDoc,inviteDayDoc]=await Promise.all([tx.get(inviterRef),tx.get(inviteDayRef)]);
-    const inviterDocData=inviterDoc.exists?{uid:inviterDoc.id,...inviterDoc.data()}:null;
+    const inviterDocData=inviterDoc.exists?{...inviterDoc.data(),uid:inviterDoc.id}:null;
     inviteDayCount=inviteDayDoc.exists?Number(inviteDayDoc.get('count')||0):0;
     inviteDecision=evaluateInviteReward({missionCount:cnt,referralRewarded:u.referralRewarded,refCode:u.refCode,uid,inviter:inviterDocData,inviteCode,todayCount:inviteDayCount});
    }

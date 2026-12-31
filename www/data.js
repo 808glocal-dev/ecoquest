@@ -1,11 +1,31 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
-import {getLang} from './i18n.js?v=41';
+import {getLang} from './i18n.js?v=48';
+import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=1';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
 export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});return()=>listeners.delete(fn)}
+/* ── 친구 초대 링크(?ref=코드) (2026-12-31) ──────────────────────────────────
+   초대 링크로 들어오면 코드를 이 기기에 저장해 두었다가, 로그인(익명 포함) 뒤
+   내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 포인트 지급은 서버가 합니다
+   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +50P). */
+function readStoredInviteRef(){try{return normalizeInviteCode(typeof localStorage!=='undefined'?localStorage.getItem(INVITE.storageKey)||'':'')}catch(e){return ''}}
+function storeInviteRef(code){try{if(typeof localStorage==='undefined')return;if(code)localStorage.setItem(INVITE.storageKey,code);else localStorage.removeItem(INVITE.storageKey)}catch(e){}}
+function captureInviteRefFromLocation(){
+ try{
+  if(typeof location==='undefined')return '';
+  const code=readInviteRef(location.search||'');
+  if(!code)return '';
+  storeInviteRef(code);
+  /* 주소창의 ?ref= 는 지워서 새로고침해도 같은 주소가 계속 남지 않게 합니다. */
+  try{const u=new URL(location.href);u.searchParams.delete('ref');if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  return code;
+ }catch(e){return ''}
+}
+captureInviteRefFromLocation();
+export function pendingInviteRef(){return readStoredInviteRef()}
 /* ── 로그인 상태 유지·멈춤 방지 (2026-12-27) ──────────────────────────────
    · 앱 껍데기(iOS WKWebView capacitor://localhost)에서는 Firebase 기본 IndexedDB 저장이
      로그인 중 멈추거나 앱을 껐다 켤 때 세션을 잃는 일이 있어(이용자 신고 12-27),
@@ -424,13 +444,48 @@ export async function sendPasswordReset(email){
 export async function logout(){try{if(auth)await A.signOut(auth)}finally{await clearAuthMirror()}}
 export async function fetchProfile(){if(!user||!db)return null;const s=await F.getDoc(F.doc(db,'users',user.uid));profile=s.exists()?s.data():null;emit();return profile}
 export function getSession(){return{user,profile,ready}}
+/* 내 초대 코드(users/{uid}.inviteCode) — 없으면 만들어 저장하고 돌려줍니다. */
+export async function ensureInviteCode(){
+ if(!user||!db)return null;
+ const ref=F.doc(db,'users',user.uid);
+ for(let attempt=0;attempt<4;attempt++){
+  const snap=await F.getDoc(ref);
+  if(!snap.exists()){try{await ensureProfileDocumentOnce(user,'')}catch(e){}}
+  const cur=normalizeInviteCode(snap.exists()?snap.get('inviteCode'):'');
+  if(cur){if(profile)profile.inviteCode=cur;return cur}
+  const code=generateInviteCode();
+  /* 다른 사람이 이미 쓰는 코드면 다시 뽑습니다(읽기는 로그인 회원에게 허용). */
+  try{const taken=await F.getDocs(F.query(F.collection(db,'users'),F.where('inviteCode','==',code),F.limit(1)));if(!taken.empty)continue}catch(e){console.warn('[invite] 코드 겹침 확인을 못 했어요',e?.code||e)}
+  await F.updateDoc(ref,{inviteCode:code});
+  if(profile)profile.inviteCode=code;
+  return code;
+ }
+ throw Error('초대 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+}
+/* ?ref= 로 저장해 둔 초대 코드를 내 회원 문서에 한 번만 남깁니다. */
+export async function applyPendingInviteRef(){
+ const code=readStoredInviteRef();if(!code)return null;
+ if(!user||!db||!profile)return null;
+ if(profile.referralRewarded||normalizeInviteCode(profile.refCode)){storeInviteRef('');return {status:'already',code}}
+ if(Number(profile.missionCount||0)>0){storeInviteRef('');return {status:'existing',code}}
+ try{
+  const q=F.query(F.collection(db,'users'),F.where('inviteCode','==',code),F.limit(2));
+  const snap=await withTimeout(F.getDocs(q),6000,'');
+  if(snap.empty){storeInviteRef('');return {status:'invalid',code}}
+  if(snap.size>1||snap.docs[0].id===user.uid){storeInviteRef('');return {status:snap.docs[0].id===user.uid?'self':'invalid',code}}
+  await withTimeout(F.updateDoc(F.doc(db,'users',user.uid),{refCode:code}),6000,'');
+  profile={...profile,refCode:code};emit();
+  storeInviteRef('');
+  return {status:'applied',code};
+ }catch(e){console.warn('[invite] 초대 코드를 저장하지 못했어요',e?.code||e);return {status:'error',code}}
+}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}
 export async function getGlobal(){if(!db)return null;const d=await F.getDoc(F.doc(db,'stats','global'));return d.exists()?d.data():null}
 export async function submitVerifiedMission(missionId,imageBase64){if(!user){try{await ensureGuestSession()}catch(e){}}if(!user)throw Error('지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.');if(!profile){try{await ensureProfileDocumentOnce(user,'')}catch(e){}}let token=await user.getIdToken();let response=await fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}
 /* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다.
    별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
    목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */
-let timer=null,unsub=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
+let timer=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
 let presenceOptions={publishStats:false,intro:''},greetingUnsub=null;
 function presenceDoc(){return F.doc(db,'pposongPresence',user.uid)}
 function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
@@ -441,18 +496,56 @@ function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
   missionCount:presenceOptions.publishStats?profile?.missionCount:null,
   estimatedCo2:presenceOptions.publishStats?profile?.co2:null,
  }),updatedAt:F.serverTimestamp()},{merge:false})}
+/* ── 접속 문서 읽기 (2026-12-31 고침) ───────────────────────────────────────
+   접속 문서는 별마다 남고, 45초가 지난 문서도 지워지지 않습니다(보안 규칙상 남의 문서는 지울 수 없음).
+   별에 문서가 40개를 넘게 쌓이자, limit(40) 한 쿼리가 문서 이름 순서 앞쪽 40개만 돌려줘
+   뒤쪽 uid의 여행자(별님7234)가 다른 기기(별님6285) 화면에 보이지 않았습니다(초록숨별 53개).
+   보안 규칙이 쿼리당 limit 40을 넘지 못하게 하므로, 문서 이름 순서(__name__)로 40개씩 다음 쪽을
+   이어 붙여 읽습니다. 다음 쪽은 이전 쪽의 마지막 문서부터 다시 시작(startAt)하므로 중간에 문서가
+   늘거나 줄어도 빠지는 문서가 없고, 쪽 경계에서 겹치는 문서는 id로 한 번만 셉니다. */
+const PRESENCE_PAGE=40;
+const PRESENCE_MAX_PAGES=12;
+let presencePages=[];
+function stopPresencePages(){for(const off of presencePages){try{off&&off()}catch(e){}}presencePages=[]}
+function presencePageQuery(planet,startDoc){
+ const parts=[F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.orderBy(F.documentId())];
+ if(startDoc)parts.push(F.startAt(startDoc));
+ parts.push(F.limit(PRESENCE_PAGE));
+ return F.query(...parts);
+}
+/* 쪽마다 받은 접속 문서를 하나로 합칩니다(겹치는 문서는 id로 한 번만, 내 문서는 selfUpdatedAt으로). */
+export function mergePresencePages(pageDocs,selfUid=null){
+ const seen=new Set(),docs=[];let selfUpdatedAt=0;
+ for(const list of pageDocs||[]){
+  for(const d of list||[]){
+   if(!d||!d.id||seen.has(d.id))continue;seen.add(d.id);
+   if(selfUid&&d.id===selfUid){selfUpdatedAt=toMillis((d.data||{}).updatedAt);continue}
+   docs.push({id:d.id,data:d.data||{}});
+  }
+ }
+ return {docs,selfUpdatedAt};
+}
 export async function enterSharedPlanet(planet,onTravelers,{publishStats=false,intro=''}={}){
  if(!user||!db)throw Error('로그인이 필요해요');
  await exitSharedPlanet();
  activePlanet=planet;lastPos={x:0,z:0};presenceOptions={publishStats:!!publishStats,intro:String(intro||'')};
  await presenceWrite();
  timer=setInterval(()=>{presenceWrite().catch(e=>console.warn('접속 갱신 실패',e?.code||e))},PRESENCE_PING_MS);
- const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
- unsub=F.onSnapshot(q,s=>{
-  let selfUpdatedAt=0;const docs=[];
-  s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
+ const me=user.uid,pages=[];
+ function publish(){
+  const {docs,selfUpdatedAt}=mergePresencePages(pages,me);
   onTravelers(docs,null,selfUpdatedAt);
- },e=>onTravelers([],e,0));
+ }
+ function watchPage(index,startDoc){
+  if(index>=PRESENCE_MAX_PAGES)return;
+  presencePages[index]=F.onSnapshot(presencePageQuery(planet,startDoc),s=>{
+   pages[index]=s.docs.map(d=>({id:d.id,data:d.data()||{}}));
+   publish();
+   /* 이 쪽이 40개를 꽉 채웠으면 다음 쪽을 이어서 구독합니다(마지막 문서부터 다시 시작). */
+   if(s.docs.length>=PRESENCE_PAGE&&!presencePages[index+1])watchPage(index+1,s.docs[s.docs.length-1]);
+  },e=>onTravelers([],e,0));
+ }
+ watchPage(0,null);
  return true;
 }
 /* 접속을 지금 바로 한 번 더 남깁니다(화면으로 돌아왔을 때 등). */
@@ -477,7 +570,7 @@ export async function updateSharedPosition(x,z){
 export async function exitSharedPlanet(){
  activePlanet=null;lastPos={x:0,z:0};
  if(timer){clearInterval(timer);timer=null}
- if(unsub){unsub();unsub=null}
+ stopPresencePages();
  if(user&&db){try{await F.deleteDoc(presenceDoc())}catch(e){console.warn('여행자 공개 해제 실패',e?.code||e)}}
 }
 /* ── 짧은 인사(방명록) ─────────────────────────────────────────────────────
@@ -638,11 +731,15 @@ export async function linkEmailWithAnonymous(email,password){
 /* 패널을 열 때 구독과 별개로 목록을 한 번 즉시 읽습니다(구독이 끊겼거나 기기가 잠들었던 경우 대비). */
 export async function readSharedPlanet(planet){
  if(!user||!db||!planet)return null;
- const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
- const s=await F.getDocs(q);
- let selfUpdatedAt=0;const docs=[];
- s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
- return {docs,selfUpdatedAt};
+ /* 한 쿼리에 40개까지만 받을 수 있으므로(보안 규칙) 다음 쪽을 이어 읽어 모두 모읍니다. */
+ let startDoc=null;const raw=[];
+ for(let page=0;page<PRESENCE_MAX_PAGES;page++){
+  const s=await F.getDocs(presencePageQuery(planet,startDoc));
+  for(const d of s.docs)raw.push({id:d.id,data:d.data()||{}});
+  if(s.docs.length<PRESENCE_PAGE)break;
+  startDoc=s.docs[s.docs.length-1];
+ }
+ return mergePresencePages([raw],user.uid);
 }
 
 /* 앱 네이티브가 페이지 로드 전에 넣어 둔 로그인 결과가 있으면 바로 처리합니다. */

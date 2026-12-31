@@ -60,7 +60,7 @@ test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
   assert(main.includes('🚶 걸음 적립'),'미션 목록에 걸음 적립 타일');
   assert(main.includes('steps:()=>renderSteps()'),'menuActions·data-panel 에 steps');
   const steps=read('../game/steps-reward.js');
-  assert(steps.includes("from './ad-reward.js?v=3'"),'보상형 광고는 기존 ad-reward.js 를 그대로 씁니다');
+  assert(steps.includes("from './ad-reward.js?v=4'"),'보상형 광고는 기존 ad-reward.js 를 그대로 씁니다');
   assert(steps.includes('showRewardedAd'),'showRewardedAd 재사용');
   assert(steps.includes('DeviceMotionEvent'),'기기 모션 센서');
   assert(steps.includes("apiUrl: 'https://eco-quest.kr/api/pposong-steps'"),'걸음 API 주소');
@@ -73,7 +73,7 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
   }
   const webHtml=read('../game/index.html'), appHtml=read('../../apps/ecoquest-app/www/index.html');
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=66/.test(html),'main.js?v=66');
+    assert(/main\.js\?v=67/.test(html),'main.js?v=67');
     assert(/style\.css\?v=29/.test(html),'style.css?v=29');
   }
 });

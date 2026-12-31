@@ -27,7 +27,8 @@
 // 2026-12-30: 로그인 화면 deel. 스타일 개편(구글만·계정 선택창 바로) — main.js v66, style.css v29, app-login.js v5, account.js v5, i18n.js v47, CACHE v66.
 // 2026-12-31: 회사 홈페이지에 펫멍 Go!(반려생활 서비스) 소개를 넣고 site.css를 v3로 올리며 CACHE v67로 올립니다.
 // 2026-12-31: 메인 히어로·공통 헤더에 펫멍 Go! 받기 버튼을 넣어 site.css를 v4로 올리며 CACHE v68로 올립니다.
-const CACHE = 'pposong-live-v68-20261231-20261231';
+// 2026-12-31: 앱 시작 시 AdMob SDK 초기화·보상형 미리 불러오기 + 여행자 칩·쓰레기 칩 복구 — main.js v67, ad-reward.js v4, CACHE v69.
+const CACHE = 'pposong-live-v69-20261231-20261231';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

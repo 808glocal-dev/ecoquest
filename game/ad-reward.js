@@ -1,4 +1,4 @@
-/* 뽀송별 보상형 광고·오토 포인트 (1.0.4 · 2026-12-27) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
+/* 뽀송별 보상형 광고·오토 포인트 (1.0.4 · 2026-12-27 / 앱 시작 시 SDK 초기화·미리 불러오기 2026-12-31) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
    ──────────────────────────────────────────────────────────────────────
    · 포인트를 주는 곳: ① 미션 사진 인증 완료(기본 5P, 서버 ecoquest/api/pposong-verify.js)
      ② 보상형 광고 1회 시청(5P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 4시간, 1시간마다 +1P 자동 적립)
@@ -176,20 +176,114 @@ async function postClaim(user, body) {
 
 /* 동의(UMP) → SDK 초기화. 앱을 켜 둔 동안 한 번만 성공하면 다시 하지 않습니다. */
 let readyPromise = null;
+let sdkInitialized = false;      // initialize 가 끝났는지(광고 요청을 보낼 수 있는 상태)
+let rewardedPrepared = false;    // 보상형 광고 한 편을 미리 불러 둔 상태
+let rewardedPreparing = null;    // 미리 불러오기가 진행 중일 때 같은 요청을 겹치지 않게
+let preloadTimer = null;
+let launchPromise = null;
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
 async function ensureSdkReady() {
   if (readyPromise) return readyPromise;
   readyPromise = (async () => {
     const P = admob();
     if (!P) throw Object.assign(new Error('광고 모듈을 찾지 못했어요'), { code: 'NO_PLUGIN' });
-    let info = typeof P.requestConsentInfo === 'function' ? await P.requestConsentInfo() : { canRequestAds: true };
-    if (info && info.isConsentFormAvailable && info.status === 'REQUIRED' && typeof P.showConsentForm === 'function') info = await P.showConsentForm();
+    /* 2026-12-31: 플러그인 권장 순서대로 앱을 켤 때마다 동의 정보(UMP)를 먼저 확인합니다.
+       UMP 요청 자체가 네트워크·설정 문제로 실패해도 뽀송별은 비개인화(npa)·아동 대상(TFCD) 광고만 요청하므로 초기화를 막지 않습니다.
+       다만 동의 정보가 canRequestAds=false 를 돌려주면(동의 거부) 광고를 요청하지 않습니다. */
+    let info = { canRequestAds: true };
+    try {
+      if (typeof P.requestConsentInfo === 'function') {
+        info = (await P.requestConsentInfo()) || info;
+        if (info && info.isConsentFormAvailable && info.status === 'REQUIRED' && typeof P.showConsentForm === 'function') info = (await P.showConsentForm()) || info;
+      }
+    } catch (e) {
+      console.warn('[ad-reward] 동의 정보 확인 실패 — 비개인화 광고로 계속', e && (e.code || e.message));
+    }
     if (info && info.canRequestAds === false) throw Object.assign(new Error('광고 동의가 필요해요'), { code: 'CONSENT' });
-    /* 아동 대상(TFCD TRUE)으로 초기화. iOS ATT(requestTrackingAuthorization)는 부르지 않습니다. */
-    await P.initialize({ tagForChildDirectedTreatment: AD_REWARD.tagForChildDirectedTreatment });
+    /* 아동 대상(TFCD TRUE)으로 초기화. iOS ATT(requestTrackingAuthorization)는 부르지 않습니다.
+       플러그인 9.x Android 는 SDK 초기화 뒤 배너 부모 뷰를 5초 안에 못 찾으면 reject 하는데, 그때도 SDK 는 이미 초기화돼 있습니다. */
+    let initError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await P.initialize({ tagForChildDirectedTreatment: AD_REWARD.tagForChildDirectedTreatment });
+        initError = null; break;
+      } catch (e) {
+        initError = e;
+        const msg = String((e && e.message) || '');
+        if (/banner parent/i.test(msg)) {
+          console.warn('[ad-reward] SDK 초기화 뒤 배너 자리 확인만 실패했습니다 — 전면 광고는 계속 진행해요', msg);
+          initError = null; break;
+        }
+        console.warn('[ad-reward] SDK 초기화 실패', attempt + 1, e && (e.code || e.message));
+        if (attempt === 0) await delay(1500);
+      }
+    }
+    if (initError) throw initError;
+    sdkInitialized = true;
     return P;
   })().catch(e => { readyPromise = null; throw e; });
   return readyPromise;
 }
+
+/* 보상형 광고 요청 옵션 — 실제 광고 단위(testMode=false), 비개인화 광고(npa), 로그인 사용자는 SSV 식별자 포함. */
+function rewardAdOptions(user) {
+  const o = { adId: AD_REWARD.adUnitId[platform()], isTesting: AD_REWARD.testMode, npa: AD_REWARD.nonPersonalizedAds };
+  if (user && user.uid) o.ssv = { userId: user.uid, customData: PLACEMENT };
+  return o;
+}
+
+/* 보상형 광고 한 편을 미리 불러 둡니다. 앱을 열 때와 광고를 보여 준 뒤에 불러 두면
+   버튼을 누르는 순간 바로 보여 줄 수 있고, 앱을 열 때부터 AdMob 서버에 광고 요청이 나갑니다. */
+export async function preloadRewardedAd(deps = {}) {
+  if (!adRewardAvailable()) return { ok: false, reason: 'unavailable' };
+  if (rewardedPrepared) return { ok: true, cached: true };
+  if (rewardedPreparing) return rewardedPreparing;
+  rewardedPreparing = (async () => {
+    try {
+      const P = await ensureSdkReady();
+      await P.prepareRewardVideoAd(rewardAdOptions(signedInUser(deps)));
+      rewardedPrepared = true;
+      return { ok: true };
+    } catch (e) {
+      rewardedPrepared = false;
+      console.warn('[ad-reward] 보상형 광고 미리 불러오기 실패', e && (e.code || e.message));
+      return { ok: false, reason: 'error', code: e && e.code, message: e && e.message };
+    } finally { rewardedPreparing = null; }
+  })();
+  return rewardedPreparing;
+}
+function schedulePreload(deps, ms = 1500) {
+  try { clearTimeout(preloadTimer); } catch (e) { /* 무시 */ }
+  preloadTimer = setTimeout(() => { preloadTimer = null; preloadRewardedAd(deps || {}); }, ms);
+}
+
+/* 앱을 켤 때 한 번: 동의 확인 → SDK 초기화 → 보상형 광고 미리 불러오기(첫 광고 요청).
+   사용자가 광고 버튼을 누르지 않아도 앱이 열리면 AdMob 서버에 요청이 나가게 합니다(2026-12-31 — 0 requests 원인 대응). */
+export async function initAdsOnLaunch(deps = {}) {
+  if (!adRewardAvailable()) return { ok: false, reason: 'unavailable' };
+  if (sdkInitialized && rewardedPrepared) return { ok: true, cached: true };
+  if (launchPromise) return launchPromise;
+  launchPromise = (async () => {
+    try {
+      await ensureSdkReady();
+    } catch (e) {
+      console.warn('[ad-reward] 앱 시작 시 AdMob 초기화 실패', e && (e.code || e.message));
+      return { ok: false, reason: 'init', code: e && e.code, message: e && e.message };
+    }
+    return preloadRewardedAd(deps);
+  })().finally(() => { launchPromise = null; });
+  return launchPromise;
+}
+
+/* 앱이 다시 앞으로 나오면: 아직 초기화 전이면 시작 때 초기화를 다시 시도하고, 초기화는 됐는데 준비된 광고가 없으면 한 편 미리 불러 둡니다. */
+try {
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !adRewardAvailable()) return;
+    if (!sdkInitialized) { initAdsOnLaunch(); return; }
+    if (!rewardedPrepared && !rewardedPreparing) schedulePreload(null, 1000);
+  });
+} catch (e) { /* 무시 */ }
 
 /* 1.0.4(2026-12-27): 로그인 화면 없이 익명으로 시작 — 익명 계정도 그대로 참여합니다. */
 function signedInUser(deps) {
@@ -237,24 +331,39 @@ export async function showRewardedAd(deps = {}) {
   if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
   try {
     const P = await ensureSdkReady();
-    const pf = platform(), adId = AD_REWARD.adUnitId[pf];
-    await P.prepareRewardVideoAd({
-      adId,
-      isTesting: AD_REWARD.testMode,
-      npa: AD_REWARD.nonPersonalizedAds, // 비개인화 광고만
-      ssv: { userId: u.uid, customData: PLACEMENT },
-    });
-    try { await P.showRewardVideoAd(); }
-    catch (e) {
-      const code = String((e && e.code) || ''), msg = String((e && e.message) || '');
-      if (code === 'REWARDED_AD_CANCELLED' || /cancel/i.test(code + ' ' + msg)) { say(deps, '광고를 끝까지 보면 포인트를 받을 수 있어요.'); return { ok: false, reason: 'cancelled' }; }
-      throw e;
+    let shown = false;
+    /* 이미 미리 불러 둔 광고가 있으면 다시 load 하지 않고 바로 보여 주고, 실패하면 한 번 더 불러와 다시 보여 줍니다. */
+    for (let attempt = 0; attempt < 2 && !shown; attempt++) {
+      const alreadyPrepared = rewardedPrepared;
+      rewardedPrepared = false;
+      if (!alreadyPrepared) {
+        try { await P.prepareRewardVideoAd(rewardAdOptions(u)); }
+        catch (e) {
+          console.warn('[ad-reward] 보상형 광고 불러오기 실패', attempt + 1, e && (e.code || e.message));
+          if (attempt === 0) { await delay(2000); continue; }
+          throw e;
+        }
+      }
+      try { await P.showRewardVideoAd(); shown = true; }
+      catch (e) {
+        const code = String((e && e.code) || ''), msg = String((e && e.message) || '');
+        if (code === 'REWARDED_AD_CANCELLED' || /cancel/i.test(code + ' ' + msg)) {
+          say(deps, '광고를 끝까지 보면 포인트를 받을 수 있어요.');
+          schedulePreload(deps);
+          return { ok: false, reason: 'cancelled' };
+        }
+        console.warn('[ad-reward] 보상형 광고 표시 실패', attempt + 1, code || msg);
+        if (attempt === 0) { await delay(1500); continue; }
+        throw e;
+      }
     }
+    schedulePreload(deps);
     return { ok: true, user: u };
   } catch (e) {
     if (e && (e.code === 'CONSENT' || e.code === 'NO_PLUGIN')) say(deps, e.message || '광고를 볼 수 없어요.');
     else say(deps, '지금은 광고를 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.');
     console.warn('[ad-reward] 광고 표시 실패', e && (e.code || e.message));
+    schedulePreload(deps, 4000);
     return { ok: false, reason: 'error', message: e && e.message };
   }
 }

@@ -14,7 +14,7 @@ import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cl
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=3';
+import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=4';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
 import {mountStepsPanel,STEP_REWARD} from './steps-reward.js?v=1';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
@@ -215,6 +215,9 @@ function renderTrashHud(){
 }
 /* 착륙할 때 그 별의 진행을 엔진에 넘기고, 우주로 돌아가면 칩을 감춥니다. */
 function trashModeChanged(mode){
+ const btn=el('trashHud');
+ if(!btn)return;
+ btn.hidden=mode!=='land';
  if(mode!=='land')return;
  engine?.setTrashHunt?.(currentTrashHunt());
  renderTrashHud();
@@ -1522,10 +1525,9 @@ async function hudBoost(){
  refreshRewardStatus(getSession().user,rewardDeps);updateQuickButtons();
 }
 function updateQuickButtons(){
- const ad=el('adBtn'),boost=el('boostBtn'),ok=adRewardAvailable();
+ const boost=el('boostBtn'),ok=adRewardAvailable();
  if(boost){boost.hidden=!ok;const st=getRewardStatus();const on=!!(st&&st.boost&&st.boost.active);boost.textContent=on?'⏳ 자동 수확 켜짐':'⏳ 자동 수확';boost.classList.toggle('accent',on)}
 }
-if(el('adBtn'))el('adBtn').onclick=hudAd;
 if(el('boostBtn'))el('boostBtn').onclick=hudBoost;
 /* 2026-12-29: 자연스러운 지점(쓰레기 5개·한 바퀴, 걸음 목표)에서 보상형 광고 한 번을 권합니다.
    앱에서만 보이고, 하루 5회 한도는 서버(adClaims)가 셉니다. 45초 뒤 저절로 숨습니다. */
@@ -1576,5 +1578,6 @@ function rewardSyncTick(force=false){
 setInterval(()=>rewardSyncTick(),60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rewardSyncTick(true)});
 const _origObserveAdd=observeSession(({user})=>{if(user&&user.uid!==rewardSyncUid){rewardSyncUid=user.uid;refreshRewardStatus(user)}});
-/* 2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 Ad Open 광고 단위를 만들어 AD_REWARD.appOpen 에 넣기 전까지는 꺼져 있습니다(아무 일도 안 함). */
-try{if(isAppShell())setTimeout(()=>{showAppOpenAd(rewardDeps).catch(()=>{})},1200)}catch(e){}
+/* 2026-12-31: 앱을 열면 바로 AdMob SDK 초기화 + 보상형 광고 미리 불러오기(버튼을 누르지 않아도 첫 광고 요청이 나감).
+   2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 App Open 광고 단위를 만들어 AD_REWARD.appOpen 에 넣기 전까지는 꺼져 있습니다(아무 일도 안 함). */
+try{if(isAppShell())setTimeout(()=>{initAdsOnLaunch(rewardDeps).then(()=>{try{showAppOpenAd(rewardDeps).catch(()=>{})}catch(e){}}).catch(()=>{})},400)}catch(e){}

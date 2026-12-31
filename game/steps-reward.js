@@ -13,7 +13,7 @@
      하루 신고 상한 30,000걸음 · 하루 경계는 한국 시간(KST) 자정.
    · 숫자는 client(STEP_REWARD)와 server(api/pposong-steps.js 의 STEP)가 같아야 합니다.
 */
-import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStatus, popReward, fmtNum, fmtCo2G, co2FromPoints } from './ad-reward.js?v=3';
+import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStatus, popReward, fmtNum, fmtCo2G, co2FromPoints } from './ad-reward.js?v=4';
 
 export const STEP_REWARD = Object.freeze({
   enabled: true,

@@ -121,7 +121,7 @@ test('data.js: 간편 소셜 로그인·맞춤 토큰·애플 로그인 경로',
   assert(data.includes('A.signInWithCustomToken(auth,payload.custom_token)'), '카카오 맞춤 토큰 로그인');
   assert(data.includes("new A.OAuthProvider('apple.com')") && data.includes('sp.credential({idToken:payload.id_token,accessToken:payload.access_token||\'\'})'), '애플 로그인 자격 증명');
   assert(data.includes('A.linkWithCredential(cur,gcred)'), '기록 지키기: 익명 계정에 구글 연결');
-  assert(data.includes('export const APPLE_LOGIN_ENABLED=false'), '애플은 콘솔 설정 전까지 꺼 둔다');
+  assert(data.includes('export const APPLE_LOGIN_ENABLED=true'), '2026-12-31: Apple 콘솔 설정을 마친 뒤 켰다(iOS 1.0.8)');
   assert(data.includes('for(const k of [\'provider\',\'id_token\',\'access_token\',\'custom_token\',\'state\',\'nickname\'])'), 'iOS 복귀 주소에서 모든 값 읽기');
   /* 옛 흐름(테스트 보호): login() 은 앱에서 패널만 연다 */
   const loginFn = data.slice(data.indexOf('export async function login()'), data.indexOf('/* ── 간편 소셜 로그인'));

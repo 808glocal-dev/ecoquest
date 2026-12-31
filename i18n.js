@@ -692,7 +692,7 @@ var KO_EN = {
   "에코퀘스트코리아 | 뽀송별, 펫멍 Go!, 탄소감축 전자영수증, 배출권 외부사업, 태양광 발전사업": "EcoQuest Korea | Puffstar, Petmeong Go!, Carbon-reduction E-receipts, Emissions Trading Projects, and Solar Power",
   "에코퀘스트코리아 유한회사는 뽀송별을 만들고, 매장의 탄소감축 전자영수증을 준비하고, 배출권 외부사업과 태양광 발전사업을 합니다. 일상의 작은 환경 실천이 기록되고 데이터로 남는 방식을 만듭니다. 반려견과 함께 갈 장소를 살펴보는 펫멍 Go!도 준비하고 있습니다.": "EcoQuest Korea Co., Ltd. makes Puffstar, prepares carbon-reduction e-receipts for stores, and runs emissions trading external projects and a solar power business. We build ways for small everyday environmental actions to be recorded and kept as data. We are also preparing Petmeong Go!, a service for looking up places to go with your dog.",
   "뽀송별, 펫멍 Go!, 탄소감축 전자영수증, 배출권 외부사업, 태양광 발전을 합니다.": "We make Puffstar and Petmeong Go!, prepare carbon-reduction e-receipts for stores, and run emissions trading external projects and solar power.",
-  "뽀송별은 아이폰 App Store, 안드로이드 Google Play, 웹 모두 무료입니다. 펫멍 Go!는 안드로이드 Google Play에 올라와 있습니다. 앱 받는 곳은 아래 카드에 있습니다.": "Puffstar is free on the iPhone App Store, Google Play for Android, and the web. Petmeong Go! is available on Google Play for Android. Download links are in the cards below.",
+  "뽀송별은 아이폰 App Store, 안드로이드 Google Play, 웹 모두 무료입니다. 펫멍 Go!는 안드로이드 Google Play에 올라와 있습니다. 앱 받는 곳은 위 버튼과 아래 카드에 있습니다.": "Puffstar is free on the iPhone App Store, Google Play for Android, and the web. Petmeong Go! is available on Google Play for Android. Download links are in the buttons above and the cards below.",
   "다섯 가지 사업을 합니다": "Five lines of business",
   "반려생활 서비스": "Pet life service",
   "서비스 개방 준비 중": "Service preparing to open",
@@ -727,6 +727,10 @@ var KO_EN = {
   "Android 앱이 Google Play에 등록되어 있으며, 서비스 개방을 준비하고 있습니다. 현재는 등록 장소 탐색과 기존 회원의 저장 정보 조회를 먼저 제공합니다. 신규 가입·새 저장·현재 위치 기반 검색은 아직 개방 전이며, 개방 일정은 확정 후 안내합니다.": "The Android app is registered on Google Play, and we are preparing to open the service. For now, browsing registered places and viewing the saved information of existing members are available first. New sign-ups, new saves, and current-location search are not open yet; we will announce the opening schedule once it is set.",
   "Google Play 앱 안내 보기": "See the Google Play listing",
   "반려견 동반 조건과 운영시간은 바뀔 수 있습니다. 미확인 항목은 제한이 없다는 뜻이 아니며, 방문 전 원문이나 매장에 확인해 주세요.": "Dog policies and opening hours can change. An unconfirmed item does not mean there is no restriction; please check the original source or call the venue before you visit.",
+  /* 2026-12-31 펫멍 Go! 다운로드 버튼 (헤더 · 히어로) */
+  "펫멍 받기": "Get Petmeong",
+  "펫멍": "Petmeong",
+  "펫멍 Go! 앱 받기": "Get Petmeong Go!",
 };
 
 var EN_KO = {
@@ -1066,6 +1070,7 @@ function injectStyle() {
     '#langBtn:hover{background:#eef2ea}',
     '#langBtn:focus-visible{outline:3px solid #2f7d5f;outline-offset:2px}',
     '@media(max-width:400px){#langBtn{padding:0 10px;font-size:12.5px;min-height:36px}}',
+    '@media(max-width:540px){#langBtn .lang-txt{display:none}}',
     '@media(max-width:1000px){header .nav{gap:10px}header .nav nav{gap:10px}}',
     '.i18n-notice{background:#fff8e6;border-bottom:1px solid #ecd9a6;color:#5c4a12;font-size:13.5px;line-height:1.6}',
     '.i18n-notice p{max-width:1000px;margin:0 auto;padding:10px 20px}'
@@ -1089,7 +1094,7 @@ function ensureLangBtn() {
 function updateLangBtn() {
   var b = document.getElementById('langBtn');
   if (!b) return;
-  b.textContent = lang === 'ko' ? '🌐 English' : '🌐 한국어';
+  b.innerHTML = '<span class="lang-ico" aria-hidden="true">🌐</span> <span class="lang-txt">' + (lang === 'ko' ? 'English' : '한국어') + '</span>';
   b.setAttribute('aria-label', lang === 'ko' ? 'Switch language to English' : 'Switch language to Korean');
   b.setAttribute('title', lang === 'ko' ? 'English' : '한국어');
 }

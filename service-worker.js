@@ -26,13 +26,14 @@
 // 2026-12-29: 우주로·오토·자동 수확을 상단 왼쪽 한 줄로(자동 산책 → '🐰 오토'), ☰ 메뉴 버튼 제거 — main.js v65, style.css v28, i18n.js v46, CACHE v65.
 // 2026-12-30: 로그인 화면 deel. 스타일 개편(구글만·계정 선택창 바로) — main.js v66, style.css v29, app-login.js v5, account.js v5, i18n.js v47, CACHE v66.
 // 2026-12-31: 회사 홈페이지에 펫멍 Go!(반려생활 서비스) 소개를 넣고 site.css를 v3로 올리며 CACHE v67로 올립니다.
-const CACHE = 'pposong-live-v67-20261231-20261231';
+// 2026-12-31: 메인 히어로·공통 헤더에 펫멍 Go! 받기 버튼을 넣어 site.css를 v4로 올리며 CACHE v68로 올립니다.
+const CACHE = 'pposong-live-v68-20261231-20261231';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [
   '/',
   '/index.html',
-  '/site.css?v=3',
+  '/site.css?v=4',
   '/i18n.js',
   '/company.html',
   '/business.html',

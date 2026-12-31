@@ -1,6 +1,7 @@
 
 :root{
   --ink:#16201b;--body:#3d4842;--line:#dce1d9;--green:#1f5c44;--green-dark:#174634;
+  --violet:#6b589f;--violet-dark:#574685;
   --tint:#eef2ea;--bg:#f6f7f3;--night:#090f24;--night-soft:#131d38;
   --radius:14px;
 }
@@ -24,7 +25,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 20px;max-width:1000px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;
-  min-width:0;flex:1}
+  min-width:0;flex:1;overflow:hidden}
+.brand span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand img{width:36px;height:36px;border-radius:10px;flex:none}
 .brand small{display:block;font-size:11.5px;font-weight:500;color:#5b665f;letter-spacing:.01em;line-height:1.3}
 /* 탭 바: 좁은 화면에서는 브랜드 아래 한 줄을 가로로 밀어 넘기며 탭을 고릅니다. */
@@ -37,6 +39,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-
 .nav .nav-cta{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;
   border-radius:999px;background:var(--green);color:#fff;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .nav .nav-cta:hover{background:var(--green-dark)}
+.nav .nav-cta.petmeong{background:var(--violet)}
+.nav .nav-cta.petmeong:hover{background:var(--violet-dark)}
 .nav .nav-cta .cta-short{display:none}
 
 /* ── 히어로 ── */
@@ -50,6 +54,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.92);border-
   border-radius:12px;font-size:17px;font-weight:700;text-decoration:none;border:1px solid transparent}
 .btn-primary{background:var(--green);color:#fff;box-shadow:0 10px 22px rgba(31,92,68,.18)}
 .btn-primary:hover{background:var(--green-dark)}
+.btn-petmeong{background:var(--violet);color:#fff;box-shadow:0 10px 22px rgba(87,70,133,.22)}
+.btn-petmeong:hover{background:var(--violet-dark)}
 .btn-quiet{background:#fff;color:var(--green);border-color:#c9d6cd}
 .btn-quiet:hover{background:var(--tint)}
 .hero .note{font-size:13.5px;color:#5f6b64;margin:14px 0 0}
@@ -297,18 +303,20 @@ footer .legal a{white-space:nowrap}
   .nav nav.tabs a{padding:2px 0}
   .brand span,.brand small{white-space:nowrap}
 }
-@media(max-width:360px){
+@media(max-width:540px){
+  /* 헤더에 뽀송별·펫멍 버튼이 나란히 들어가도록 좁은 화면에서는 짧은 이름만 보여 줍니다. */
   .nav .nav-cta .cta-full{display:none}
   .nav .nav-cta .cta-short{display:inline}
 }
-@media(max-width:400px){
+@media(max-width:480px){
   .brand small{display:none}
-  .brand{overflow:hidden}
-  .brand span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .brand span{font-size:15px;line-height:1.3}
   .brand img{width:32px;height:32px;border-radius:9px}
   .nav{padding:10px 14px;gap:8px}
   .nav nav.tabs{gap:14px;font-size:14px}
-  .nav .nav-cta{padding:0 12px;font-size:13.5px;min-height:38px}
+  .nav .nav-cta{padding:0 10px;font-size:13px;min-height:38px}
+  /* 히어로의 앱 버튼 두 개(뽀송별·펫멍 Go!)가 한 줄에 나란히 서도록 좁은 화면에서 여백을 줄입니다. */
+  .hero .cta-row .btn{padding:0 16px;font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

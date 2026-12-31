@@ -430,7 +430,7 @@ export async function submitVerifiedMission(missionId,imageBase64){if(!user){try
 /* 접속 기능은 보안 규칙이 배포된 뒤에만 사용. 허락 없이 저장하지 않습니다.
    별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
    목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */
-let timer=null,unsub=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
+let timer=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
 let presenceOptions={publishStats:false,intro:''},greetingUnsub=null;
 function presenceDoc(){return F.doc(db,'pposongPresence',user.uid)}
 function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
@@ -441,18 +441,56 @@ function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
   missionCount:presenceOptions.publishStats?profile?.missionCount:null,
   estimatedCo2:presenceOptions.publishStats?profile?.co2:null,
  }),updatedAt:F.serverTimestamp()},{merge:false})}
+/* ── 접속 문서 읽기 (2026-12-31 고침) ───────────────────────────────────────
+   접속 문서는 별마다 남고, 45초가 지난 문서도 지워지지 않습니다(보안 규칙상 남의 문서는 지울 수 없음).
+   별에 문서가 40개를 넘게 쌓이자, limit(40) 한 쿼리가 문서 이름 순서 앞쪽 40개만 돌려줘
+   뒤쪽 uid의 여행자(별님7234)가 다른 기기(별님6285) 화면에 보이지 않았습니다(초록숨별 53개).
+   보안 규칙이 쿼리당 limit 40을 넘지 못하게 하므로, 문서 이름 순서(__name__)로 40개씩 다음 쪽을
+   이어 붙여 읽습니다. 다음 쪽은 이전 쪽의 마지막 문서부터 다시 시작(startAt)하므로 중간에 문서가
+   늘거나 줄어도 빠지는 문서가 없고, 쪽 경계에서 겹치는 문서는 id로 한 번만 셉니다. */
+const PRESENCE_PAGE=40;
+const PRESENCE_MAX_PAGES=12;
+let presencePages=[];
+function stopPresencePages(){for(const off of presencePages){try{off&&off()}catch(e){}}presencePages=[]}
+function presencePageQuery(planet,startDoc){
+ const parts=[F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.orderBy(F.documentId())];
+ if(startDoc)parts.push(F.startAt(startDoc));
+ parts.push(F.limit(PRESENCE_PAGE));
+ return F.query(...parts);
+}
+/* 쪽마다 받은 접속 문서를 하나로 합칩니다(겹치는 문서는 id로 한 번만, 내 문서는 selfUpdatedAt으로). */
+export function mergePresencePages(pageDocs,selfUid=null){
+ const seen=new Set(),docs=[];let selfUpdatedAt=0;
+ for(const list of pageDocs||[]){
+  for(const d of list||[]){
+   if(!d||!d.id||seen.has(d.id))continue;seen.add(d.id);
+   if(selfUid&&d.id===selfUid){selfUpdatedAt=toMillis((d.data||{}).updatedAt);continue}
+   docs.push({id:d.id,data:d.data||{}});
+  }
+ }
+ return {docs,selfUpdatedAt};
+}
 export async function enterSharedPlanet(planet,onTravelers,{publishStats=false,intro=''}={}){
  if(!user||!db)throw Error('로그인이 필요해요');
  await exitSharedPlanet();
  activePlanet=planet;lastPos={x:0,z:0};presenceOptions={publishStats:!!publishStats,intro:String(intro||'')};
  await presenceWrite();
  timer=setInterval(()=>{presenceWrite().catch(e=>console.warn('접속 갱신 실패',e?.code||e))},PRESENCE_PING_MS);
- const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
- unsub=F.onSnapshot(q,s=>{
-  let selfUpdatedAt=0;const docs=[];
-  s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
+ const me=user.uid,pages=[];
+ function publish(){
+  const {docs,selfUpdatedAt}=mergePresencePages(pages,me);
   onTravelers(docs,null,selfUpdatedAt);
- },e=>onTravelers([],e,0));
+ }
+ function watchPage(index,startDoc){
+  if(index>=PRESENCE_MAX_PAGES)return;
+  presencePages[index]=F.onSnapshot(presencePageQuery(planet,startDoc),s=>{
+   pages[index]=s.docs.map(d=>({id:d.id,data:d.data()||{}}));
+   publish();
+   /* 이 쪽이 40개를 꽉 채웠으면 다음 쪽을 이어서 구독합니다(마지막 문서부터 다시 시작). */
+   if(s.docs.length>=PRESENCE_PAGE&&!presencePages[index+1])watchPage(index+1,s.docs[s.docs.length-1]);
+  },e=>onTravelers([],e,0));
+ }
+ watchPage(0,null);
  return true;
 }
 /* 접속을 지금 바로 한 번 더 남깁니다(화면으로 돌아왔을 때 등). */
@@ -477,7 +515,7 @@ export async function updateSharedPosition(x,z){
 export async function exitSharedPlanet(){
  activePlanet=null;lastPos={x:0,z:0};
  if(timer){clearInterval(timer);timer=null}
- if(unsub){unsub();unsub=null}
+ stopPresencePages();
  if(user&&db){try{await F.deleteDoc(presenceDoc())}catch(e){console.warn('여행자 공개 해제 실패',e?.code||e)}}
 }
 /* ── 짧은 인사(방명록) ─────────────────────────────────────────────────────
@@ -638,11 +676,15 @@ export async function linkEmailWithAnonymous(email,password){
 /* 패널을 열 때 구독과 별개로 목록을 한 번 즉시 읽습니다(구독이 끊겼거나 기기가 잠들었던 경우 대비). */
 export async function readSharedPlanet(planet){
  if(!user||!db||!planet)return null;
- const q=F.query(F.collection(db,'pposongPresence'),F.where('visible','==',true),F.where('planet','==',planet),F.limit(40));
- const s=await F.getDocs(q);
- let selfUpdatedAt=0;const docs=[];
- s.forEach(d=>{const data=d.data()||{};if(d.id===user.uid){selfUpdatedAt=toMillis(data.updatedAt);return}docs.push({id:d.id,data})});
- return {docs,selfUpdatedAt};
+ /* 한 쿼리에 40개까지만 받을 수 있으므로(보안 규칙) 다음 쪽을 이어 읽어 모두 모읍니다. */
+ let startDoc=null;const raw=[];
+ for(let page=0;page<PRESENCE_MAX_PAGES;page++){
+  const s=await F.getDocs(presencePageQuery(planet,startDoc));
+  for(const d of s.docs)raw.push({id:d.id,data:d.data()||{}});
+  if(s.docs.length<PRESENCE_PAGE)break;
+  startDoc=s.docs[s.docs.length-1];
+ }
+ return mergePresencePages([raw],user.uid);
 }
 
 /* 앱 네이티브가 페이지 로드 전에 넣어 둔 로그인 결과가 있으면 바로 처리합니다. */

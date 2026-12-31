@@ -9,7 +9,7 @@ import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=26';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=27';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -441,8 +441,8 @@ let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:st
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
 /* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
 chatDock=el('chatDock')?mountChatDock(el('chatDock'),{onSend:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),onClose:()=>endChat(),onError:msg=>notify(msg)}):null;
-function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
-function closePanel(){panelKind='';el('panel').hidden=true;el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
+function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('world').classList.add('panel-open');el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
+function closePanel(){panelKind='';el('panel').hidden=true;el('world').classList.remove('panel-open');el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
@@ -1566,6 +1566,28 @@ document.addEventListener('visibilitychange',()=>{
 });
 initializeSession().then(()=>{if(getSession().ready)stats(); if(!getSession().user)ensureGuestSession().catch(()=>null)});
 window.addEventListener('pagehide',()=>{exitSharedPlanet();musicStop()});
+/* ── 화면 맨 아래 자리 맞춤 (2026-12-31) ─────────────────────────────────────
+   대화 바가 하단 탭바(z-index 22) 뒤에 깔려 입력칸·보내기 버튼이 가려지던 문제를 막습니다.
+   탭바의 실제 높이(+아래 여백 8px)를 재어 CSS 변수(--tabbar-h)로 넣으면 대화 바가 그 위에 뜹니다.
+   화면 키보드가 올라오면(visualViewport 가 줄면) 그만큼(--kb-h) 대화 바를 더 올립니다.
+   안드로이드처럼 창 높이 자체가 줄어드는 경우(resize)에는 kb=0이 그대로 유지됩니다. */
+function syncBottomLayout(){
+ const world=el('world');if(!world)return;
+ const side=el('side');
+ const sideH=side&&side.getClientRects().length?Math.round(side.getBoundingClientRect().height):0;
+ world.style.setProperty('--tabbar-h',(sideH?sideH+8:0)+'px');
+ const vv=window.visualViewport,active=document.activeElement;
+ let kb=0;
+ if(vv&&active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+ world.classList.toggle('kb-open',kb>0);
+ world.style.setProperty('--kb-h',kb+'px');
+}
+window.addEventListener('resize',syncBottomLayout);
+window.addEventListener('orientationchange',()=>setTimeout(syncBottomLayout,150));
+if(window.visualViewport){window.visualViewport.addEventListener('resize',syncBottomLayout);window.visualViewport.addEventListener('scroll',syncBottomLayout)}
+document.addEventListener('focusin',()=>setTimeout(syncBottomLayout,60));
+document.addEventListener('focusout',()=>setTimeout(syncBottomLayout,60));
+syncBottomLayout();
 /* 1.0.4: 오늘의 추천 미션 배너 + 보상 상태 동기화(부스트가 켜져 있을 때만 1분마다, 그 밖에는 5분마다) */
 initTodayBanner();
 let lastRewardSync=0,rewardSyncUid='';

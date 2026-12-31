@@ -28,7 +28,8 @@
 // 2026-12-31: 회사 홈페이지에 펫멍 Go!(반려생활 서비스) 소개를 넣고 site.css를 v3로 올리며 CACHE v67로 올립니다.
 // 2026-12-31: 메인 히어로·공통 헤더에 펫멍 Go! 받기 버튼을 넣어 site.css를 v4로 올리며 CACHE v68로 올립니다.
 // 2026-12-31: 앱 시작 시 AdMob SDK 초기화·보상형 미리 불러오기 + 여행자 칩·쓰레기 칩 복구 — main.js v67, ad-reward.js v4, CACHE v69.
-const CACHE = 'pposong-live-v69-20261231-20261231';
+// 2026-12-31: 대화 바가 하단 탭바 뒤에 가려지던 문제·연속 40명 넘은 별에서 여행자 안 보이던 문제·패널 위로 뜨던 플로팅 버튼 수정 — main.js v68, data.js v27, style.css v30, CACHE v70.
+const CACHE = 'pposong-live-v70-20261231-20261231';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

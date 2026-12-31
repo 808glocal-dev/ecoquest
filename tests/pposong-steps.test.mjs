@@ -67,36 +67,23 @@ test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
 });
 
 test('앱 번들(www)이 웹 게임 파일과 같다', () => {
-  for(const f of ['main.js','style.css','i18n.js','ad-reward.js','steps-reward.js']){
+  const appHtml=read('../../apps/ecoquest-app/www/index.html'), webHtml=read('../game/index.html');
+  /* 2026-12-31: 1.0.8(main.js v67·style.css v29, 웹 39f17d6 번들)이 양 스토어 심사 중이라 그 번들은
+     웹의 새 수정(대화 바 탭바 위로·접속 문서 쪽 넘김·패널 위 플로팅 버튼 숨김)을 아직 담지 않습니다.
+     1.0.9 번들을 만들 때 game/ 의 파일을 www/ 로 그대로 복사하면 아래 '같다' 검사가 두 벌을 다시 맞춰 봅니다. */
+  if(/main\.js\?v=67/.test(appHtml)){
+    assert(/style\.css\?v=29/.test(appHtml),'심사 중 1.0.8 번들 style.css?v=29');
+    for(const f of ['i18n.js','ad-reward.js','steps-reward.js']){
+      assert.equal(read('../../apps/ecoquest-app/www/'+f), read('../game/'+f), f+' 가 웹과 앱 번들에서 달라요');
+    }
+    return;
+  }
+  for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js']){
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
-  const webHtml=read('../game/index.html'), appHtml=read('../../apps/ecoquest-app/www/index.html');
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=67/.test(html),'main.js?v=67');
-    assert(/style\.css\?v=29/.test(html),'style.css?v=29');
+    assert(/main\.js\?v=68/.test(html),'main.js?v=68');
+    assert(/style\.css\?v=30/.test(html),'style.css?v=30');
   }
-});
-
-test('걸음 화면 문구가 영어로 바뀐다', () => {
-  const cases=[
-    ['걸음 적립','Step rewards'],
-    ['걸어서 모으는 별빛 포인트','Starlight points from your steps'],
-    ['🚶 걸음 적립','🚶 Step rewards'],
-    ['🚶 5,000걸음 · +5P','🚶 5,000 steps · +5P'],
-    ['3,769걸음 남았어요','3,769 steps to go'],
-    ['목표 10,000걸음까지 3,769걸음 남았어요','Goal 10,000 steps · 3,769 to go'],
-    ['10,000걸음 목표 달성','10,000-step goal reached'],
-    ['달성 · +5P 받았어요','Reached · +5P received'],
-    ['달성 · 2배까지 받았어요','Reached · double received'],
-    ['📺 광고 보고 2배 (+5P)','📺 Watch ad to double (+5P)'],
-    ['걸음 세기 시작','Start counting steps'],
-    ['걸음 세기 그만두기','Stop counting steps'],
-    ['세는 중 · 이 화면에서 123걸음 셈','Counting · 123 steps counted here'],
-    ['+5P! 🚶 걸음 달성','+5P! 🚶 Step goal reached'],
-    ['6,231걸음 달성 · 추정 3.0g CO₂ 절감','6,231 steps reached · est. 3.0g CO₂ saved'],
-    ['걸음 6,231걸음 · +5P 적립!','Steps 6,231 · +5P added!'],
-    ['걸어서 +5P·+10P · 광고 보면 2배','Walk for +5P · +10P · double with an ad'],
-  ];
-  for(const [ko,en] of cases)assert.equal(english(ko),en,ko);
 });

@@ -247,7 +247,8 @@
 @media(prefers-reduced-motion:reduce){.bubble.pop{animation:none}}
 
 /* 2026-12-25: 화면 맨 아래 얇은 대화 바 — 최근 2~3줄 반투명 스트립 + 입력 한 줄 */
-.chat-dock{position:absolute;left:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b1a3052,#081326e6 42%);border-top:1px solid #ffffff26;backdrop-filter:blur(8px);pointer-events:auto}
+/* 2026-12-31: 대화 바를 하단 탭바(#side, z-index 22) 위로 올립니다. 탭바 높이는 main.js가 --tabbar-h로 넣고, 키보드가 올라오면 --kb-h만큼 더 올립니다. */
+.chat-dock{position:absolute;left:0;right:0;bottom:calc(var(--tabbar-h,58px) + 6px + env(safe-area-inset-bottom));z-index:26;display:flex;flex-direction:column;gap:6px;padding:7px 10px;background:linear-gradient(180deg,#0b1a3052,#081326e6 42%);border-top:1px solid #ffffff26;backdrop-filter:blur(8px);pointer-events:auto}
 .chat-dock[hidden]{display:none!important}
 .chat-dock-head{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px;color:#eaf6ff}
 .chat-dock-name{font-size:12.5px;font-weight:750;color:#f4fbff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
@@ -265,7 +266,8 @@
 .chat-dock-input:focus{border-color:#a8d8ff;box-shadow:0 0 0 2px #a8d8ff33}
 .chat-dock-send{flex:0 0 auto;height:40px;min-height:40px;padding:8px 14px;border-radius:13px;font-size:12.5px}
 .chat-dock-send:disabled{opacity:.5}
-#world.chat-open #actions{display:none!important}
+#world.chat-open #actions,#world.chat-open #touchPad,#world.chat-open #todayBanner{display:none!important}
+#world.kb-open .chat-dock{bottom:calc(var(--kb-h,0px) + 6px)}
 @media(max-height:720px){.chat-dock-log{max-height:calc(2 * 1.5em + 2px)}}
 @media(max-width:650px){.chat-dock{padding-left:8px;padding-right:8px}.chat-dock-send{padding:8px 12px}}
 
@@ -342,6 +344,8 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 #landBar #orbitBtn{position:static!important;padding:0 13px!important;font-size:13px!important}
 #landBar .pill[hidden]{display:none!important}
 #landBar .pill.accent{background:#eef8e9;color:#22483f;border-color:#d3e9d6;font-weight:800}
+/* 2026-12-31: 하단 탭 패널(미션·가방·지갑·함께·안내)이나 로그인 화면이 열려 있으면 별 위에 떠 있는 조작 버튼(우주로·오토·자동 수확·하단 행동 버튼)을 숨깁니다. 패널을 닫으면 다시 나타나요. */
+#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner{display:none!important}
 #actions{left:50%!important;right:auto!important;bottom:calc(66px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;max-width:calc(100vw - 24px)!important;z-index:16}
 .visitor-label.star-label{font-weight:600;padding:3px 9px;border-radius:12px}
 .visitor-label.star-label.locked{opacity:.55;color:#cfe0f2}

@@ -1,6 +1,6 @@
-import {renderAccountBody} from './account.js?v=5';
-import {renderAppLoginBody} from './app-login.js?v=5';
-import {initI18n,langRow} from './i18n.js?v=47';
+import {renderAccountBody} from './account.js?v=6';
+import {renderAppLoginBody} from './app-login.js?v=6';
+import {initI18n,langRow} from './i18n.js?v=48';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -9,7 +9,7 @@ import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage} from './data.js?v=27';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=28';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -19,6 +19,8 @@ import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,re
 import {mountStepsPanel,STEP_REWARD} from './steps-reward.js?v=1';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=2';
+/* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
+import {INVITE,mountInviteBox} from './invite.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -704,6 +706,18 @@ function renderWallet(){
   gift.append(makeElement('small','','모은 포인트로 기프티콘을 받을 수 있어요'));
   gift.append(makeButton('🎁 기프티콘 교환하기',renderGiftShop,{className:'primary'}));
   b.append(gift);
+ }
+ /* 💌 친구 초대(2026-12-31): 내 초대 링크를 복사·공유하고, 친구가 첫 미션을 하면 양쪽 +50P(서버 지급) */
+ {
+  const invite=makeElement('div','group');
+  invite.append(makeElement('strong','',`💌 친구 초대하고 +${INVITE.points}P 받기`));
+  invite.append(makeElement('small','',`친구가 내 링크로 들어와 첫 미션을 완료하면 나도 +${INVITE.points}P, 친구도 +${INVITE.points}P · 하루 ${INVITE.dailyCap}명까지`));
+  mountInviteBox(invite,{...rewardDeps,ensureInviteCode:async()=>{
+   let s=getSession();
+   if(!s.user){const g=await ensureGuestSession().catch(()=>null);if(!g)throw Error('초대 코드를 만들 수 없어요');s=getSession()}
+   return await ensureInviteCode();
+  }});
+  b.append(invite);
  }
  const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
  const hero=makeElement('div','wal-hero');
@@ -1455,6 +1469,9 @@ async function verifyPhoto(file){
   /* 1.0.4: 미션 기본 5P 팡팡 피드백 + 바로 광고 보고 2배(+5P) 버튼 */
   const baseP=Number(response?.point)||AD_REWARD.missionBasePoints;
   box.append(makeParagraph(`✨ +${baseP}P 적립 · 추정 ${co2.toFixed(2)}kg CO₂ 감축`,'reward-line'));
+  /* 2026-12-31: 친구 초대 보너스 — 초대받은 친구의 첫 미션에서 초대한 사람과 나에게 각각 +50P */
+  const inviteBonus=Number(response?.inviteBonus)||0;
+  if(inviteBonus>0)box.append(makeParagraph(`💌 친구 초대 보너스 +${inviteBonus}P! 초대한 친구에게도 +${inviteBonus}P를 드렸어요.`,'reward-line'));
   popReward(`+${baseP}P! 🌿`, `약 ${co2.toFixed(2)}kg CO₂ 절감 (추정)`);
   mountMissionDouble(box,{makeElement,makeButton,notify,getSession,fetchProfile,ensureGuestSession,login},{missionId:mid,co2Kg:co2,basePoints:baseP});
   markTodayDone(mid);refreshTodayBanner();
@@ -1576,6 +1593,10 @@ function syncBottomLayout(){
  const side=el('side');
  const sideH=side&&side.getClientRects().length?Math.round(side.getBoundingClientRect().height):0;
  world.style.setProperty('--tabbar-h',(sideH?sideH+8:0)+'px');
+ /* 2026-12-31: 오늘의 추천 미션 배너가 #actions(여행자 칩·쓰레기 칩) 바로 위에 오도록 #actions 실제 높이를 넣습니다. */
+ const actions=el('actions');
+ const actionsH=actions&&actions.getClientRects().length?Math.round(actions.getBoundingClientRect().height):0;
+ world.style.setProperty('--actions-h',actionsH+'px');
  const vv=window.visualViewport,active=document.activeElement;
  let kb=0;
  if(vv&&active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
@@ -1587,9 +1608,28 @@ window.addEventListener('orientationchange',()=>setTimeout(syncBottomLayout,150)
 if(window.visualViewport){window.visualViewport.addEventListener('resize',syncBottomLayout);window.visualViewport.addEventListener('scroll',syncBottomLayout)}
 document.addEventListener('focusin',()=>setTimeout(syncBottomLayout,60));
 document.addEventListener('focusout',()=>setTimeout(syncBottomLayout,60));
+/* 버튼이 켜지고 꺼질 때(#actions 높이 변화·패널 열림)도 배너 자리를 다시 맞춥니다. */
+try{const ro=new ResizeObserver(syncBottomLayout);const act=el('actions');if(act)ro.observe(act)}catch(e){}
 syncBottomLayout();
 /* 1.0.4: 오늘의 추천 미션 배너 + 보상 상태 동기화(부스트가 켜져 있을 때만 1분마다, 그 밖에는 5분마다) */
 initTodayBanner();
+/* 친구 초대 링크(?ref=)로 들어온 코드를 로그인(익명 포함) 뒤 내 회원 문서에 한 번만 남깁니다(2026-12-31). */
+let inviteRefChecked='';
+observeSession(({user,profile,ready})=>{
+ if(!ready||!user||!profile)return;
+ if(!pendingInviteRef())return;
+ const key=user.uid+'|'+String(profile.refCode||'')+'|'+String(profile.referralRewarded||'')+'|'+String(profile.missionCount||0);
+ if(inviteRefChecked===key)return;
+ inviteRefChecked=key;
+ applyPendingInviteRef().then(res=>{
+  if(!res)return;
+  if(res.status==='applied')notify(`🎉 친구 초대 링크로 들어왔어요! 첫 미션을 완료하면 +${INVITE.points}P를 받아요.`);
+  else if(res.status==='existing')notify('초대 링크를 확인했어요. 초대 보상은 첫 미션을 하는 새 친구에게만 드려요.');
+  else if(res.status==='self')notify('내 초대 링크로는 보상을 받을 수 없어요.');
+  else if(res.status==='invalid')notify('초대 코드를 찾을 수 없어요.');
+  else if(res.status==='error')inviteRefChecked='';
+ }).catch(()=>{inviteRefChecked=''});
+});
 let lastRewardSync=0,rewardSyncUid='';
 function rewardSyncTick(force=false){
  if(document.visibilityState!=='visible')return;

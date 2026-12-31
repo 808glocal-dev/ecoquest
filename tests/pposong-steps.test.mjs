@@ -83,7 +83,7 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=68/.test(html),'main.js?v=68');
-    assert(/style\.css\?v=30/.test(html),'style.css?v=30');
+    assert(/main\.js\?v=69/.test(html),'main.js?v=69');
+    assert(/style\.css\?v=31/.test(html),'style.css?v=31');
   }
 });

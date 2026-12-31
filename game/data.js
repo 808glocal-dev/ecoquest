@@ -1,11 +1,31 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
-import {getLang} from './i18n.js?v=41';
+import {getLang} from './i18n.js?v=48';
+import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=1';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
 export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});return()=>listeners.delete(fn)}
+/* ── 친구 초대 링크(?ref=코드) (2026-12-31) ──────────────────────────────────
+   초대 링크로 들어오면 코드를 이 기기에 저장해 두었다가, 로그인(익명 포함) 뒤
+   내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 포인트 지급은 서버가 합니다
+   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +50P). */
+function readStoredInviteRef(){try{return normalizeInviteCode(typeof localStorage!=='undefined'?localStorage.getItem(INVITE.storageKey)||'':'')}catch(e){return ''}}
+function storeInviteRef(code){try{if(typeof localStorage==='undefined')return;if(code)localStorage.setItem(INVITE.storageKey,code);else localStorage.removeItem(INVITE.storageKey)}catch(e){}}
+function captureInviteRefFromLocation(){
+ try{
+  if(typeof location==='undefined')return '';
+  const code=readInviteRef(location.search||'');
+  if(!code)return '';
+  storeInviteRef(code);
+  /* 주소창의 ?ref= 는 지워서 새로고침해도 같은 주소가 계속 남지 않게 합니다. */
+  try{const u=new URL(location.href);u.searchParams.delete('ref');if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  return code;
+ }catch(e){return ''}
+}
+captureInviteRefFromLocation();
+export function pendingInviteRef(){return readStoredInviteRef()}
 /* ── 로그인 상태 유지·멈춤 방지 (2026-12-27) ──────────────────────────────
    · 앱 껍데기(iOS WKWebView capacitor://localhost)에서는 Firebase 기본 IndexedDB 저장이
      로그인 중 멈추거나 앱을 껐다 켤 때 세션을 잃는 일이 있어(이용자 신고 12-27),
@@ -424,6 +444,41 @@ export async function sendPasswordReset(email){
 export async function logout(){try{if(auth)await A.signOut(auth)}finally{await clearAuthMirror()}}
 export async function fetchProfile(){if(!user||!db)return null;const s=await F.getDoc(F.doc(db,'users',user.uid));profile=s.exists()?s.data():null;emit();return profile}
 export function getSession(){return{user,profile,ready}}
+/* 내 초대 코드(users/{uid}.inviteCode) — 없으면 만들어 저장하고 돌려줍니다. */
+export async function ensureInviteCode(){
+ if(!user||!db)return null;
+ const ref=F.doc(db,'users',user.uid);
+ for(let attempt=0;attempt<4;attempt++){
+  const snap=await F.getDoc(ref);
+  if(!snap.exists()){try{await ensureProfileDocumentOnce(user,'')}catch(e){}}
+  const cur=normalizeInviteCode(snap.exists()?snap.get('inviteCode'):'');
+  if(cur){if(profile)profile.inviteCode=cur;return cur}
+  const code=generateInviteCode();
+  /* 다른 사람이 이미 쓰는 코드면 다시 뽑습니다(읽기는 로그인 회원에게 허용). */
+  try{const taken=await F.getDocs(F.query(F.collection(db,'users'),F.where('inviteCode','==',code),F.limit(1)));if(!taken.empty)continue}catch(e){console.warn('[invite] 코드 겹침 확인을 못 했어요',e?.code||e)}
+  await F.updateDoc(ref,{inviteCode:code});
+  if(profile)profile.inviteCode=code;
+  return code;
+ }
+ throw Error('초대 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+}
+/* ?ref= 로 저장해 둔 초대 코드를 내 회원 문서에 한 번만 남깁니다. */
+export async function applyPendingInviteRef(){
+ const code=readStoredInviteRef();if(!code)return null;
+ if(!user||!db||!profile)return null;
+ if(profile.referralRewarded||normalizeInviteCode(profile.refCode)){storeInviteRef('');return {status:'already',code}}
+ if(Number(profile.missionCount||0)>0){storeInviteRef('');return {status:'existing',code}}
+ try{
+  const q=F.query(F.collection(db,'users'),F.where('inviteCode','==',code),F.limit(2));
+  const snap=await withTimeout(F.getDocs(q),6000,'');
+  if(snap.empty){storeInviteRef('');return {status:'invalid',code}}
+  if(snap.size>1||snap.docs[0].id===user.uid){storeInviteRef('');return {status:snap.docs[0].id===user.uid?'self':'invalid',code}}
+  await withTimeout(F.updateDoc(F.doc(db,'users',user.uid),{refCode:code}),6000,'');
+  profile={...profile,refCode:code};emit();
+  storeInviteRef('');
+  return {status:'applied',code};
+ }catch(e){console.warn('[invite] 초대 코드를 저장하지 못했어요',e?.code||e);return {status:'error',code}}
+}
 export async function loadMyRecords(){if(!user||!db)return [];const q=F.query(F.collection(db,'missionLogs'),F.where('uid','==',user.uid),F.limit(100));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))}
 export async function getGlobal(){if(!db)return null;const d=await F.getDoc(F.doc(db,'stats','global'));return d.exists()?d.data():null}
 export async function submitVerifiedMission(missionId,imageBase64){if(!user){try{await ensureGuestSession()}catch(e){}}if(!user)throw Error('지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.');if(!profile){try{await ensureProfileDocumentOnce(user,'')}catch(e){}}let token=await user.getIdToken();let response=await fetch((isAppShell()?SITE_ORIGIN:'')+'/api/pposong-verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({missionId,imageBase64})});let data=await response.json().catch(()=>({error:'서버 응답을 읽을 수 없어요'}));if(!response.ok)throw Error(data.error||data.comment||'인증 실패');/* 서버에는 이미 저장됐으므로, 회원 정보 읽기가 실패해도 결과는 그대로 돌려줍니다. */try{await fetchProfile()}catch(e){console.warn('회원 정보 새로고침 실패',e)}return data}

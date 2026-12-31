@@ -137,7 +137,7 @@ test('화면: 계정과 로그인 패널에 구글·카카오 버튼, 기록 지
   assert(appLogin.includes("['signin', '로그인'], ['signup', '회원가입'], ['link', '기록 지키기']"), '세 탭 모두 늘 보임');
   assert(appLogin.includes("if (mode === 'signin' || mode === 'link')"), '기록 지키기 화면에도 비밀번호 찾기');
   const account = read('../game/account.js');
-  assert(account.includes("from './app-login.js?v=5'"), 'account.js 가 간편 버튼을 같이 씁니다');
+  assert(account.includes("from './app-login.js?v=6'"), 'account.js 가 간편 버튼을 같이 씁니다');
   assert(account.includes('renderSocialButtons(host, { onSocial: o.onSocial, link: true })'), '익명(내 정보) 화면에도 간편 로그인 버튼');
   const main = read('../game/main.js');
   assert(main.includes('async function handleSocialLogin('), 'handleSocialLogin');

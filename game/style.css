@@ -323,7 +323,10 @@
 .reward-pop strong{font-size:24px;font-weight:900;color:#c6ffd9;text-shadow:0 2px 10px #04121f;letter-spacing:.3px}
 .reward-pop small{font-size:12px;font-weight:700;color:#e7fff1;opacity:.92}
 @keyframes rewardPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.55)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.10)}28%{transform:translate(-50%,-50%) scale(.98)}78%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-86%) scale(.94)}}
-.today-banner{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;width:min(430px,calc(100vw - 24px));padding:9px 10px 9px 14px;border-radius:18px;background:linear-gradient(180deg,rgba(19,48,72,.94),rgba(9,20,40,.94));border:1px solid rgba(143,240,178,.42);box-shadow:0 8px 26px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+/* 2026-12-31: 오늘의 추천 미션 배너(#todayBanner)가 #actions 의 여행자 칩·쓰레기 칩과 화면 아래 가운데에서 겹치던 문제.
+   배너를 #actions 바로 위로 올리고, #actions 실제 높이(--actions-h, main.js syncBottomLayout 이 잰다)만큼 더 띄웁니다.
+   버튼이 켜져 #actions 가 두 줄이 되어도 배너가 그만큼 올라가 겹치지 않습니다. */
+.today-banner{position:fixed;left:50%;bottom:calc(66px + var(--actions-h, 40px) + 10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:17;display:flex;align-items:center;gap:10px;width:min(430px,calc(100vw - 24px));padding:9px 10px 9px 14px;border-radius:18px;background:linear-gradient(180deg,rgba(19,48,72,.94),rgba(9,20,40,.94));border:1px solid rgba(143,240,178,.42);box-shadow:0 8px 26px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
 .today-banner[hidden]{display:none}
 .today-banner .today-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
 .today-banner .today-text strong{font-size:12px;font-weight:800;color:#a9ecd0}
@@ -377,6 +380,11 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 /* 2026-12-29 · 포인트 기프티콘 교환 */
 .gift-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .gift-actions .pill{margin-top:0;padding:8px 12px;border-radius:12px;font-size:12px}
+/* 2026-12-31 · 친구 초대(지갑 화면 안) */
+.invite-box{display:grid;gap:6px}
+.invite-link{margin:2px 0;padding:10px 12px;border-radius:12px;background:#081125cc;border:1px dashed #a8f0c688;color:#eafff2;font-size:12.5px;font-weight:700;word-break:break-all;user-select:all}
+.invite-actions{margin-top:0}
+.invite-note{font-size:11px;line-height:1.5;color:#a9c7d8}
 .gift-pin{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:#081125cc;border:1px dashed #a8f0c688;color:#eafff2;font-size:19px;font-weight:900;letter-spacing:.08em;text-align:center;user-select:all;word-break:break-all}
 .item.gift-result{border-color:#a8f0c6aa;background:#1d4a3a44}
 

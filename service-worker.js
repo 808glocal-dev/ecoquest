@@ -29,7 +29,8 @@
 // 2026-12-31: 메인 히어로·공통 헤더에 펫멍 Go! 받기 버튼을 넣어 site.css를 v4로 올리며 CACHE v68로 올립니다.
 // 2026-12-31: 앱 시작 시 AdMob SDK 초기화·보상형 미리 불러오기 + 여행자 칩·쓰레기 칩 복구 — main.js v67, ad-reward.js v4, CACHE v69.
 // 2026-12-31: 대화 바가 하단 탭바 뒤에 가려지던 문제·연속 40명 넘은 별에서 여행자 안 보이던 문제·패널 위로 뜨던 플로팅 버튼 수정 — main.js v68, data.js v27, style.css v30, CACHE v70.
-const CACHE = 'pposong-live-v70-20261231-20261231';
+// 2026-12-31: 오늘의 추천 미션 배너와 여행자 칩이 겹치던 자리 정리(배너를 #actions 위로) + 친구 초대 링크·+50P 보상(지갑 화면) — main.js v69, data.js v28, i18n.js v48, style.css v31, invite.js v1, app-login.js v6, CACHE v71.
+const CACHE = 'pposong-live-v71-20261231-20261231';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

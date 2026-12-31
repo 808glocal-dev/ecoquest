@@ -104,14 +104,15 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-30: 로그인 화면 deel. 스타일 개편 — main.js v66, style.css v29, i18n.js v47, app-login.js v5, account.js v5, CACHE v66 */
   /* 2026-12-31: 앱 시작 시 AdMob SDK 초기화·보상형 미리 불러오기 + 여행자 칩·쓰레기 칩 복구 — main.js v67, ad-reward.js v4, CACHE v69 */
   /* 2026-12-31: 대화 바 탭바 위로·연속 40명 넘은 별 여행자 안 보임·패널 위 플로팅 버튼 숨김 — main.js v68, data.js v27, style.css v30, CACHE v70 */
+  /* 2026-12-31: 오늘의 추천 미션 배너를 여행자 칩 위로 + 친구 초대 링크·+50P 보상 — main.js v69, data.js v28, i18n.js v48, style.css v31, invite.js v1, app-login.js v6, account.js v6, CACHE v71 */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
-  assert(game.includes('./main.js?v=68'),'game/index.html main.js v68');
-  assert(main.includes("from './i18n.js?v=47'"),'main.js i18n.js v47');
-  assert(main.includes("from './data.js?v=27'"),'main.js data.js v27');
+  assert(game.includes('./main.js?v=69'),'game/index.html main.js v69');
+  assert(main.includes("from './i18n.js?v=48'"),'main.js i18n.js v48');
+  assert(main.includes("from './data.js?v=28'"),'main.js data.js v28');
   assert(main.includes("from './ad-reward.js?v=4'"),'main.js ad-reward.js v4');
-  assert(main.includes("from './account.js?v=5'"),'main.js account.js v4');
-  assert(main.includes("from './app-login.js?v=5'"),'main.js app-login.js v4');
+  assert(main.includes("from './account.js?v=6'"),'main.js account.js v6');
+  assert(main.includes("from './app-login.js?v=6'"),'main.js app-login.js v6');
   assert(main.includes("from './steps-reward.js?v=1'"),'main.js steps-reward.js v1');
   assert(main.includes("from './gifticon.js?v=2'"),'main.js gifticon.js v2');
-  assert(/pposong-live-v70-\d{8}/.test(sw),'service-worker CACHE v70');
+  assert(/pposong-live-v71-\d{8}/.test(sw),'service-worker CACHE v71');
 });

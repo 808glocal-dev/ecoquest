@@ -94,12 +94,13 @@ test('기존 로그인 사용자도 로그인 창 없이 바로 시작한다 —
   assert(main.includes("onDone:(user,m)=>{notify(m==='link'?'이메일을 연결했어요. 이제 기기를 바꿔도 기록이 남아요.':m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='link';renderAccount()}"), '로그인 후 계정 화면에 원래 기록을 보여 줍니다');
 
   /* ④ 1.0.3 에서 올라온 기기도 같은 화면 코드를 쓰므로 같은 흐름이다(가능하면 앱 저장소 값 확인).
-     2026-12-29: 1.0.4 → 1.0.7(versionCode 8)로 올라갔고, 2026-12-31: 1.0.8(versionCode 9)로 올라갔습니다. */
+     2026-12-29: 1.0.4 → 1.0.7(versionCode 8)로 올라갔고, 2026-12-31: 1.0.8(versionCode 9)로 올라갔습니다.
+     2026-12-31: 1.0.9 준비(release/1.0.9-prep, versionCode 10)로 웹 번들을 동기화했습니다(빌드·제출은 안 함). */
   const appGradle = new URL('../../apps/ecoquest-app/android/app/build.gradle', import.meta.url);
   if (fs.existsSync(appGradle)) {
     const gradle = fs.readFileSync(appGradle, 'utf8');
     assert(/versionCode (\d+)\b/.test(gradle) && /versionName "1\.0\.\d+"/.test(gradle), '앱 저장소: versionCode / versionName');
     const vc = Number(/versionCode (\d+)/.exec(gradle)[1]); const vn = /versionName "(1\.0\.\d+)"/.exec(gradle)[1];
-    assert(vc >= 9 && vn === '1.0.8', '앱 저장소: versionCode 9 / versionName 1.0.8');
+    assert(vc >= 10 && vn === '1.0.9', '앱 저장소: versionCode 10 / versionName 1.0.9');
   }
 });

@@ -920,6 +920,19 @@ const EXACT={
  '💄 올리브영 1만원권 · 10,000P':'💄 Olive Young ₩10,000 Gift Card · 10,000P',
  '🛍️ 다이소 모바일금액권 1만원 · 10,000P':'🛍️ Daiso Mobile Gift Card ₩10,000 · 10,000P',
  '☕ 투썸플레이스 1만원권 · 10,000P':'☕ Twosome Place ₩10,000 Gift Card · 10,000P',
+ /* 2026-12-31 · 친구 초대 링크(지갑 화면 안) */
+ '📋 링크 복사':'📋 Copy link',
+ '📤 공유하기':'📤 Share',
+ '초대 링크를 준비하고 있어요…':'Preparing your invite link…',
+ '초대 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.':'Could not create your invite link. Please try again in a moment.',
+ '다시 시도':'Try again',
+ '초대 링크를 복사했어요! 친구에게 붙여넣어 보내 주세요.':'Invite link copied! Paste it and send it to a friend.',
+ '링크를 복사하지 못했어요. 길게 눌러 직접 복사해 주세요.':'Could not copy the link. Press and hold to copy it yourself.',
+ '공유 창을 열 수 없어 링크를 복사했어요. 친구에게 붙여넣어 보내 주세요.':'The share sheet is not available, so the link was copied. Paste it and send it to a friend.',
+ '초대한 사람과 초대받은 친구 모두 첫 미션 1회에 한 번만 받을 수 있고, 자기 자신은 초대할 수 없어요.':'Both of you can get it only once, on the first mission, and you cannot invite yourself.',
+ '초대 링크를 확인했어요. 초대 보상은 첫 미션을 하는 새 친구에게만 드려요.':'Invite link checked. The invite reward is only for new friends on their first mission.',
+ '내 초대 링크로는 보상을 받을 수 없어요.':'You cannot get a reward from your own invite link.',
+ '초대 코드를 찾을 수 없어요.':'Could not find that invite code.',
  ...MISSION_KEYWORDS,
  ...NAMES,
 };
@@ -1126,6 +1139,11 @@ const PATTERNS=[
  ['^주문번호 ([\\dA-Za-z-]+)$', 'Order No. {1}'],
  ['^(\\S+) (\\S+) · (.+?)(?:\\u3000✓ (\\d+)회)?$', (e,w,n,c)=>`${e} ${tr(w)} · ${tr(n)}${c?` · ✓ ${c}×`:''}`],
  ['^✓ (\\d+)회$', '{1}×'],
+ /* 2026-12-31 · 친구 초대 */
+ ['^💌 친구 초대하고 \\+(\\d+)P 받기$', '💌 Invite a friend and get +{1}P'],
+ ['^친구가 내 링크로 들어와 첫 미션을 완료하면 나도 \\+(\\d+)P, 친구도 \\+(\\d+)P · 하루 (\\d+)명까지$', 'When a friend joins with your link and completes a first mission, you get +{1}P and they get +{2}P · up to {3} a day'],
+ ['^🎉 친구 초대 링크로 들어왔어요! 첫 미션을 완료하면 \\+(\\d+)P를 받아요\\.$', '🎉 You came in through a friend’s invite link! Complete your first mission to get +{1}P.'],
+ ['^💌 친구 초대 보너스 \\+(\\d+)P! 초대한 친구에게도 \\+(\\d+)P를 드렸어요\\.$', '💌 Invite bonus +{1}P! The friend who invited you also got +{2}P.'],
  /* 안내 문단처럼 앞에 '✦ '이 붙은 글 */
  ['^✦ (.+)$', (a)=>`✦ ${tr(a)}`],
 ];

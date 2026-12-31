@@ -336,3 +336,34 @@ footer .legal a{white-space:nowrap}
 
 /* ── 앵커로 들어올 때 붙어 있는 헤더에 제목이 가리지 않도록 ── */
 section[id],main[id]{scroll-margin-top:76px}
+
+/* ── 펫멍 Go! (반려생활 서비스) ── */
+.grid.apps{grid-template-columns:1fr}
+.grid.apps + .grid{margin-top:16px}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.card .tags .tag{margin-bottom:0}
+.card .tag.status{background:#fff;border:1px solid #c9d6cd;color:#41544b}
+.app-head{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.app-head img{flex:none;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.app-head h3{margin:0}
+.pet-hero{display:grid;gap:24px;align-items:center}
+.pet-title-row{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.pet-title-row img{flex:none;width:64px;height:64px;border-radius:16px;border:1px solid var(--line);background:#fff;box-shadow:0 8px 18px rgba(23,64,42,.12)}
+.pet-title-row h2{margin:0}
+.pet-slogan{margin:0 0 12px;font-size:clamp(17.5px,3.6vw,21px);font-weight:700;letter-spacing:-.02em;line-height:1.5;color:var(--ink)}
+.pet-shot{margin:0;justify-self:center;width:min(232px,64vw)}
+.pet-shot img{width:100%;height:auto;border-radius:22px;border:1px solid var(--line);box-shadow:0 16px 36px rgba(23,64,42,.14)}
+.pet-shot figcaption{margin-top:10px;font-size:13px;line-height:1.6;color:#5f6b64;text-align:center}
+.who-grid.three{grid-template-columns:1fr}
+.pet-notice{margin:0 0 18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:18px 20px}
+.pet-notice strong{display:block;margin-bottom:6px;font-size:16.5px;color:var(--ink)}
+.pet-notice p{margin:0;color:var(--body);font-size:14.5px;line-height:1.75}
+.pet-caution{margin:16px 0 0;font-size:13.5px;color:#5f6b64}
+@media(min-width:720px){
+  .grid.apps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pet-hero{grid-template-columns:1.25fr .75fr;gap:34px}
+  .pet-shot{width:min(240px,100%)}
+}
+@media(min-width:820px){
+  .who-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

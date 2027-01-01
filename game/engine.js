@@ -238,6 +238,78 @@ function cottageGeo(roofC){
  return mergeParts(parts);
 }
 
+
+/* ── 1.7.0(2027-01-02): 별마다 큰 3D 상점 건물 ────────────────────────────────
+   착륙 지점 오른쪽 앞(내 집 푯말 반대편)에 별 테마 색의 아기자기한 상점을 세웁니다.
+   몸통(벽·지붕·줄무늬 차양·간판·문·화분)과 빛(따뜻한 쇼윈도·전구·간판 아이콘)을
+   각각 mergeParts 메쉬 하나로 합쳐 그리기 횟수를 2번으로 아낍니다. */
+const SHOP_THEMES={
+ forest:{wall:0xf4eedb,roof:0x4f9b78,trim:0x8d6b54,accent:0x7bc98f,awningA:0x5aa87c,awningB:0xfff6e3,glow:0xffe7a6,door:0x7d5b45,pot:0xc98d66,leaf:0x79c48f,icon:0x86d59b},
+ ocean:{wall:0xfaf1e2,roof:0x4a9ec4,trim:0x7d8e9a,accent:0xef9bb0,awningA:0x5cb8da,awningB:0xfff8ea,glow:0xffe8b0,door:0x7e6c60,pot:0xe2b48f,leaf:0x87cdd6,icon:0xef9bb0},
+ wind:{wall:0xf7f3fb,roof:0x9a89c8,trim:0x8c82a0,accent:0xc9b9ef,awningA:0xb9a6e3,awningB:0xffffff,glow:0xfff1c4,door:0x7e6f96,pot:0xc7a8c9,leaf:0x9fce9f,icon:0xd6c6f5},
+ home:{wall:0xfbf0e2,roof:0xd98476,trim:0x9a705d,accent:0xf4b39a,awningA:0xe89a84,awningB:0xfff4e4,glow:0xffe1a3,door:0x8d614e,pot:0xc88e6d,leaf:0x95c49a,icon:0xffc09a},
+ food:{wall:0xfbf3db,roof:0xd79a4c,trim:0x97734b,accent:0xf4c75f,awningA:0xe8b354,awningB:0xfff7e6,glow:0xffe6a8,door:0x83603f,pot:0xb98860,leaf:0x9cc474,icon:0xf2c04f},
+ sharing:{wall:0xf7f2f9,roof:0x8d86c8,trim:0x7d7f99,accent:0xd7a9e8,awningA:0xa79de0,awningB:0xfff8ff,glow:0xffe9b8,door:0x74678b,pot:0xcfa7c8,leaf:0x95c8b5,icon:0xd9a9e8},
+ quiet:{wall:0xe9eef8,roof:0x435a88,trim:0x5d6c8a,accent:0xf6d77a,awningA:0x526a9e,awningB:0xf3f1ff,glow:0xffedb5,door:0x5b617c,pot:0x8f9cc0,leaf:0x89b5c9,icon:0xf6d77a}
+};
+export const PLANET_SHOPS=Object.freeze({x:5.6,z:0.2,stationZ:2.7});
+function planetShopBodyGeo(t){
+ const r=rboxGeo(),rf=roofGeo(),sph=uvSphere(12,16),cyl=latheGeo(PROFILE.cylinder,16),bl=blobGeo(77,10,14);
+ const C=(h)=>rgb(h),p=[];
+ /* 기단·벽·나무 하단 몰딩·모서리 기둥 */
+ p.push({g:r,p:[0,.3,0],s:[5.0,.6,3.8],c:C(t.trim)});
+ p.push({g:r,p:[0,.68,0],s:[4.7,.2,3.5],c:C(t.wall)});
+ p.push({g:r,p:[0,2.1,0],s:[4.5,3.05,3.3],c:C(t.wall)});
+ p.push({g:r,p:[0,.9,1.68],s:[4.4,.55,.14],c:C(t.trim)});
+ for(const x of [-2.2,2.2])p.push({g:r,p:[x,2.1,1.62],s:[.22,3.0,.22],c:C(t.trim)});
+ /* 둥근 지붕·지붕 마루·굴뚝 */
+ p.push({g:rf,p:[0,4.15,0],s:[5.4,1.5,4.15],c:C(t.roof)});
+ p.push({g:r,p:[0,4.93,0],s:[.55,.2,3.35],c:C(t.roof)});
+ p.push({g:r,p:[1.5,4.95,-.7],s:[.55,1.0,.55],c:C(t.trim)});
+ p.push({g:r,p:[1.5,5.47,-.7],s:[.72,.14,.72],c:C(t.roof)});
+ /* 간판 판대·간판 바탕 */
+ p.push({g:r,p:[0,3.17,1.84],s:[2.65,.74,.14],c:C(t.trim)});
+ p.push({g:r,p:[0,3.17,1.93],s:[2.3,.46,.08],c:C(0xfff9ec)});
+ /* 줄무늬 차양 7칸 + 둥근 물결 끝 */
+ for(let k=0;k<7;k++){
+  const x=-1.92+k*.64,ac=k%2?t.awningB:t.awningA;
+  p.push({g:r,p:[x,2.78,2.22],s:[.65,.13,1.28],rx:.16,c:C(ac)});
+  p.push({g:bl,p:[x,2.57,2.78],s:[.31,.17,.22],c:C(ac)});
+ }
+ /* 큰 쇼윈도 틀·창살·선반 */
+ for(const x of [-1.35,1.35]){
+  p.push({g:r,p:[x,1.92,1.68],s:[1.45,1.36,.12],c:C(t.trim)});
+  p.push({g:r,p:[x,1.92,1.775],s:[.08,1.16,.04],c:C(t.trim)});
+  p.push({g:r,p:[x,1.92,1.78],s:[1.18,.08,.04],c:C(t.trim)});
+  p.push({g:r,p:[x,1.18,1.82],s:[1.6,.12,.34],c:C(t.trim)});
+ }
+ /* 둥근 아치 문·문판·계단 */
+ p.push({g:r,p:[0,1.25,1.68],s:[1.15,1.78,.16],c:C(t.door)});
+ p.push({g:sph,p:[0,2.12,1.68],s:[1.15,.62,.16],c:C(t.door)});
+ p.push({g:r,p:[0,1.05,1.78],s:[.78,1.35,.06],c:C(0xb08a6e)});
+ p.push({g:r,p:[0,.42,2.02],s:[1.5,.18,.55],c:C(t.trim)});
+ /* 문 양옆 화분과 잎·꽃 */
+ for(const x of [-2.15,2.15]){
+  p.push({g:cyl,p:[x,.78,1.85],s:[.66,.6,.66],c:C(t.pot)});
+  p.push({g:cyl,p:[x,1.1,1.85],s:[.78,.14,.78],c:C(t.trim)});
+  p.push({g:bl,p:[x,1.45,1.85],s:[.43,.46,.43],c:C(t.leaf)});
+  p.push({g:bl,p:[x-.12,1.62,1.85],s:[.3,.32,.3],c:C(t.leaf)});
+  p.push({g:sph,p:[x+.1,1.72,1.92],s:[.16,.16,.16],c:C(t.accent)});
+ }
+ return mergeParts(p);
+}
+function planetShopGlowGeo(t){
+ const r=rboxGeo(),sph=uvSphere(12,16),p=[];
+ /* 따뜻한 쇼윈도 유리 두 장 + 문 유리 */
+ for(const x of [-1.35,1.35])p.push({g:r,p:[x,1.92,1.72],s:[1.2,1.14,.06],c:rgb(t.glow)});
+ p.push({g:r,p:[0,1.58,1.82],s:[.46,.5,.05],c:rgb(t.glow)});
+ /* 처마 밑 전구 8개 */
+ for(let k=0;k<8;k++){const x=-1.9+k*.543;p.push({g:sph,p:[x,3.02,1.99],s:[.11,.11,.11],c:rgb(k%2?0xfff3c9:t.glow)});}
+ /* 간판 아이콘 — 가운데 큰 점 + 양옆 작은 점 */
+ p.push({g:sph,p:[0,3.18,1.99],s:[.22,.22,.12],c:rgb(t.icon)});
+ for(const x of [-.55,.55])p.push({g:sph,p:[x,3.18,1.99],s:[.11,.11,.1],c:rgb(t.accent)});
+ return mergeParts(p);
+}
 /* ── 1.6.2(2027-01-02): 초록숨별 바닥 퀄리티 — 잔디 뭉치·들꽃 군락·돌길·꽃가루 ──────────────
    한 메쉬에 여러 조각을 합쳐(mergeParts) 한 구역에 한두 번의 그리기로 끝나게 해 모바일에서도 가볍습니다. */
 function tuftGeo(){
@@ -450,7 +522,7 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=7';
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=8';
 /* 1.6.2(2027-01-02): 레어·한정 기능성 5종 — 착용한 옷의 실제 효과(이동 속도·부유·자석·바구니·잔상·아우라·줍기 이펙트)를 옷장 한 곳에서 읽습니다. */
 import {lookEffects} from './wardrobe.js?v=3';
 /* 2026-12-28 — 처음에는 별 하나만 열었지만, 2027-01-02(1.6.0) 사용자 지시 "별 다 열어줘야겠네"로
@@ -1273,7 +1345,30 @@ void main(){
   /* 2027-01-02(1.6.0): 🏡 내 집 진입 — 별 시작 지점 근처 나무 푯말(모든 별에 자동 생성). 푯말 그림은 spawnCozySign 이 그리고,
      addStation 은 다가갔을 때 '🏡 내 집 들어가기' 안내(상호작용)만 맡습니다. */
   this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,'cozy');
+  /* 1.7.0: 별마다 큰 3D 상점 — 착륙 지점 오른쪽 앞(내 집 푯말 반대편)에 테마별 상점 건물과 입구 스테이션. */
+  this.spawnPlanetShop(this.world.id,PLANET_SHOPS.x,PLANET_SHOPS.z);this.addStation(94,[PLANET_SHOPS.x,PLANET_SHOPS.stationZ],null,'planetshop');
  }
+/* ── 1.7.0: 별마다 큰 3D 상점 건물(테마 색은 SHOP_THEMES) ── */
+spawnPlanetShop(worldId,x,z){
+ const theme=SHOP_THEMES[worldId]||SHOP_THEMES.forest,y=this.ground(x,z),key='planetShop_'+worldId;
+ if(this.gl&&this.geos){
+  if(!this.geos[key+'_body'])this.geos[key+'_body']=this.makeGeo(planetShopBodyGeo(theme));
+  if(!this.geos[key+'_glow'])this.geos[key+'_glow']=this.makeGeo(planetShopGlowGeo(theme));
+ }
+ this.add('disc',[x,y+.06,z],[3.5,.02,2.8],0x0a1a14,{alpha:.24,shadow:true,planetShop:worldId,planetShopPart:'shadow'});
+ this.add(key+'_body',[x,y,z],[1,1,1],0xffffff,{useVC:true,planetShop:worldId,planetShopPart:'body',gloss:.14});
+ this.add(key+'_glow',[x,y,z],[1,1,1],0xffffff,{useVC:true,planetShop:worldId,planetShopPart:'glow',gloss:.3,emis:.62});
+ this.planetShop={worldId,x,z,y,anchor:[x,y+2.2,z]};
+}
+/* 큰 상점 건물을 화면에서 누르면 상점 모달을 엽니다(입구에 가까이 가면 #nearBtn 으로도 열립니다). */
+shopAtScreen(x,y){
+ const s=this.planetShop;if(!s)return false;
+ const c=this.project(s.anchor);if(!c)return false;
+ const top=this.project([s.x,s.y+5.2,s.z]),base=this.project([s.x,s.y,s.z]);
+ const hgt=base&&top?Math.abs(base.y-top.y):this.h*.2;
+ const radius=Math.max(this.w*.11,this.h*.09,hgt*.62);
+ return Math.hypot(c.x-x,c.y-y)<radius;
+}
 /* 별 시작 지점의 나무 푯말(작은 집 지붕 모양) — 다가가서 누르면 내 집(아늑한 토끼집)으로 들어갑니다(1.6.0). */
 spawnCozySign(x,z){
   const y=this.ground(x,z);
@@ -1298,6 +1393,8 @@ spawnCozySign(x,z){
   const y=this.ground(x,z),s={i,x,z,kind,missionId:mission?.id||null,missionName:mission?.name||null};this.stations.push(s);
   /* 1.6.0: 'cozy'(나무 푯말)는 spawnCozySign 이 그림을 다 그렸으므로 기둥·구슬을 겹쳐 그리지 않습니다(안내만). */
   if(kind==='cozy')return;
+  /* 1.7.0: 'planetshop' 도 큰 상점 건물(spawnPlanetShop)을 따로 그리므로 기둥·구슬을 겹쳐 그리지 않습니다. */
+  if(kind==='planetshop')return;
   const color=kind==='play'?0x85e0a7:kind==='record'?0x9bbaea:kind==='shop'?0xe9b9d7:0xf4d4a2;
   this.add('pedestal',[x,y+.24,z],[.84,.48,.84],0xd9cfc2,{gloss:.12});
   this.add('post',[x,y+1.24,z],[.21,1.86,.21],0xa78f82,{gloss:.12});
@@ -1524,13 +1621,16 @@ spawnCozySign(x,z){
   this.homeDecor=[...items];this.objects=this.objects.filter(o=>!o.homeDecor);
   if(this.mode!=='land')return;
   const x0=-8,z0=10;
-  items.slice(0,6).forEach((id,i)=>{
+  /* 1.7.0: 꾸미기 가구 30종·방 슬롯 12곳에 맞춰 별 위 3D 소품도 12개까지 놓습니다(앞 6곳은 기존 좌표 그대로). */
+  items.slice(0,12).forEach((id,i)=>{
    const x=x0+(i%3)*2.8,z=z0+Math.floor(i/3)*3.0,y=this.ground(x,z);
    const add=(shape,pos,size,color,extra={})=>this.add(shape,pos,size,color,{homeDecor:true,...extra});
-   if(id.includes('mat')){add('rbox',[x,y+.07,z],[1.8,.14,1.55],0xe8b5a8,{gloss:.05});add('rbox',[x,y+.21,z-.32],[1.4,.16,.4],0xffe8c9,{gloss:.05})}
+   if(id.includes('mat')||id.includes('rug')){add('rbox',[x,y+.07,z],[1.8,.14,1.55],0xe8b5a8,{gloss:.05});add('rbox',[x,y+.21,z-.32],[1.4,.16,.4],0xffe8c9,{gloss:.05})}
    else if(id.includes('lamp')){add('post',[x,y+.65,z],[.14,1.3,.14],0x8b7768,{gloss:.1});add('sphere',[x,y+1.46,z],[.38,.4,.38],0xf8e8b4,{emis:.7,gloss:.4});add('disc',[x,y+.04,z],[.5,.02,.5],0x0a1a14,{alpha:.24,shadow:true})}
-   else if(id.includes('chair')){add('rbox',[x,y+.62,z],[1.4,.2,1.1],0xb58d73,{gloss:.25});add('rbox',[x,y+1.02,z-.5],[1.4,.95,.16],0xc79e82,{gloss:.25})}
-   else {add('pedestal',[x,y+.3,z],[.62,.6,.62],0xc99e8a,{gloss:.12});add('blob',[x,y+1.0,z],[.62,.62,.62],id.includes('sea')?0x85c7d7:0x88c6a0,{gloss:.08})}
+   else if(id.includes('chair')||id.includes('sofa')){add('rbox',[x,y+.62,z],[1.4,.2,1.1],0xb58d73,{gloss:.25});add('rbox',[x,y+1.02,z-.5],[1.4,.95,.16],0xc79e82,{gloss:.25})}
+   else if(id.includes('table')||id.includes('tank')){add('rbox',[x,y+.72,z],[1.5,.16,1.0],0xd7b996,{gloss:.25});for(const ix of [-.55,.55])add('post',[ix,y+.36,z],[.09,.72,.09],0x96755f,{gloss:.12});if(id.includes('tank'))add('sphere',[x,y+1.2,z],[.58,.52,.5],0x85c7d7,{gloss:.55,emis:.18})}
+   else if(id.includes('shelf')||id.includes('chime')||id.includes('curtain')||id.includes('mobile')||id.includes('frame')){add('rbox',[x,y+1.05,z],[1.35,.12,.5],0xb58d73,{gloss:.2});add('rbox',[x,y+1.42,z-.18],[1.1,.62,.14],id.includes('frame')?0x3c5884:0xe7d3b5,{gloss:.15});add('sphere',[x,y+1.48,z-.28],[.13,.13,.1],0xffe7a6,{emis:.55})}
+   else {add('pedestal',[x,y+.3,z],[.62,.6,.62],0xc99e8a,{gloss:.12});add('blob',[x,y+1.0,z],[.62,.62,.62],id.includes('sea')||id.includes('vase')?0x85c7d7:id.includes('postbox')?0xd9795c:0x88c6a0,{gloss:.08})}
   });
  }
  setHealing(n){this.heal=Math.max(0,Number(n)||0);if(this.earthObj){const green=Math.min(1,this.heal/125);this.earthObj.color=green>.75?0x6ee1ab:green>.32?0x72c8bb:0x759fae}}
@@ -1768,17 +1868,26 @@ spawnCozySign(x,z){
     if(d<3.6)this.pickTrash(trash.key);
     else{this.destination={x:trash.x,z:trash.z};this.avatar.sit=false;this.cb.onStatus?.('쓰레기를 주우러 걸어갈게요');}
     return;}
+   if(this.planetShop&&this.shopAtScreen(x,y)){this.cb.onShopTap?.(this.planetShop.worldId);return;}
    const ground=this.hitGround(x,y);if(ground){this.destination=ground;this.avatar.sit=false;this.cb.onStatus?.('천천히 걸어가는 중…');}}}
  bind(){const el=this.canvas;el.style.touchAction='none';this.pointers=new Map();this.pinch=null;
   const pinchDist=()=>{const p=[...this.pointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
-  el.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button!==0&&e.button!==2)return;el.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pointers.size===2){this.pinch={d0:Math.max(1,pinchDist()),dist:this.distance};this.down=null;return}if(this.pointers.size>2)return;this.down={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,drag:false};});
+  /* 1.7.0(#87967 "걷는속도 이 캐릭터처럼 빠르게 계속 누르고 있으면 그방향으로 이동"):
+     짧은 탭·빠른 드래그는 기존처럼 클릭/카메라 회전, 180ms 이상 꾹 누르면 그 손가락 아래 바닥 지점을
+     매 프레임 목표로 다시 잡아 손을 떼기 전까지 그 방향으로 계속 걸어갑니다. */
+  const normPointer=(cx,cy)=>{const b=el.getBoundingClientRect();if(!b.width||!b.height)return null;return {u:(cx-b.left)/b.width,v:(cy-b.top)/b.height,gx:(cx-b.left)*(this.w/b.width),gy:(cy-b.top)*(this.h/b.height)}};
+  const cancelHold=()=>{if(this._hold&&this._hold.timer)clearTimeout(this._hold.timer);this._hold=null};
+  const startHoldWalk=()=>{const h=this._hold;if(!h||!this.down||this.down.drag||this.mode!=='land')return;h.active=true;this.down.drag=true;const g=this.hitGround(h.u*this.w,h.v*this.h);if(g){this.destination=g;this.avatar.sit=false;this.cb.onStatus?.('손가락 방향으로 걸어가요')}};
+  el.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button!==0&&e.button!==2)return;el.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pointers.size===2){this.pinch={d0:Math.max(1,pinchDist()),dist:this.distance};this.down=null;cancelHold();return}if(this.pointers.size>2)return;this.down={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,drag:false};cancelHold();const np=normPointer(e.clientX,e.clientY);if(np&&this.mode==='land'){this._hold={pointerId:e.pointerId,u:np.u,v:np.v,timer:setTimeout(startHoldWalk,180),active:false}}});
   el.addEventListener('pointermove',e=>{if(this.pointers.has(e.pointerId))this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(this.pinch){const d=Math.max(1,pinchDist()),k=this.pinch.d0/d;const min=this.mode==='land'?5:this.mode==='approach'?5:12,max=this.mode==='land'?22:90;this.distance=clamp(this.pinch.dist*k,min,max);return}
-   if(!this.down)return;const d=this.down,dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>7)d.drag=true;if(d.drag){this.yaw=d.yaw-dx*.006;this.pitch=clamp(d.pitch+dy*.004,-.08,.92)}});
-  const up=e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;if(!this.down)return;const d=this.down;this.down=null;if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}};
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;this.down=null});el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
+   if(!this.down)return;const d=this.down,dx=e.clientX-d.x,dy=e.clientY-d.y,np=normPointer(e.clientX,e.clientY);
+   if(this._hold&&this._hold.active){if(np){this._hold.u=np.u;this._hold.v=np.v;const g=this.hitGround(np.gx,np.gy);if(g){this.destination=g;this.avatar.sit=false}}return}
+   if(Math.abs(dx)+Math.abs(dy)>7){cancelHold();d.drag=true}if(d.drag){this.yaw=d.yaw-dx*.006;this.pitch=clamp(d.pitch+dy*.004,-.08,.92)}});
+  const up=e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;if(!this.down)return;const d=this.down;this.down=null;const held=!!(this._hold&&this._hold.active);cancelHold();if(held){this.destination=null;return}if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;this.down=null;cancelHold()});el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
  zoom(dir){this.distance=clamp(this.distance+dir*(this.mode==='land'?1.1:3),this.mode==='orbit'?12:this.mode==='approach'?5:5,this.mode==='land'?22:90)}
- move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.55;/* 1.6.0(2027-01-02) 사용자 지시 "빨리빨리 걷게해" — 터치 한 걸음 1.05 → 1.55(약 1.5배) */this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
+ move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=2.6;/* 1.7.0(#87967): 터치 한 걸음도 기본 걷기와 함께 1.55 → 2.6 */this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
  sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
@@ -1799,10 +1908,12 @@ spawnCozySign(x,z){
   if(this.inputs.has('d')||this.inputs.has('arrowright')){dx+=r[0];dz+=r[1]}
   if(this.inputs.has('a')||this.inputs.has('arrowleft')){dx-=r[0];dz-=r[1]}
   const keyMove=Math.hypot(dx,dz)>0;
+  /* 1.7.0(#87967): 꾹 누른 동안 매 프레임 손가락 아래 바닥 지점으로 목표를 다시 잡습니다(카메라가 토끼를 따라가므로 계속 그 방향으로 이동). */
+  if(this._hold&&this._hold.active&&this.mode==='land'&&!keyMove){const hg=this.hitGround(this._hold.u*this.w,this._hold.v*this.h);if(hg){this.destination=hg;this.avatar.sit=false}}
   if(this.destination&&!keyMove){dx=this.destination.x-a.x;dz=this.destination.z-a.z;
     if(Math.hypot(dx,dz)<.24){this.destination=null;dx=dz=0}}
   /* 1.6.0(2027-01-02) 사용자 지시 "빨리빨리 걷게해" — 걷기 속도 약 1.5배: 보통 1.95 → 2.9 · Shift 3.0 → 4.5 (수동 키·목적지 자동 이동 둘 다 같은 speed). 빠른 산책(광고 10분) 1.75배는 그대로. */
-  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?4.5:2.9;if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;/* 1.6.2: 구름 날개 1.6배 · 번개 망토 2.0배 */if(this.look&&this.look.speedMul>1)speed*=this.look.speedMul;
+  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?6.5:5.0;/* 1.7.0(#87967 사용자 지시): 기본 걷기 2.9 → 5.0 m/s(시프트 6.5). 구름 날개 ×1.6·번개 망토 ×2.0 배율은 그대로 */if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;/* 1.6.2: 구름 날개 1.6배 · 번개 망토 2.0배 */if(this.look&&this.look.speedMul>1)speed*=this.look.speedMul;
   const target=n?[dx/n*speed,dz/n*speed]:[0,0];
   // 자연스럽게 출발하지만 키를 떼면 미끄러지지 않도록 감속을 더 빠르게
   const easing=1-Math.exp(-dt*(n?4.8:8.5));

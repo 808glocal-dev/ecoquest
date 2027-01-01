@@ -157,6 +157,26 @@ export function nextHunt(hunt){
   return cleanHunt({round:cur.round+1,count:0,picked:[],done:cur.done+1,total:cur.total,byType:{}},TRASH_TARGET_MAX);
 }
 
+/* ── 1.7.0: 🗑️ 보유 쓰레기 재고 초기화 ──────────────────────────────────
+   한 바퀴를 완주해도 사라지지 않고 계속 쌓이는 재활용 재고(bag.trashStock)를,
+   예전부터 쓰던 기기는 지금까지 주운 기록(hunt.total)만큼 안전하게 한 번만 채워 줍니다.
+   trashStockSeeded 가 true 가 되면 다시 채우지 않아, 상점에서 써서 줄어든 재고가 되살아나지 않습니다. */
+export function storeTrashTotal(store){
+  let sum=0;
+  const worlds=store&&typeof store==='object'&&store.worlds&&typeof store.worlds==='object'?store.worlds:{};
+  for(const h of Object.values(worlds))sum+=Math.max(0,Math.floor(Number(h&&h.total)||0));
+  return sum;
+}
+export function seedTrashStock(bag,store){
+  if(!bag||typeof bag!=='object')return {changed:false,stock:0};
+  const cur=Math.max(0,Math.floor(Number(bag.trashStock)||0));
+  if(bag.trashStockSeeded===true)return {changed:false,stock:cur};
+  const total=storeTrashTotal(store);
+  bag.trashStock=Math.max(cur,total);
+  bag.trashStockSeeded=true;
+  return {changed:true,stock:bag.trashStock,seeded:total};
+}
+
 export function huntText(hunt,worldName='',target=TRASH_TARGET){
   const h=cleanHunt(hunt,TRASH_TARGET_MAX);
   const head=worldName?`${worldName} · `:'';

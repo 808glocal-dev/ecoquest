@@ -450,7 +450,7 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=6';
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=7';
 /* 1.6.2(2027-01-02): 레어·한정 기능성 5종 — 착용한 옷의 실제 효과(이동 속도·부유·자석·바구니·잔상·아우라·줍기 이펙트)를 옷장 한 곳에서 읽습니다. */
 import {lookEffects} from './wardrobe.js?v=3';
 /* 2026-12-28 — 처음에는 별 하나만 열었지만, 2027-01-02(1.6.0) 사용자 지시 "별 다 열어줘야겠네"로
@@ -997,7 +997,7 @@ void main(){
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
   this.showroom=false;this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;if(this.suction)this.suction.clear();this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
-  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
+  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;if(this._visitorMotion)this._visitorMotion.clear();this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
   const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
   this.streamChunks(true);this.placeFacilities();this.buildSteppingPath();this.buildMeadow();this.buildMotes();this.buildAvatar();this.setHomeDecor(this.homeDecor);this.applyLook();
   /* 원거리 능선과(바다 별은) 잔잔한 수면 */
@@ -1539,7 +1539,15 @@ spawnCozySign(x,z){
   /* 사람마다 다른 색: uid에서 계산한 색(travelers.js avatarColor)을 그대로 쓰고,
      3D 위의 이름표를 붙일 자리(visitorAnchors)도 함께 남깁니다. */
   this.visitorAnchors=[];this.visitorNodes=new Map();
+  /* 1.6.5(2027-01-02 사용자 지시 #87741 "유스리더 이거 날때 나한텐 안보여" — 다른 유저가 구름 날개를 달고 날 때)
+     다른 여행자도 나와 똑같이 둥둥(hoverY)·날갯짓·이동 중 발밑 솜구름 잔상이 보이도록, 여행자별 상태를 기억합니다.
+     setVisitors 는 스냅샷이 올 때마다 부르므로, 직전 위치와의 차이로 '움직임'을 판정해 movingUntil 로 이어 갑니다. */
+  const motion=this._visitorMotion||(this._visitorMotion=new Map()),seen=new Set();
   this.visitors.slice(0,12).forEach(p=>{const uid=String(p.uid||''),x=clamp(Number(p.x)||0,-100000,100000),z=clamp(Number(p.z)||0,-100000,100000);
+   seen.add(uid);
+   const prev=motion.get(uid);let movingUntil=prev?.movingUntil||0;const cloudAt=prev?.cloudAt||0;
+   if(prev){const dt=this.now-prev.t,dist=Math.hypot(x-prev.x,z-prev.z);if(dt>0.04&&dist>0.12&&dist/dt>0.25)movingUntil=this.now+1.4}
+   motion.set(uid,{x,z,t:this.now,movingUntil,cloudAt});
    const wanted=Number(p.color);const c=Number.isFinite(wanted)?(wanted&0xffffff):0xd7b7a6;
    const hit=this.ground(x,z);
    /* 2026-12-25: 다른 여행자 토끼가 내 토끼보다 키가 커 보이던 것을 맞춥니다(귀 끝 약 1.93 — 내 토끼와 같은 키). */
@@ -1556,7 +1564,9 @@ spawnCozySign(x,z){
     /* 1.6.2(#87257): 다른 여행자 토끼의 기본 분홍 가방도 뺐습니다(착용한 bag 아이템만 보임) */
    ];
    /* 인사할 때 손을 흔들 수 있도록 부품마다 역할과 처음 자리를 기억해 둡니다(2026-12-25). */
-   const node={uid,x,z,ground:hit,parts:[],armL:null,armR:null};
+   const fly=!!lookEffects(p.equipped).fly;
+   const anchor={uid,name:String(p.name||''),color:c,x,y:hit+2.05,z};
+   const node={uid,x,z,ground:hit,parts:[],armL:null,armR:null,fly,movingUntil,anchor};
    for(const [role,shape,px,py,pz,sx,sy,sz,color] of parts){
     const base=[x+px*VS,hit+py*VS,z+pz*VS];
     const o=this.add(shape,base,[sx*VS,sy*VS,sz*VS],color,{visitor:true,visitorUid:uid,visitorRole:role,gloss:.22});
@@ -1576,8 +1586,9 @@ spawnCozySign(x,z){
     this.add(sp.shape,[x+sp.off[0],hit+sp.off[1],z+sp.off[2]],sp.size,sp.color,{visitor:true,visitorUid:uid,visitorRole:'pet',visitorPet:true,gloss:.22,...sp.extra});
    }
    this.visitorNodes.set(uid,node);
-   this.visitorAnchors.push({uid,name:String(p.name||''),color:c,x,y:hit+2.05,z});
+   this.visitorAnchors.push(anchor);
   });
+  for(const id of [...motion.keys()])if(!seen.has(id))motion.delete(id);
  }
  /* ── 다른 여행자 토끼 손 흔들기(2026-12-25) ──
     인사를 받거나 보내면 그 토끼가 오른팔을 머리 옆으로 들어 2~3초 살랑살랑 흔들고,
@@ -1611,6 +1622,32 @@ spawnCozySign(x,z){
    }
   }
   if(done)this.visitorWave=null;
+ }
+ /* 1.6.5(2027-01-02 · #87741): 다른 여행자도 구름 날개를 달면 내 토끼처럼 둥둥 떠서(서 있기 0.56·이동 0.82) 날갯짓하고,
+    움직이는 동안 발밑에 흰 솜구름 잔상이 남습니다. 내 토끼의 hoverY·날갯짓 공식과 같은 값을 씁니다. */
+ updateVisitors(){
+  if(!this.visitorNodes?.size||!this._visitorMotion)return;
+  const motion=this._visitorMotion;
+  for(const [uid,node] of this.visitorNodes){
+   if(!node.fly)continue;
+   const moving=this.now<(node.movingUntil||0);
+   const hoverY=(moving?.82:.56)+Math.sin(this.now*(moving?2.6:1.9))*.11;
+   const bob=Math.sin(this.now*1.9)*.045;
+   const w=this.visitorWave&&this.visitorWave.uid===uid?this.visitorWave:null;
+   const wt=w?(Date.now()-w.start)/1000:0;
+   const waveHop=w?Math.abs(Math.sin(wt*9.5))*.045*VISITOR_SCALE*Math.min(1,wt/.22)*Math.min(1,(w.until-Date.now())/300):0;
+   for(const m of node.parts){
+    if(w&&m===node.armR)continue;
+    let x=m.basePos[0],y=m.basePos[1]+hoverY+bob+waveHop,z=m.basePos[2];
+    if(m.wingSide){const fl=Math.sin(this.now*(moving?7.2:2.0)+(m.swayPhase||0))*(moving?.15:.065)*(m.wingK||1);y+=fl;x+=fl*.22*m.wingSide;}
+    m.pos[0]=x;m.pos[1]=y;m.pos[2]=z;
+   }
+   if(node.anchor)node.anchor.y=node.ground+2.05+hoverY+bob;
+   const st=motion.get(uid);
+   if(st&&moving&&this.now>=(st.cloudAt||0)&&Math.random()<.25){st.cloudAt=this.now+.1;
+    const cs=.13+Math.random()*.07;
+    this.addFx('sphere',[node.x+(Math.random()-.5)*.3,node.ground+hoverY-.05+(Math.random()-.5)*.03,node.z+(Math.random()-.5)*.3],[cs,cs*.5,cs],0xffffff,.62,{fxKind:'cloud',emis:.55,fxSize0:[cs,cs*.5,cs],alpha:.62,fxAlpha:.62});}
+  }
  }
  /* 화면에서 누른 자리에 다른 여행자 토끼가 있는지 찾습니다(2026-12-25: 토끼를 눌러 인사·대화). */
  visitorAtScreen(x,y){
@@ -1753,6 +1790,7 @@ spawnCozySign(x,z){
   if(this.mode==='orbit')for(const p of this.planets)p.spin=(p.spin||0)+dt*.055;
   if(this.mode!=='land')return;
   this.updateVisitorWave();
+  this.updateVisitors();
   const a=this.avatar;
   let dx=0,dz=0;
   const f=[-Math.sin(this.yaw),-Math.cos(this.yaw)],r=[Math.cos(this.yaw),-Math.sin(this.yaw)];

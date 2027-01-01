@@ -197,6 +197,51 @@ test('engine 기능성: 구름 날개 1.6배 부유 · 번개 망토 2.0배 잔�
   assert.ok(visitorPetSpecs('pet-moon-whale').length >= 18);
 });
 
+/* ── 5-2. 1.6.5: 다른 여행자 구름 날개도 나와 똑같이 둥둥·날갯짓·솜구름 잔상 (#87741) ── */
+test('1.6.5 다른 여행자 구름 날개: 나와 똑같이 hoverY(0.56/0.82) 둥둥 · 날갯짓 · 이동 시 발밑 솜구름 잔상', () => {
+  const o = landEngine('forest');
+  o.trash = []; o.autoHarvest = false; o.inputs.clear();
+  o.setVisitors([
+    { uid: 'wing', name: '날개친구', color: 0xf6c6d2, x: 1, z: 1, equipped: { cape: 'wear-cloud-wings' } },
+    { uid: 'plain', name: '그냥친구', color: 0xbcd6f2, x: 3, z: 1, equipped: {} },
+  ]);
+  const wing = o.visitorNodes.get('wing'), plain = o.visitorNodes.get('plain');
+  assert.equal(wing.fly, true, '구름 날개를 낀 다른 여행자는 fly');
+  assert.equal(plain.fly, false, '안 낀 여행자는 그대로');
+  /* 서 있기: 모든 부품이 발밑에서 0.56 안팎 둥둥(내 토끼와 같은 hoverY 공식) */
+  let minOff = 9;
+  for (let i = 0; i < 40; i++) {
+    o.update(1 / 60);
+    for (const m of wing.parts) if (m !== wing.armR) minOff = Math.min(minOff, m.pos[1] - m.basePos[1]);
+  }
+  assert.ok(minOff > 0.30, `서 있기 최저 높이 ${minOff.toFixed(2)} > 0.30`);
+  assert.ok(plain.parts.every(m => Math.abs(m.pos[1] - m.basePos[1]) < 1e-9), '안 낀 여행자는 제자리');
+  /* 날갯짓: wingSide 부품의 높낮이가 시간에 따라 출렁인다 */
+  const wparts = wing.parts.filter(m => m.wingSide);
+  assert.ok(wparts.length >= 12, '좌우 날개 부품');
+  const wp = wparts.reduce((a, b) => (b.wingK || 0) > (a.wingK || 0) ? b : a);
+  assert.ok(wp.wingK > 1, '날개 끝 부품');
+  const wingOs = [];
+  for (let i = 0; i < 90; i++) { o.update(1 / 60); wingOs.push(wp.pos[1] - wing.parts[0].pos[1]); }
+  assert.ok(Math.max(...wingOs) - Math.min(...wingOs) > 0.03, '날갯짓으로 날개 높이가 출렁임');
+  /* 이동: 스냅샷이 새 자리로 오면 moving 판정 → 더 높이(0.82) + 발밑 흰 솜구름 잔상 */
+  for (let i = 0; i < 20; i++) o.update(1 / 60);
+  const before = o.now;
+  o.setVisitors([
+    { uid: 'wing', name: '날개친구', color: 0xf6c6d2, x: 2.4, z: 1, equipped: { cape: 'wear-cloud-wings' } },
+    { uid: 'plain', name: '그냥친구', color: 0xbcd6f2, x: 3, z: 1, equipped: {} },
+  ]);
+  const wing2 = o.visitorNodes.get('wing');
+  assert.ok(wing2.movingUntil > before, '새 자리 스냅샷으로 이동 판정(movingUntil)');
+  o.fx.length = 0;
+  const realRandom = Math.random;
+  let moveSum = 0, moveN = 0;
+  try { Math.random = () => 0; for (let i = 0; i < 30; i++) { o.update(1 / 60); moveSum += wing2.parts[0].pos[1] - wing2.parts[0].basePos[1]; moveN++; } } finally { Math.random = realRandom; }
+  assert.ok(moveSum / moveN > 0.7, '이동 중에는 0.82 안팎으로 더 높이 둥둥');
+  assert.ok(o.fx.some(f => f.fxKind === 'cloud'), '이동 중 발밑 흰 솜구름 잔상 fx');
+  assert.ok(o.visitorAnchors.find(a => a.uid === 'wing').y > wing2.ground + 2.4, '이름표도 떠 있는 높이를 따라감');
+});
+
 /* ── 6. 초록숨별 바닥·풍경 ──────────────────────────────────────────────── */
 /* ── 5-1. 1.6.3: 구름 날개 비행 높이·날갯짓·솜구름 잔상 + 상단 HUD 정리 ───────── */
 test('1.6.3 구름 날개: 서 있기 0.56 · 이동 0.82 둥둥 · 날갯짓 1.4배(0.065/0.15) · 이동 중 발밑 흰 솜구름 잔상', () => {
@@ -343,13 +388,13 @@ test('뒤로가기: popstate 로 열린 창(내 집 꾸미기 → 내 집 → �
 });
 
 /* ── 11. 버전·불변 제약 ──────────────────────────────────────────────────── */
-test('버전 핀 1.6.4: main.js v84 · style.css v43 · engine.js v35 · wardrobe.js v3 · cozy-house.js v3 · trash.js v6 · i18n.js v55 · CACHE v87 · api 12개 유지', () => {
+test('버전 핀 1.6.5: main.js v85 · style.css v43 · engine.js v36 · wardrobe.js v3 · cozy-house.js v3 · trash.js v7 · i18n.js v55 · CACHE v88 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js');
-  assert.ok(html.includes('main.js?v=84') && html.includes('style.css?v=43'));
-  assert.ok(main.includes("from './engine.js?v=35'") && main.includes("from './wardrobe.js?v=3'") && main.includes("from './cozy-house.js?v=3'"));
-  assert.ok(main.includes("from './trash.js?v=6'") && main.includes("from './i18n.js?v=55'"));
+  assert.ok(html.includes('main.js?v=85') && html.includes('style.css?v=43'));
+  assert.ok(main.includes("from './engine.js?v=36'") && main.includes("from './wardrobe.js?v=3'") && main.includes("from './cozy-house.js?v=3'"));
+  assert.ok(main.includes("from './trash.js?v=7'") && main.includes("from './i18n.js?v=55'"));
   assert.ok(read('../game/engine.js').includes("from './wardrobe.js?v=3'"));
-  assert.ok(/pposong-live-v87-\d{8}/.test(sw), 'CACHE v87');
+  assert.ok(/pposong-live-v88-\d{8}/.test(sw), 'CACHE v88');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 화면이 부르는 스크립트·스타일 파일이 모두 실제로 있다 */
   const read2 = (p) => fs.existsSync(new URL(p, import.meta.url));

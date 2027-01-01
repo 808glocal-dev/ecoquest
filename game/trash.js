@@ -125,7 +125,8 @@ export function saveStore(store,storage){
   try{(storage||globalThis.localStorage)?.setItem(TRASH_STORE_KEY,JSON.stringify(huntStore(store)));return true}
   catch(e){return false}
 }
-export function huntOf(store,worldId){return cleanHunt(store?.worlds?.[worldId])}
+/* 1.6.5(2027-01-02 사용자 지시 #87751/#87768 "아이템쓰면 20개 늘어난다고 했는데 안 됨"): 기본 max 를 TRASH_TARGET_MAX 로 둬야 10개 뒤에도 count 가 10으로 잘리지 않고 20까지 이어집니다. */
+export function huntOf(store,worldId,max=TRASH_TARGET_MAX){return cleanHunt(store?.worlds?.[worldId],max)}
 export function withHunt(store,worldId,hunt){
   const next=huntStore(store);
   next.worlds[worldId]=cleanHunt(hunt,TRASH_TARGET_MAX);

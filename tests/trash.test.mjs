@@ -278,3 +278,21 @@ test('우주로 돌아가면 별의 쓰레기를 모두 정리한다', () => {
  eng.setOrbit();
  assert.equal(eng.objects.filter(o=>o.trashKey).length,0,'우주 화면에 쓰레기가 남지 않음');
 });
+
+test('1.6.5 회귀: 자석 배낭·황금 에코백(한 바퀴 20개)이면 10개에서 멈추지 않고 11 → 20/20 까지 센다 (#87751/#87768)', () => {
+ let store=huntStore(null);
+ const keys=Array.from({length:20},(_,i)=>`t:forest:0:${i}:0:0`);
+ for(let i=0;i<10;i++)store=withHunt(store,'forest',pickFromHunt(huntOf(store,'forest'),{key:keys[i],typeId:'paper_cup'},20).hunt);
+ assert.equal(huntOf(store,'forest').count,10,'10개까지');
+ const r11=pickFromHunt(huntOf(store,'forest'),{key:keys[10],typeId:'paper_cup'},20);
+ assert.equal(r11.added,true); assert.equal(r11.hunt.count,11,'11번째도 셈');
+ store=withHunt(store,'forest',r11.hunt);
+ assert.equal(huntOf(store,'forest').count,11,'저장 뒤 다시 읽어도 10으로 잘리지 않음(huntOf 기본 한도 20)');
+ for(let i=11;i<20;i++){
+  const r=pickFromHunt(huntOf(store,'forest'),{key:keys[i],typeId:'paper_cup'},20);
+  store=withHunt(store,'forest',r.hunt);
+  if(i===19)assert.equal(r.completed,true,'20/20 완주');
+ }
+ assert.equal(huntOf(store,'forest').count,20,'20/20');
+ assert.equal(huntOf(store,'forest').picked.length,20);
+});

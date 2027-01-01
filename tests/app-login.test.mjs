@@ -77,7 +77,7 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작 — main.js v59 (기록 지키기는 내 정보의 선택) */
   assert(/style\.css\?v=32/.test(html), 'style.css?v=32');
   /* 2026-12-29: 걸음 적립 — style.css v25, main.js v60 → 간편 소셜 로그인 — style.css v26, main.js v61 → 기프티콘 1P=1원 — main.js v64 */
-  assert(/main\.js\?v=70/.test(html), 'main.js?v=70');
+  assert(/main\.js\?v=71/.test(html), 'main.js?v=71');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */
@@ -258,4 +258,18 @@ test('1.0.9 패널이 열려 있으면 자동 수확·자동 산책 플로팅 �
   const html = read('../game/index.html');
   const bar = html.slice(html.indexOf('<div id="landBar"'), html.indexOf('</div>', html.indexOf('<div id="landBar"')));
   assert(bar.includes('id="autoWalkBtn"') && bar.includes('id="boostBtn"'), '#autoWalkBtn·#boostBtn 은 #landBar 안');
+});
+
+test('1.0.9 지갑 화면(앱)에 직접 광고 보상 버튼(mountRewardPanel)이 다시 붙는다', () => {
+  const main = read('../game/main.js');
+  const ad = read('../game/ad-reward.js');
+  /* 1.0.5 에서 import 만 되고 마운트가 빠졌던 mountRewardPanel 을 지갑 맨 위에서 부릅니다(앱에서 광고를 띄울 수 있을 때만). */
+  const wallet = main.slice(main.indexOf('function renderWallet(){'), main.indexOf('function renderShop()'));
+  assert(wallet.includes('if(adRewardAvailable())mountRewardPanel(b,rewardDeps);'), '지갑 화면에서 앱이면 mountRewardPanel 마운트');
+  assert(wallet.indexOf('mountRewardPanel(b,rewardDeps)') < wallet.indexOf("'🎁 포인트로 기프티콘 교환'"), '지갑 맨 위(기프티콘 교환 입구 위)');
+  assert(main.includes('mountRewardPanel'), 'mountRewardPanel import');
+  assert(ad.includes('export function mountRewardPanel(container, deps = {})'), 'mountRewardPanel 구현');
+  assert(ad.includes("card.append(mk('strong', '', '📺 광고 보고 포인트 받기'))"), '광고 보고 포인트 받기 카드');
+  assert(ad.includes('`광고 보고 ${AD_REWARD.pointsPerAd}P 받기`'), '광고 보고 +5P 버튼');
+  assert(ad.includes("if (pf !== 'ios' && pf !== 'android') return false;"), '웹에서는 adRewardAvailable() 이 false → 지갑 화면 그대로');
 });

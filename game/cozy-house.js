@@ -9,7 +9,7 @@
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
-import { COLLECT, DECOR, findDecor, normCozy, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=13';
+import { COLLECT, DECOR, findDecor, normCozy, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=14';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
 import { getLang } from './i18n.js?v=56';
 
@@ -469,6 +469,9 @@ function kstHourNow() {
 }
 
 /* ── 꾸미기 목록(가방 > 내 쉼터 패널과 내 집의 '꾸미기' 시트가 함께 씁니다) ── */
+function scrollHostOf(node){let n=node;while(n&&n!==document.body&&n!==document.documentElement){let cs=null;try{cs=typeof getComputedStyle==='function'?getComputedStyle(n):null}catch(e){}const oy=cs&&cs.overflowY;if((oy==='auto'||oy==='scroll'||oy==='overlay')&&n.scrollHeight>n.clientHeight+1)return n;n=n.parentElement}return node&&node.parentElement?node.parentElement:null}
+/* 1.7.1(#88155): 구매·착용·교환 버튼으로 다시 그려도 스크롤이 맨 위로 튀지 않게 위치를 지킵니다. */
+function withScrollKeep(node,fn){const sp=scrollHostOf(node);const top=sp?sp.scrollTop:0;fn();if(sp&&top)sp.scrollTop=top;}
 export function mountDecorList(container, deps = {}, opts = {}) {
   if (!container) return null;
   const d = deps || {};
@@ -478,6 +481,7 @@ export function mountDecorList(container, deps = {}, opts = {}) {
   const mkP = d.makeParagraph || ((text, cls = 'note') => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; });
   const say = (msg) => { try { if (typeof d.notify === 'function') d.notify(msg); } catch (e) { /* 무시 */ } };
   function render() {
+    const sp = scrollHostOf(container), top = sp ? sp.scrollTop : 0;
     const wrap = mk('div', 'cozy-decor-wrap');
     const meta = mk('div', 'cozy-decor-meta');
     const mats = Object.values(COLLECT).filter((c) => !c.hidden).map((c) => `${c.emoji} ${c.name.replace(' ', ' ')} ${bag.materials?.[c.id] || 0}`).join(' · ');
@@ -513,6 +517,7 @@ export function mountDecorList(container, deps = {}, opts = {}) {
     }
     wrap.append(items);
     container.replaceChildren(wrap);
+    if (sp && top) sp.scrollTop = top;
   }
   render();
   return { render };

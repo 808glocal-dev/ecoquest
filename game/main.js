@@ -3,8 +3,8 @@ import {renderAppLoginBody} from './app-login.js?v=7';
 import {initI18n,langRow,getLang} from './i18n.js?v=56';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial} from './items.js?v=13';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview} from './engine.js?v=37'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,neighborhoodSpotDone,markNeighborhoodSpot} from './items.js?v=14';
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,NEIGHBORHOOD_SPOTS} from './engine.js?v=38'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -12,7 +12,7 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=30';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=9';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,seedTrashStock,storeTrashTotal,TRASH_MAGNET} from './trash.js?v=8';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,seedTrashStock,storeTrashTotal,TRASH_MAGNET} from './trash.js?v=9';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
 import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=9';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
@@ -23,7 +23,7 @@ import {noteFaeryEvent,noteFaeryLine,todayFaeryLine} from './faery-lines.js?v=1'
 import {mountMyStarCard} from './my-star-panel.js?v=3';
 import {mountEcoHub} from './eco-hub.js?v=3';
 /* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 허브 + 📜 내 탄소 인증서(비매매 · 증명 전용). 새 api 함수 없음(Vercel 12함수 유지). */
-import {mountShopPetHub} from './shop-pet-hub.js?v=2';
+import {mountShopPetHub} from './shop-pet-hub.js?v=3';
 import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=3';
 /* 1.5.0(2027-01-02): 📍 통행 기록 (dMRV) — 수동 시작·종료 GPS 통행 요약 + 탄소 인증서 v2. 새 api 함수 없음(Vercel 12함수 유지). */
 import {mountTripEntryCard,mountTripPanel} from './trip-dmrv.js?v=2';
@@ -33,9 +33,9 @@ import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=3';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=4';
+import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=5';
 /* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
-import {lookEffects} from './wardrobe.js?v=3';
+import {lookEffects} from './wardrobe.js?v=4';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -497,6 +497,36 @@ function initTodayBanner(){
  if(close)close.onclick=()=>{try{localStorage.setItem(TODAY_BANNER_KEY,rewardKstDay())}catch(e){};box.hidden=true};
  refreshTodayBanner();
 }
+/* ── 1.7.1(#88086): 🏫 학교 · 🧺 전통시장 · 🚦 횡단보도 — 하루 1회 1탭 미니 미션 ───────────
+   가까이 다가가 버튼을 누르거나 명소를 클릭하면 열립니다. 완료 보상: 🗑️ 쓰레기 재고 +3 · 별방울 +1 · 칭찬 토스트. */
+function spotDef(id){return NEIGHBORHOOD_SPOTS.find(s=>s.id===id)||null}
+function spotDoneToday(id){return neighborhoodSpotDone(bag,id,kstDate())}
+function openNeighborhoodSpot(id){
+ const spot=spotDef(id);if(!spot)return;
+ showPanel('spot',`${spot.emoji} ${spot.name}`,`${spot.name} 미니 미션`);
+ const b=el('panelBody');
+ b.append(makeParagraph(`${spot.emoji} ${spot.name}에 도착했어요!`));
+ b.append(makeElement('div','status',`오늘의 1탭 미니 미션 · ${spot.verb}`));
+ if(spotDoneToday(id)){
+  b.append(makeParagraph('오늘은 이미 해냈어요! 내일 다시 만나요. 🌙','status'));
+ }else{
+  b.append(makeButton(`1탭! ${spot.verb}`,()=>doNeighborhoodSpot(id),{className:'primary wide'}));
+  b.append(makeParagraph('완료하면 🗑️ 쓰레기 재고 +3 · 별방울 +1 을 받아요. 하루에 한 번이에요.','note'));
+ }
+ b.append(makeButton('산책 계속하기',closePanel,{className:'item'}));
+}
+function doNeighborhoodSpot(id){
+ const spot=spotDef(id);if(!spot)return;
+ const day=kstDate();
+ if(spotDoneToday(id)){notify('오늘은 이미 해냈어요! 내일 다시 만나요. 🌙');return}
+ markNeighborhoodSpot(bag,id,day);addTrashStock(bag,3);
+ try{const res=starSync(addMissionDrop(ensureStar(bag.star)),day);if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,day)}catch(e){}
+ storeBag();try{pingSound()}catch(e){}
+ notify(`${spot.emoji} ${spot.praise} 🗑️ 쓰레기 재고 +3 · 별방울 +1`);
+ try{if(typeof popReward==='function')popReward(`${spot.emoji} ${spot.name} 미니 미션 완료!`,'🗑️ 쓰레기 +3 · 별방울 +1')}catch(e){}
+ renderTrashHud();if(el('planetShop')&&!el('planetShop').hidden)renderPlanetShop();
+ openNeighborhoodSpot(id);
+}
 function openTrashPanel(){
  showPanel('trash','별에서 쓰레기 줍기','걸어가서 밟거나, 눌러서 주워요');
  const box=el('panelBody'),hunt=currentTrashHunt(),world=engine?.world;
@@ -550,10 +580,10 @@ function handleNearby(station){
  btn.hidden=!station;
  btn.classList.toggle('accent',station?.kind==='mission');
  const here=(station?.kind==='bench'&&engine?.avatar?.seatId===station.i);
- btn.textContent=station?.kind==='collect'?'✨ 줍기':station?.kind==='play'?'🎮 환경놀이 시작':station?.kind==='mission'?'📷 여기서 사진 인증':station?.kind==='bench'?(here?'🌱 일어나기':'🪑 벤치에 앉기'):station?.kind==='water'?'💧 나무에 물 주기':station?.kind==='knock'?'🚪 문 두드리기':station?.kind==='cozy'?'🏡 내 집 들어가기':station?.kind==='planetshop'?'🛍️ 상점 들어가기':'📷 장소 살펴보기';
+ btn.textContent=station?.kind==='collect'?'✨ 줍기':station?.kind==='play'?'🎮 환경놀이 시작':station?.kind==='mission'?'📷 여기서 사진 인증':station?.kind==='bench'?(here?'🌱 일어나기':'🪑 벤치에 앉기'):station?.kind==='water'?'💧 나무에 물 주기':station?.kind==='knock'?'🚪 문 두드리기':station?.kind==='cozy'?'🏡 내 집 들어가기':station?.kind==='planetshop'?'🛍️ 상점 들어가기':station?.kind==='spot'?`${spotDef(station.spotId)?.emoji||'✨'} ${spotDef(station.spotId)?.verb||'미니 미션'} 1탭`:'📷 장소 살펴보기';
  if(!station)return;
  const fairy=station.kind==='mission'?faerieForMission(station.missionId):null;
- notify(station.kind==='play'?'🎮 이곳에서 환경놀이를 할 수 있어요.':station.kind==='collect'?'✨ 반짝이는 물건이에요. 가까이서 살펴보세요.':station.kind==='mission'?`📷 ${station.missionName||'작은 실천'} 장소에 도착했어요.${fairy?` ${fairy.symbol} ${fairy.name}이 기다리고 있어요.`:''}`:station.kind==='bench'?'🪑 벤치가 있어요. 앉아서 잠시 쉬어 갈까요?':station.kind==='water'?'🌳 나무가 목말라 보여요. 물을 줘 볼까요?':station.kind==='knock'?'🚪 아늑한 집이에요. 문을 두드려 볼까요?':station.kind==='cozy'?'🏡 우리 집 지붕이 보여요. 문을 열어 볼까요?':station.kind==='planetshop'?'🛍️ 큰 상점이에요. 쓰레기로 가구와 재료를 바꿔 볼까요?':'작은 장소에 도착했어요.');
+ notify(station.kind==='play'?'🎮 이곳에서 환경놀이를 할 수 있어요.':station.kind==='collect'?'✨ 반짝이는 물건이에요. 가까이서 살펴보세요.':station.kind==='mission'?`📷 ${station.missionName||'작은 실천'} 장소에 도착했어요.${fairy?` ${fairy.symbol} ${fairy.name}이 기다리고 있어요.`:''}`:station.kind==='bench'?'🪑 벤치가 있어요. 앉아서 잠시 쉬어 갈까요?':station.kind==='water'?'🌳 나무가 목말라 보여요. 물을 줘 볼까요?':station.kind==='knock'?'🚪 아늑한 집이에요. 문을 두드려 볼까요?':station.kind==='cozy'?'🏡 우리 집 지붕이 보여요. 문을 열어 볼까요?':station.kind==='planetshop'?'🛍️ 큰 상점이에요. 쓰레기로 가구와 재료를 바꿔 볼까요?':station.kind==='spot'?`${spotDef(station.spotId)?.emoji||'✨'} ${spotDef(station.spotId)?.name||'동네 명소'}에 도착했어요. 1탭 미니 미션을 해 볼까요?`:'작은 장소에 도착했어요.');
  // 산책하기로 찾아온 장소면, 도착한 순간 인증 화면을 한 번만 열어 줍니다.
  if(station.kind==='mission'&&pendingWalk===station.missionId){
   pendingWalk=null;
@@ -608,12 +638,12 @@ function initBackGuard(){
  backSentinel=true;armBackSentinel();window.addEventListener('popstate',onBackPop);
 }
 function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('landBar'))el('landBar').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('boostBtn'))el('boostBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
-let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openPlanetShop(wid||engine?.world?.id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openPlanetShop(wid||engine?.world?.id),onSpotTap:(id)=>openNeighborhoodSpot(id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 /* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
 /* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
 chatDock=el('chatDock')?mountChatDock(el('chatDock'),{onSend:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),onClose:()=>endChat(),onError:msg=>notify(msg)}):null;
-function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('world').classList.add('panel-open');el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();markDockActive(kind);}
+function showPanel(kind,title,subtitle='뽀송별'){const body=el('panelBody');const keepTop=(body&&kind===panelKind)?body.scrollTop:0;panelKind=kind;el('panel').hidden=false;el('world').classList.add('panel-open');el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;body.replaceChildren();markDockActive(kind);return keepTop}
 /* 1.1.0 A안: 지금 열린 패널과 같은 하단 독 아이콘을 .active(숲녹색)로 표시합니다. */
 function markDockActive(kind){document.querySelectorAll('#side .dock').forEach(b=>b.classList.toggle('active',!!kind&&b.dataset.panel===kind))}
 function closePanel(){if(panelKind==='login')markFirstRunLoginSeen();panelKind='';el('panel').hidden=true;el('world').classList.remove('panel-open');el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu();markDockActive('')}
@@ -643,7 +673,7 @@ function openCozyHouse(){
  syncBag();const host=el('cozyHouse');if(!host)return;
  try{closePanel()}catch(e){}
  if(cozyCtl){try{cozyCtl.close()}catch(e){}}
- cozyCtl=mountCozyHouse(host,{...rewardDeps,bag,storeBag,engine,requireSignIn,createRabbitPreview,myColor:()=>avatarColor(getSession().user?.uid||'').num,onClose:()=>{host.hidden=true;document.documentElement.classList.remove('cozy-open');cozyCtl=null}});
+ cozyCtl=mountCozyHouse(host,{...rewardDeps,bag,storeBag,engine,craft,canCraft,requireSignIn,createRabbitPreview,myColor:()=>avatarColor(getSession().user?.uid||'').num,onClose:()=>{host.hidden=true;document.documentElement.classList.remove('cozy-open');cozyCtl=null}});
  host.hidden=false;document.documentElement.classList.add('cozy-open');
 }
 function closeCozyHouse(){if(cozyCtl)cozyCtl.close();else{el('cozyHouse').hidden=true;document.documentElement.classList.remove('cozy-open')}}
@@ -668,14 +698,20 @@ function openPlanetShop(worldId){
  const host=el('planetShop');if(!host)return;
  const w=planetShopWorld(worldId||engine?.world?.id);
  planetShopView={worldId:w.id,tab:planetShopView.tab==='material'?'material':'furniture',filter:'world',notice:''};
+ psLastTab='';psLastFilter='';
  try{closePanel()}catch(e){}
  host.hidden=false;document.documentElement.classList.add('planet-shop-open');
  renderPlanetShop();
 }
+let psLastTab='',psLastFilter='';
 function renderPlanetShop(notice){
  const host=el('planetShop');if(!host)return;
  const v=planetShopView;
  if(notice!==undefined)v.notice=String(notice||'');
+ /* 1.7.1(#88155): 구매·교환 버튼을 눌러 다시 그려도 .ps-body 스크롤이 맨 위로 튀지 않게 지킵니다. 탭/필터를 바꿀 때만 맨 위로. */
+ const sameView=(psLastTab===v.tab&&psLastFilter===v.filter);
+ const prevBody=host.querySelector('.ps-body');
+ const keepTop=(sameView&&prevBody)?prevBody.scrollTop:0;
  const w=planetShopWorld(v.worldId),stock=trashStockOf(bag);
  const card=makeElement('div','ps-card');
  const head=makeElement('div','ps-head');
@@ -789,6 +825,8 @@ function renderPlanetShop(notice){
  homeBtn.addEventListener('click',()=>{closePlanetShop();try{closePanel()}catch(e){}openCozyHouse()});
  foot.append(homeBtn);card.append(foot);
  host.replaceChildren(card);
+ const nextBody=host.querySelector('.ps-body');if(nextBody){if(keepTop)nextBody.scrollTop=keepTop;else nextBody.scrollTop=0}
+ psLastTab=v.tab;psLastFilter=v.filter;
 }
 function buttonMissions(filterWorld=null,showAll=false){
  const all=filterWorld?MISSIONS.filter(m=>m.planet===filterWorld):MISSIONS;
@@ -859,7 +897,7 @@ function selectMission(m){
  box.append(makeParagraph('사진 검증에 성공한 기록만 서버에서 저장하며, 클라이언트는 포인트를 직접 바꾸지 않아요.','note'));
 }
 
-function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='cozy'){openCozyHouse();return}if(kind==='planetshop'){openPlanetShop(engine?.world?.id);return}if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){if(engine.waterTree(nearStation)){bag.materials.dew=(bag.materials.dew||0)+1;storeBag();notify('💧 나무가 이슬방울을 선물했어요! 가방에 넣었어요.');if(panelKind==='bag')renderBag();}return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
+function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='cozy'){openCozyHouse();return}if(kind==='planetshop'){openPlanetShop(engine?.world?.id);return}if(kind==='spot'){openNeighborhoodSpot(nearStation.spotId);return}if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){if(engine.waterTree(nearStation)){bag.materials.dew=(bag.materials.dew||0)+1;storeBag();notify('💧 나무가 이슬방울을 선물했어요! 가방에 넣었어요.');if(panelKind==='bag')renderBag();}return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
 function number(n){return (Number(n)||0).toLocaleString('ko-KR')}
 let globalCo2=null,globalCo2At=0,globalCo2Busy=false;
 function paintGlobalCo2(){const e=el('allCo2Number');if(!e)return;if(globalCo2==null){e.hidden=true;return}e.hidden=false;const kg=Number(globalCo2)||0;e.textContent=kg>=1000?`🌍 함께 ${(kg/1000).toFixed(1)}t CO₂`:`🌍 함께 ${kg.toFixed(1)}kg CO₂`}
@@ -1018,11 +1056,15 @@ function renderEcoHub(tab='quiz'){
 /* ── 1.4.0 🛍️ 출석 · 펫 · 옷장 허브 (2027-01-02) ─────────────────────────────────
    하단 탭바는 5개 그대로 — 가방 패널 맨 위 '🛍️ 출석 · 펫 · 옷장' 카드로 들어옵니다.
    탭: 📅 출석체크(checkin.js) · 🐾 펫 입양(pets.js) · 👟 신발·옷장(wardrobe.js). */
+let shopHubTab='';
 function renderShopPetHub(tab='checkin'){
+ /* 1.7.1(#88155): 같은 탭을 다시 그릴 때(구매·착용·입양) 스크롤 위치를 지킵니다. 탭을 바꾸면 맨 위부터. */
+ const body=el('panelBody'),keepTop=(panelKind==='shoppet'&&shopHubTab===tab&&body)?body.scrollTop:0;shopHubTab=tab;
  showPanel('shoppet','출석 · 펫 · 옷장','매일 출석 · 미니 펫 · 옷 17종(기능성 5종)');
- mountShopPetHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderShopPetHub(t),day:kstDate(),
+ mountShopPetHub(body,{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderShopPetHub(t),day:kstDate(),
   onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()},
   onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}});
+ if(keepTop)requestAnimationFrame(()=>{try{body.scrollTop=keepTop}catch(e){}});
 }
 /* ── 1.4.0 📜 내 탄소 인증서 (2027-01-02) — 비매매 · 증명 전용(외부 지갑·코인·토큰 기능 0개) ──
    활동 기록(미션·걸음·줍깅·퀴즈)을 SHA-256 지문으로 묶은 증명. RWA 앵커는 빈 슬롯(planned)만 있어요. */
@@ -1125,6 +1167,8 @@ async function buyShopItem(it){
  shopBusy=false;if(panelKind==='shop')renderShop();
 }
 function renderShop(){
+ /* 1.7.1(#88155): 구매·교환 버튼을 눌러 다시 그려도 스크롤이 맨 위로 튀지 않게 위치를 지킵니다. */
+ const keepTop=el('panelBody')?.scrollTop||0;
  showPanel('shop','작은 별상점','포인트로 받는 앱 안 아이템');
  const s=getSession(),b=el('panelBody');
  const u=s.user||null;
@@ -1144,6 +1188,7 @@ function renderShop(){
  });
  b.append(list);
  b.append(makeParagraph('포인트는 현금으로 바꿀 수 없고, 앱 안 디지털 아이템이나 기프티콘(지갑 > 기프티콘 교환)으로 받을 수 있어요.','note'));
+ if(keepTop)requestAnimationFrame(()=>{try{b.scrollTop=keepTop}catch(e){}});
 }
 /* ── 기프티콘 교환(2026-12-29): 모은 포인트로 다이소·CU·올리브영·투썸플레이스 등 기프티콘(PIN)을 받는 화면 ──
    상품·교환가는 서버(lib/aicon-products.js)가 정하고, 포인트 차감·복구는 서버(api/aicon-exchange.js) 트랜잭션으로만 합니다. */

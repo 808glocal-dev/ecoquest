@@ -78,12 +78,12 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     }
     return;
   }
-  for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js']){
+  for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js','app-login.js','account.js']){
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=69/.test(html),'main.js?v=69');
-    assert(/style\.css\?v=31/.test(html),'style.css?v=31');
+    assert(/main\.js\?v=70/.test(html),'main.js?v=70');
+    assert(/style\.css\?v=32/.test(html),'style.css?v=32');
   }
 });

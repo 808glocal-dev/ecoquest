@@ -75,9 +75,9 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   /* 2026-12-25: 인사·대화를 별 위로(토끼 손 흔들기·말풍선·아래 대화 바, ☰ 메뉴 별도 화면) — style.css v22, main.js v54 */
   /* 2026-12-27 (1.0.4): 보상형 광고·오토 3종·오늘의 추천 미션·랜덤 착륙 — style.css v24, main.js v58 */
   /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작 — main.js v59 (기록 지키기는 내 정보의 선택) */
-  assert(/style\.css\?v=31/.test(html), 'style.css?v=31');
+  assert(/style\.css\?v=32/.test(html), 'style.css?v=32');
   /* 2026-12-29: 걸음 적립 — style.css v25, main.js v60 → 간편 소셜 로그인 — style.css v26, main.js v61 → 기프티콘 1P=1원 — main.js v64 */
-  assert(/main\.js\?v=69/.test(html), 'main.js?v=69');
+  assert(/main\.js\?v=70/.test(html), 'main.js?v=70');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */
@@ -177,4 +177,85 @@ test('앱 안 로그인 문구가 영어로도 자연스럽게 바뀐다', async
     ['비밀번호는 6자 이상으로 정해 주세요.', 'Please set a password of 6 characters or more.'],
   ];
   for (const [ko, en] of cases) assert.equal(english(ko), en, ko);
+});
+
+/* ── 2027-01-01: 뽀송별 1.0.9 로그인 보완 ─────────────────────────────────────
+   ① 첫 화면(deel.)에 Apple 버튼(글리프 SVG + CSS)과 기록 지키기(link) 안내 문구
+   ② '기존 계정으로 로그인하기'를 오류 메시지 바로 아래에 미리 두고 오류 때만 보여 줌
+   ③ completeAppLogin Apple 분기의 linkWithCredential → signInWithCredential 폴백 */
+test('1.0.9 첫 화면(deel.)에 Apple 버튼(글리프 SVG·CSS)과 기록 지키기 안내 문구가 있다', () => {
+  const appLogin = read('../game/app-login.js');
+  const css = read('../game/style.css');
+  assert(appLogin.includes('const APPLE_SVG = '), 'Apple 로고 글리프 SVG');
+  assert(appLogin.includes('fill="currentColor"'), 'Apple 글리프는 글자색을 따라감');
+  const start = appLogin.slice(appLogin.indexOf('function renderDeelStart(box, o = {})'), appLogin.indexOf('/* ── 이메일 로그인·회원가입·기록 지키기 폼'));
+  assert(start.includes("socialProviders().filter((p) => p.id === 'google' || p.id === 'apple')"), '첫 화면에는 Google·Apple 버튼');
+  assert(start.includes("icon.innerHTML = id === 'google' ? GOOGLE_G_SVG : APPLE_SVG"), 'Apple 글리프를 그린다');
+  assert(start.includes("mk('button', 'deel-btn deel-' + id)"), 'deel-apple 버튼(deel-btn)');
+  assert(start.includes("if (o.link) page.append(mk('p', 'deel-note', '지금 이 기기의 기록에 그대로 연결돼요. 폰을 바꿔도 기록이 남아요.'))"), '기록 지키기(link) 문맥 안내 문구');
+  assert(appLogin.includes("await o.onSocial('apple')") === false && start.includes('await o.onSocial(id)'), 'Apple 버튼도 onSocial(apple) 로 로그인');
+  assert(css.includes('.deel-btn.deel-apple{'), 'Apple 알약 CSS(.deel-btn.deel-apple)');
+  assert(css.includes('.deel-skip{'), '로그인 없이 둘러보기 CSS(.deel-skip)');
+  assert(css.includes('.deel-note{'), 'link 안내 CSS(.deel-note)');
+  /* Apple 은 iOS 앱에서 APPLE_LOGIN_ENABLED 를 켰을 때만 socialProviders() 에 들어온다(지침 4.8) */
+  assert(appLogin.includes("if (isAppShell() && isIosPlatform() && APPLE_LOGIN_ENABLED) list.push({ id: 'apple', label: 'Apple로 계속하기' });"), 'Apple 은 iOS 앱에서만');
+});
+
+test('1.0.9 기존 계정으로 로그인하기 버튼은 오류 메시지 바로 아래에 미리 두고 오류 때만 보여 준다', () => {
+  const appLogin = read('../game/app-login.js');
+  const form = appLogin.slice(appLogin.indexOf('function renderLoginForm(box, o = {})'));
+  assert(form.includes("const existingBox = mk('div', 'login-existing');\n  existingBox.hidden = true;"), '처음엔 숨김 상태로 만든다');
+  assert(form.includes("existingBox.append(existingBtn, existingNote);\n  box.append(existingBox);"), '안내 한 줄과 함께 미리 배치');
+  assert(form.includes("function offerExistingLogin(mail, password) {\n    existingMail = mail; existingPw = password;\n    existingBox.hidden = false;\n  }"), '오류 때 hidden=false 만 전환');
+  assert(!form.includes('box.append(existingBtn)'), '닫기 아래(패널 맨 끝)로 덧붙이지 않는다');
+  const idx = { msg: form.indexOf('box.append(msg)'), existing: form.indexOf('box.append(existingBox)'), reset: form.indexOf('box.append(reset)'), skip: form.indexOf('box.append(skip)') };
+  assert(idx.msg > -1 && idx.existing > -1 && idx.reset > -1 && idx.skip > -1, '요소가 모두 있다');
+  assert(idx.msg < idx.existing && idx.existing < idx.reset && idx.existing < idx.skip, '순서: 오류 메시지 → 기존 계정 로그인 → 비밀번호 찾기 → 닫기');
+  const css = read('../game/style.css');
+  assert(css.includes('.login-existing[hidden]{display:none}'), 'hidden 일 때 숨김 CSS');
+});
+
+test('1.0.9 completeAppLogin Apple 분기: 기록 지키기(link)면 익명 계정에 연결하고, 실패하면 기존 계정 로그인으로 넘어간다', async () => {
+  const data = read('../game/data.js');
+  const at = data.indexOf("}else if(provider==='apple'){");
+  const fn = data.slice(at, data.indexOf("}else{\n   const gcred=A.GoogleAuthProvider.credential(payload.id_token);", at));
+  assert(fn.includes("sp.credential({idToken:payload.id_token,accessToken:payload.access_token||''})"), 'Apple 자격 증명');
+  assert(fn.includes("link=localStorage.getItem(APP_AUTH_LINK_KEY)==='1'"), '기록 지키기(link) 플래그');
+  assert(fn.includes('if(link&&cur&&cur.isAnonymous){'), '익명 세션일 때만 연결');
+  assert(fn.includes('try{cred=await A.linkWithCredential(cur,acred)}'), 'linkWithCredential 로 익명 계정 유지');
+  assert(fn.includes("code==='auth/credential-already-in-use'||code==='auth/email-already-in-use'||code==='auth/provider-already-linked')cred=await A.signInWithCredential(auth,acred)"), '이미 다른 계정에 쓰인 Apple 이면 signInWithCredential 폴백');
+  assert(fn.includes('else throw e;'), '그 밖의 오류는 그대로 알림');
+  assert(fn.includes("}else{\n    cred=await A.signInWithCredential(auth,acred);\n   }"), 'link 가 아니면 지금처럼 signInWithCredential');
+  const { english } = await import('../game/i18n.js');
+  assert.equal(english('Apple로 이동하는 중…'), 'Opening Apple…');
+  assert.equal(english('지금 이 기기의 기록에 그대로 연결돼요. 폰을 바꿔도 기록이 남아요.'), 'Links to the records on this device right here. They stay even if you change phones.');
+});
+
+test('1.0.9 패널이 열려 있으면 자동 수확·자동 산책 플로팅 버튼이 패널 위를 덮지 않는다(z-index·숨김)', () => {
+  const css = read('../game/style.css');
+  const main = read('../game/main.js');
+  /* 패널(z-index 19)이 떠 있는 조작 버튼(#landBar 18·#todayBanner 17·#actions 16)보다 위에 있고, 하단 탭바(22)·대화 바(26) 아래 */
+  const z = (sel) => {
+    /* 같은 선택자의 규칙이 여러 번 나오면(반응형 덮어쓰기) z-index 를 가진 규칙을 찾는다 */
+    let i = -1, m = null;
+    while ((i = css.indexOf(sel + '{', i + 1)) > -1) {
+      const rule = css.slice(i, css.indexOf('}', i));
+      m = /z-index:\s*(\d+)/.exec(rule);
+      if (m) return Number(m[1]);
+    }
+    return null;
+  };
+  const panelZ = z('#panel');
+  assert(panelZ >= 16, '#panel z-index 가 플로팅 버튼(#landBar 18·#todayBanner 17·#actions 16)보다 위여야 합니다 (지금 ' + panelZ + ')');
+  assert(panelZ > z('#landBar') && panelZ > z('#actions') && panelZ > z('#todayBanner'), '#panel > #landBar·#actions·#todayBanner');
+  assert(panelZ < z('#side') && panelZ < z('.chat-dock'), '#panel 은 하단 탭바·대화 바 아래');
+  /* 패널이 열려 있는 동안(#world.panel-open) 자동 수확·자동 산책이 들어 있는 #landBar 와 #actions·#todayBanner 를 숨긴다 */
+  assert(css.includes('#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner,#world.panel-open .visitor-menu{display:none!important}'), 'panel-open 이면 플로팅 버튼 숨김');
+  /* showPanel 이 열 때 #world 에 panel-open 을 붙이고 closePanel 이 뗀다 */
+  assert(main.includes("el('world').classList.add('panel-open')"), 'showPanel: panel-open 붙임');
+  assert(main.includes("el('world').classList.remove('panel-open')"), 'closePanel: panel-open 뗌');
+  /* 자동 수확(#boostBtn)·자동 산책(#autoWalkBtn)은 #landBar 안에 있다 → 패널이 열리면 함께 숨는다 */
+  const html = read('../game/index.html');
+  const bar = html.slice(html.indexOf('<div id="landBar"'), html.indexOf('</div>', html.indexOf('<div id="landBar"')));
+  assert(bar.includes('id="autoWalkBtn"') && bar.includes('id="boostBtn"'), '#autoWalkBtn·#boostBtn 은 #landBar 안');
 });

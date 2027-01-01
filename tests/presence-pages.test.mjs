@@ -57,7 +57,7 @@ test('대화 바는 하단 탭바(z-index 22)보다 위에 뜨고, 탭바 높이
 
 test('패널이 열려 중이면 별 위 플로팅 버튼(우주로·오토·자동 수확·하단 행동 버튼)을 숨기고, 닫으면 다시 보인다', () => {
   const css=read('../game/style.css');
-  assert(css.includes('#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner{display:none!important}'),'패널 열림 동안 플로팅 버튼·추천 배너 숨김');
+  assert(css.includes('#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner,#world.panel-open .visitor-menu{display:none!important}'),'패널 열림 동안 플로팅 버튼·추천 배너 숨김');
   const main=read('../game/main.js');
   assert(/function showPanel\([\s\S]*?el\('world'\)\.classList\.add\('panel-open'\)/.test(main.split('\n').find(l=>l.startsWith('function showPanel('))),'showPanel 이 panel-open 을 켭니다');
   assert(main.split('\n').find(l=>l.startsWith('function closePanel(')).includes("el('world').classList.remove('panel-open')"),'closePanel 이 panel-open 을 끕니다');

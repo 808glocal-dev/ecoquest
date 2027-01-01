@@ -808,6 +808,8 @@ const EXACT={
  'Google은 지금 기록에 그대로 연결돼요.':'Google links to your records right here.',
  '이메일로 시작하기':'Start with email',
  'Google로 이동하는 중…':'Opening Google…',
+ 'Apple로 이동하는 중…':'Opening Apple…',
+ '지금 이 기기의 기록에 그대로 연결돼요. 폰을 바꿔도 기록이 남아요.':'Links to the records on this device right here. They stay even if you change phones.',
  '로그인에 문제가 있나요?':'Trouble logging in?',
  '문의하기':'Contact us',
  '← 다른 방법으로':'← Other ways',

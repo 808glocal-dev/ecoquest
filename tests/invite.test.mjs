@@ -122,5 +122,5 @@ test('오늘의 추천 미션 배너는 #actions 바로 위에 오고, 여행자
   assert(main.includes("world.style.setProperty('--actions-h',actionsH+'px')"), '#actions 실제 높이를 --actions-h 로 넣습니다');
   assert(main.includes('new ResizeObserver(syncBottomLayout)'), '버튼이 켜지고 꺼질 때도 배너 자리를 다시 맞춥니다');
   /* 기존 패널 열림 규칙은 그대로 */
-  assert(css.includes('#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner{display:none!important}'));
+  assert(css.includes('#world.panel-open #landBar,#world.panel-open #actions,#world.panel-open #quick,#world.panel-open #todayBanner,#world.panel-open .visitor-menu{display:none!important}'));
 });

@@ -1,7 +1,7 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
-import {getLang} from './i18n.js?v=48';
+import {getLang} from './i18n.js?v=49';
 import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=1';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
@@ -183,7 +183,20 @@ export function completeAppLogin(payload){
    cred=await A.signInWithCustomToken(auth,payload.custom_token);
   }else if(provider==='apple'){
    const sp=new A.OAuthProvider('apple.com');
-   cred=await A.signInWithCredential(auth,sp.credential({idToken:payload.id_token,accessToken:payload.access_token||''}));
+   const acred=sp.credential({idToken:payload.id_token,accessToken:payload.access_token||''});
+   let link=false;try{link=localStorage.getItem(APP_AUTH_LINK_KEY)==='1'}catch(e){}
+   const cur=auth.currentUser;
+   if(link&&cur&&cur.isAnonymous){
+    /* 기록 지키기: 지금 익명 계정(같은 uid)에 Apple 을 연결합니다. 이미 다른 계정에 쓰인 Apple 이면 기존 계정으로 로그인합니다. */
+    try{cred=await A.linkWithCredential(cur,acred)}
+    catch(e){
+     const code=String((e&&e.code)||'');
+     if(code==='auth/credential-already-in-use'||code==='auth/email-already-in-use'||code==='auth/provider-already-linked')cred=await A.signInWithCredential(auth,acred);
+     else throw e;
+    }
+   }else{
+    cred=await A.signInWithCredential(auth,acred);
+   }
   }else{
    const gcred=A.GoogleAuthProvider.credential(payload.id_token);
    let link=false;try{link=localStorage.getItem(APP_AUTH_LINK_KEY)==='1'}catch(e){}

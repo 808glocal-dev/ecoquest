@@ -1,12 +1,15 @@
-/* 앱(뽀송별)과 웹 안에서 끝나는 로그인 화면 (2026-12-19 → 2026-12-29 간편 로그인 → 2026-12-30 deel. 스타일 개편).
+/* 앱(뽀송별)과 웹 안에서 끝나는 로그인 화면 (2026-12-19 → 2026-12-29 간편 로그인 → 2026-12-30 deel. 스타일 개편 → 2027-01-01 1.0.9 보완).
    · 첫 화면(deel. 스타일): 브랜드 '뽀송별' + 한 줄 슬로건, 흰 알약 '이메일로 시작하기',
-     반투명 알약 'Google' 하나만 — 누르면 구글 계정 선택 창(select_account)이 바로 떠서 한 번에 로그인합니다.
+     반투명 알약 'Google', (iOS 앱) 검정 알약 'Apple', 그리고 '로그인 없이 둘러보기' — 소셜 버튼은
+     계정 선택 창이 바로 떠서 한 번에 로그인합니다. 기록 지키기(link) 문맥이면 안내 문구를 함께 보여 줍니다.
+   · 1.0.9: 앱을 처음 열면 이 첫 화면을 먼저 보여 주고(main.js openFirstRunLogin), '로그인 없이 둘러보기'로
+     닫으면 이 기기에 기억해 다음 실행부터는 게스트로 바로 시작합니다.
    · '이메일로 시작하기' → 이메일·비밀번호 로그인 / 회원가입 / 기록 지키기(익명 계정에 이메일 연결) 폼.
    · 카카오 버튼은 2026-12-30 대표 지시로 지금은 숨김(KAKAO_LOGIN_ENABLED=false). 서버(/api/kakao-login)·콜백은 그대로 두어
      이 값을 true 로 바꾸면 다시 보입니다. Apple 은 iOS 앱에서 APPLE_LOGIN_ENABLED 를 켤 때만 보입니다.
    실제 Firebase 처리는 data.js 의 socialLogin / signInWithEmail / signUpWithEmail / linkEmailWithAnonymous 가 맡습니다. */
 
-import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN, isAppShell, isIosPlatform, APPLE_LOGIN_ENABLED} from './data.js?v=28';
+import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN, isAppShell, isIosPlatform, APPLE_LOGIN_ENABLED} from './data.js?v=29';
 
 /* 간편 로그인(1.0.4): 마지막으로 입력한 이메일만 이 기기에 기억해 다음에 자동으로 채워 둡니다.
    비밀번호는 절대 저장하지 않습니다. */
@@ -39,6 +42,8 @@ export function socialProviders() {
 
 /* 구글 4색 G 로고(deel. 스타일의 반투명 Google 알약에 씁니다). */
 const GOOGLE_G_SVG = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+/* Apple 로고 글리프(검정 알약 'Apple' 버튼 · iOS 앱에서만 보입니다). */
+const APPLE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
 const MAIL_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /**
@@ -65,7 +70,7 @@ export function renderSocialButtons(host, o = {}) {
     const icon = mk('span', 'social-icon');
     if (id === 'google') { icon.innerHTML = GOOGLE_G_SVG; icon.classList.add('g'); }
     else if (id === 'kakao') { icon.innerHTML = '<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2C5.925 2 2 5.364 2 9.5c0 2.636 1.643 4.95 4.142 6.28L5.2 19.5l4.643-3.077c.38.052.765.077 1.157.077 5.075 0 9-3.364 9-7.5S16.075 2 11 2z" fill="#191919"/></svg>'; }
-    else if (id === 'apple') { icon.textContent = ''; }
+    else if (id === 'apple') { icon.innerHTML = APPLE_SVG; }
     const text = mk('span', 'social-label', label);
     b.append(icon, text);
     b.addEventListener('click', async () => {
@@ -105,6 +110,7 @@ export function renderAppLoginBody(box, o = {}) {
       renderDeelStart(box, {
         link: curMode === 'link',
         onSocial: o.onSocial,
+        onClose: o.onClose,
         onEmailStart: () => { view = 'form'; paint(); },
       });
       return;
@@ -120,9 +126,11 @@ export function renderAppLoginBody(box, o = {}) {
   return box;
 }
 
-/* ── deel. 스타일 첫 로그인 화면(2026-12-30) ──────────────────────────────
+/* ── deel. 스타일 첫 로그인 화면(2026-12-30 → 2027-01-01 1.0.9 보완) ──────────
    배경(별 우주) 위에 브랜드 타이틀 + 슬로건을 아래쪽에 두고,
-   흰 알약 '이메일로 시작하기' 와 반투명 알약 'Google' 만 둡니다.
+   흰 알약 '이메일로 시작하기', 반투명 알약 'Google', (iOS 앱) 검정 알약 'Apple',
+   그리고 '로그인 없이 둘러보기' 를 둡니다.
+   기록 지키기(link) 문맥이면 '지금 기기의 기록에 그대로 연결된다'는 안내를 함께 보여 줍니다.
    맨 아래에는 로그인 문의(info@eco-quest.kr) 한 줄. */
 function renderDeelStart(box, o = {}) {
   const page = mk('div', 'deel-start');
@@ -142,25 +150,38 @@ function renderDeelStart(box, o = {}) {
   email.addEventListener('click', () => { if (typeof o.onEmailStart === 'function') o.onEmailStart(); });
   actions.append(email);
 
-  /* ② 반투명 알약: Google — 누르면 계정 선택 창이 바로 떠서 한 번 탭으로 로그인 */
-  const hasGoogle = typeof o.onSocial === 'function' && socialProviders().some((p) => p.id === 'google');
-  if (hasGoogle) {
-    const g = mk('button', 'deel-btn deel-google');
-    g.type = 'button';
-    g.dataset.provider = 'google';
-    const gIcon = mk('span', 'social-icon g');
-    gIcon.innerHTML = GOOGLE_G_SVG;
-    const gLabel = mk('span', 'deel-label', 'Google');
-    g.append(gIcon, gLabel);
+  /* ② 반투명 알약 Google · 검정 알약 Apple(iOS 앱): 누르면 계정 선택 창이 바로 떠서 한 번 탭으로 로그인.
+     Apple 은 iOS 앱에서 APPLE_LOGIN_ENABLED 를 켰을 때만 socialProviders() 에 들어옵니다(지침 4.8). */
+  const social = typeof o.onSocial === 'function' ? socialProviders().filter((p) => p.id === 'google' || p.id === 'apple') : [];
+  social.forEach(({ id }) => {
+    const name = id === 'apple' ? 'Apple' : 'Google';
+    const b = mk('button', 'deel-btn deel-' + id);
+    b.type = 'button';
+    b.dataset.provider = id;
+    const icon = mk('span', 'social-icon' + (id === 'google' ? ' g' : ''));
+    icon.innerHTML = id === 'google' ? GOOGLE_G_SVG : APPLE_SVG;
+    const label = mk('span', 'deel-label', name);
+    b.append(icon, label);
     let busy = false;
-    g.addEventListener('click', async () => {
+    b.addEventListener('click', async () => {
       if (busy) return;
-      busy = true; g.disabled = true; g.classList.add('busy'); gLabel.textContent = 'Google로 이동하는 중…';
-      try { await o.onSocial('google'); } finally { busy = false; g.disabled = false; g.classList.remove('busy'); gLabel.textContent = 'Google'; }
+      busy = true; b.disabled = true; b.classList.add('busy'); label.textContent = name + '로 이동하는 중…';
+      try { await o.onSocial(id); } finally { busy = false; b.disabled = false; b.classList.remove('busy'); label.textContent = name; }
     });
-    actions.append(g);
-  }
+    actions.append(b);
+  });
   page.append(actions);
+
+  /* 기록 지키기(link) 문맥 안내: 지금 이 기기의 기록에 그대로 연결된다는 한 줄 */
+  if (o.link) page.append(mk('p', 'deel-note', '지금 이 기기의 기록에 그대로 연결돼요. 폰을 바꿔도 기록이 남아요.'));
+
+  /* ③ 로그인 없이 둘러보기 — 게스트로 계속(다음 실행부터는 이 화면을 다시 띄우지 않습니다) */
+  if (typeof o.onClose === 'function') {
+    const skip = mk('button', 'deel-skip', '로그인 없이 둘러보기');
+    skip.type = 'button';
+    skip.addEventListener('click', () => o.onClose());
+    page.append(skip);
+  }
 
   /* 하단 작은 안내: 로그인 문의 */
   const help = mk('p', 'deel-help', '로그인에 문제가 있나요?');
@@ -281,24 +302,30 @@ function renderLoginForm(box, o = {}) {
     email.disabled = pw.disabled = pw2.disabled = nick.disabled = submit.disabled = on;
     submit.textContent = on ? (mode === 'signup' ? '가입하는 중…' : mode === 'link' ? '연결하는 중…' : '로그인하는 중…') : (mode === 'signup' ? '가입하고 시작하기' : mode === 'link' ? '이메일 연결하기' : '로그인');
   }
-  /* 이미 쓰는 이메일이면 기존 계정으로 로그인하는 길을 한 줄로 안내합니다(기록은 옮겨지지 않음). */
-  let existingBtn = null;
+  /* 이미 쓰는 이메일이면 기존 계정으로 로그인하는 길을 오류 메시지 바로 아래에 보여 줍니다(기록은 옮겨지지 않음).
+     1.0.9: '닫기' 아래(패널 맨 끝, 스크롤해야 보이던 자리)에 덧붙이지 않고, 오류 메시지 바로 아래 자리에
+     처음부터 숨김 상태로 두었다가 오류가 났을 때 hidden 만 풀어 보여 줍니다. */
+  const existingBox = mk('div', 'login-existing');
+  existingBox.hidden = true;
+  const existingBtn = mk('button', 'quiet wide', '기존 계정으로 로그인하기');
+  existingBtn.type = 'button';
+  const existingNote = mk('p', 'login-note', '기존 계정으로 로그인하면 이 기기의 익명 기록은 옮겨지지 않아요.');
+  existingBox.append(existingBtn, existingNote);
+  box.append(existingBox);   /* 지금까지 붙인 것 중 맨 끝 = msg 바로 아래 */
+  let existingMail = '', existingPw = '';
+  existingBtn.addEventListener('click', async () => {
+    if (busy) return;
+    clearMessage();
+    setBusy(true);
+    try {
+      const user = await signInWithEmail(existingMail, existingPw);
+      setBusy(false);
+      if (typeof o.onDone === 'function') o.onDone(user, 'signin');
+    } catch (e) { setBusy(false); showMessage(emailAuthMessage(e)); }
+  });
   function offerExistingLogin(mail, password) {
-    if (existingBtn) return;
-    existingBtn = mk('button', 'quiet wide', '기존 계정으로 로그인하기');
-    existingBtn.type = 'button';
-    existingBtn.addEventListener('click', async () => {
-      if (busy) return;
-      clearMessage();
-      setBusy(true);
-      try {
-        const user = await signInWithEmail(mail, password);
-        setBusy(false);
-        if (typeof o.onDone === 'function') o.onDone(user, 'signin');
-      } catch (e) { setBusy(false); showMessage(emailAuthMessage(e)); }
-    });
-    box.append(existingBtn);
-    box.append(mk('p', 'login-note', '기존 계정으로 로그인하면 이 기기의 익명 기록은 옮겨지지 않아요.'));
+    existingMail = mail; existingPw = password;
+    existingBox.hidden = false;
   }
 
   form.addEventListener('submit', async (ev) => {

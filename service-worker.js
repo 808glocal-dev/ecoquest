@@ -45,7 +45,8 @@
 // 2027-01-02: 뽀송별 1.6.1 — 별빛 전용 재화 제거·내 포인트(P) 하나로 통합(지갑 단일 카드 · 토끼집 먹이 3P/4P/5P/6P · 친구 초대 양쪽 +500P·초대한 사람 평생 최대 5명) + 다른 유저 토끼에도 착용 옷(머리핀·모자·신발·망토·가방)·미니 펫 표시(접속 문서 equipped·equippedPet, 착용 변경 즉시 갱신) — main.js v81, style.css v40, engine.js v33, data.js v30, travelers.js v9, invite.js v3, cozy-house.js v2, ad-reward.js v9, i18n.js v53, CACHE v84.
 // 2027-01-02: 뽀송별 1.6.2 — 비주얼 리메이크(기본 토끼 가방 제거 · 왕관/망토/신발/모자/미니 펫 입체 조형 · 초록숨별 잔디·들꽃·돌길·꽃가루·따뜻한 햇살) + 레어·한정 기능성 아이템 5종(구름 날개 1.6배 부유 · 자석 배낭 반경 2.5배·바구니 20 · 번개 망토 2.0배·잔상 · 별빛 왕관 아우라 · 황금 에코백 20·황금 이펙트) + 내 집 안의 진짜 3D 토끼(투명 WebGL 미리보기) + 하단 '함께 N명' 알약 제거·머리 위 닉네임 라벨 + 터치 글자 선택 방지 + 뒤로가기로 창부터 닫기(두 번 누르면 종료) — main.js v82, style.css v41, engine.js v34, wardrobe.js v3, cozy-house.js v3, trash.js v6, i18n.js v54, CACHE v85.
 // 2027-01-02: 뽀송별 1.6.3 — 구름 날개 비행 높이·날갯짓·솜구름 잔상 상향(서 있기 0.56·이동 0.82 둥둥) + 상단 HUD 정리(1행 브랜드·CO₂·EN·👤 36px 원형 정렬, 2행 우주로·내 집·자동 수확 36px) — main.js v83, style.css v42, engine.js v35, i18n.js v55, CACHE v86.
-const CACHE = 'pposong-live-v86-20270102-20270102';
+// 2027-01-02: 뽀송별 1.6.4 — 상단 2행 #landBar 버튼(우주로·내 집·자동 수확)을 글자 없는 36×36 완전 원형 아이콘(🪐·🏡·⏳)으로 축소(aria-label·title 유지, 자동 수확 켜짐은 accent 강조) — main.js v84, style.css v43, CACHE v87.
+const CACHE = 'pposong-live-v87-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

@@ -26,13 +26,17 @@ function fnSource(src, name) {
   throw new Error(name + ' 함수의 끝을 찾지 못했습니다');
 }
 
-test('자동 컨트롤은 #landBar 의 ⏳ 자동 수확(#boostBtn) 하나뿐이다', () => {
+test('자동 컨트롤은 #landBar 의 ⏳ 자동 수확(#boostBtn) 하나뿐이다 — 1.6.4 아이콘만 · 이름은 aria-label/title', () => {
   const bar = html.slice(html.indexOf('<div id="landBar"'), html.indexOf('</div>', html.indexOf('<div id="landBar"')));
   assert(bar.includes('id="boostBtn"'), '#boostBtn 이 #landBar 안에 있어야 합니다');
   assert(!bar.includes('autoWalkBtn'), '따로 떠 있던 🐰 오토(#autoWalkBtn) 버튼은 없앴습니다');
   assert.equal((bar.match(/<button/g) || []).length, 3, '#landBar 에는 🪐 우주로·🏡 내 집(1.6.0)·⏳ 자동 수확 세 버튼');
-  assert(bar.includes('id="cozyBtn"') && bar.includes('🏡 내 집'), '1.6.0: 🏡 내 집 버튼(착륙 중에만 보임)');
-  assert(bar.includes('id="orbitBtn"'), '🪐 우주로 버튼은 그대로');
+  assert(bar.includes('id="cozyBtn"') && bar.includes('aria-label="🏡 내 집"'), '1.6.0: 🏡 내 집 버튼(착륙 중에만 보임) · 이름은 aria-label 로 유지');
+  assert(bar.includes('id="orbitBtn"') && bar.includes('aria-label="🪐 우주로"'), '🪐 우주로 버튼은 그대로 · 이름은 aria-label 로 유지');
+  /* 1.6.4(#87717 "위 메뉴 아이콘만 냄겨 이름 없애고"): 보이는 글자는 아이콘만 */
+  const icons = [...bar.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(m => m[1]);
+  assert.deepEqual(icons, ['🪐', '🏡', '⏳'], '#landBar 표시 글자는 아이콘만');
+  assert(/id="boostBtn"[^>]*aria-label="⏳ 자동 수확"/.test(bar) && /id="boostBtn"[^>]*title="⏳ 자동 수확"/.test(bar), '#boostBtn 이름은 aria-label·title 로');
   /* 메인 스크립트도 하나의 버튼만 다룹니다 */
   assert(!main.includes('autoWalkBtn'), 'main.js 에 옛 #autoWalkBtn 배선이 남지 않았습니다');
   assert(main.includes("if(el('boostBtn'))el('boostBtn').onclick=toggleAutoWalk;"), '자동 수확 버튼은 토글(광고 없음)에 연결');

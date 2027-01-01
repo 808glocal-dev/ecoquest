@@ -233,12 +233,12 @@ test('1.6.3 구름 날개: 서 있기 0.56 · 이동 0.82 둥둥 · 날갯짓 1.
   assert.equal(o.fx.some(f => f.fxKind === 'cloud'), false, '제자리에서는 구름 잔상 없음');
 });
 
-test('1.6.3 상단 HUD: 1행 36px 일직선(브랜드 1줄 · CO₂ 콤팩트 · EN 원형 · 👤 원형) · 2행 36px · style.css v42 · i18n.js v55', () => {
+test('1.6.3~1.6.4 상단 HUD: 1행 36px 일직선(브랜드 1줄 · CO₂ 콤팩트 · EN 원형 · 👤 원형) · 2행 36×36 완전 원형 아이콘(🪐·🏡·⏳)만 · style.css v43 · i18n.js v55', () => {
   const html = read('../game/index.html');
   const css = read('../game/style.css');
   const main = read('../game/main.js');
   const i18n = read('../game/i18n.js');
-  assert.ok(html.includes('id="brand"') && html.includes('style.css?v=42'), '브랜드 id · style.css v42');
+  assert.ok(html.includes('id="brand"') && html.includes('style.css?v=43'), '브랜드 id · style.css v43');
   assert.ok(/<button class="chip" id="langBtn"[^>]*>EN<\/button>/.test(html), '언어 버튼 EN');
   assert.ok(/<button class="chip" id="loginBtn"[^>]*>👤<\/button>/.test(html), '프로필 버튼 👤');
   assert.ok(css.includes('#topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important'), '1행 가로 정렬');
@@ -246,6 +246,13 @@ test('1.6.3 상단 HUD: 1행 36px 일직선(브랜드 1줄 · CO₂ 콤팩트 ·
   assert.ok(/#topbar \.impact\{[^}]*height:36px[^}]*white-space:nowrap/.test(css), 'CO₂ 칩 36px 1줄');
   assert.ok(/#topbar #langBtn,#topbar #loginBtn\{[^}]*width:36px![^}]*height:36px![^}]*border-radius:999px!important/.test(css), '언어·프로필 완전 원형 36px');
   assert.ok(/#landBar \.pill,#landBar #orbitBtn\{[^}]*height:36px!important/.test(css), '#landBar 36px');
+  assert.ok(/#landBar \.pill,#landBar #orbitBtn\{[^}]*display:grid!important[^}]*place-items:center!important[^}]*width:36px!important[^}]*height:36px!important[^}]*padding:0!important[^}]*border-radius:999px!important/.test(css), '#landBar 36×36 완전 원형 · 아이콘 가운데 · padding 0');
+  /* 1.6.4(사용자 지시 #87717 "위 메뉴 아이콘만 냄겨 이름 없애고"): 2행 버튼은 표시 글자 없이 아이콘만, 이름은 aria-label·title 로 유지 */
+  const bar = html.slice(html.indexOf('<div id="landBar"'), html.indexOf('</div>', html.indexOf('<div id="landBar"')));
+  const barIcons = [...bar.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(m => m[1]);
+  assert.deepEqual(barIcons, ['🪐', '🏡', '⏳'], '#landBar 표시 글자는 아이콘만');
+  for (const label of ['aria-label="🪐 우주로"', 'title="🪐 우주로"', 'aria-label="🏡 내 집"', 'title="🏡 내 집"', 'aria-label="⏳ 자동 수확"', 'title="⏳ 자동 수확"']) assert.ok(bar.includes(label), label);
+  assert.ok(main.includes("btn.setAttribute('aria-label',on?'⏳ 자동 수확 중':'⏳ 자동 수확')") && !main.includes("btn.textContent=autoWalkState.on?'⏳ 자동 수확 중':'⏳ 자동 수확'"), '자동 수확 버튼은 켜짐/꺼짐 글자를 넣지 않고 accent·aria-label 로만 표시');
   assert.ok(i18n.includes("b.textContent=lang==='ko'?'EN':'한';"), '언어 버튼 EN ↔ 한');
   assert.ok(main.includes("el('loginBtn').textContent='👤'") && main.includes("el('loginBtn').setAttribute('aria-label',el('loginBtn').title)"), '닉네임은 title·aria-label 로');
 });
@@ -336,13 +343,13 @@ test('뒤로가기: popstate 로 열린 창(내 집 꾸미기 → 내 집 → �
 });
 
 /* ── 11. 버전·불변 제약 ──────────────────────────────────────────────────── */
-test('버전 핀 1.6.3: main.js v83 · style.css v42 · engine.js v35 · wardrobe.js v3 · cozy-house.js v3 · trash.js v6 · i18n.js v55 · CACHE v86 · api 12개 유지', () => {
+test('버전 핀 1.6.4: main.js v84 · style.css v43 · engine.js v35 · wardrobe.js v3 · cozy-house.js v3 · trash.js v6 · i18n.js v55 · CACHE v87 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js');
-  assert.ok(html.includes('main.js?v=83') && html.includes('style.css?v=42'));
+  assert.ok(html.includes('main.js?v=84') && html.includes('style.css?v=43'));
   assert.ok(main.includes("from './engine.js?v=35'") && main.includes("from './wardrobe.js?v=3'") && main.includes("from './cozy-house.js?v=3'"));
   assert.ok(main.includes("from './trash.js?v=6'") && main.includes("from './i18n.js?v=55'"));
   assert.ok(read('../game/engine.js').includes("from './wardrobe.js?v=3'"));
-  assert.ok(/pposong-live-v86-\d{8}/.test(sw), 'CACHE v86');
+  assert.ok(/pposong-live-v87-\d{8}/.test(sw), 'CACHE v87');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 화면이 부르는 스크립트·스타일 파일이 모두 실제로 있다 */
   const read2 = (p) => fs.existsSync(new URL(p, import.meta.url));

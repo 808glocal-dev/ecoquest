@@ -421,12 +421,12 @@ test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozy
   assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,createRabbitPreview'), '내 집에도 requireSignIn 전달');
 });
 
-test('버전 핀: main.js v83 · style.css v42 · engine.js v35 · items.js v12 · i18n.js v55 · invite.js v3 · trash.js v6 · ad-reward.js v9 · cozy-house.js v3 · wardrobe.js v3 · CACHE v86', () => {
+test('버전 핀: main.js v84 · style.css v43 · engine.js v35 · items.js v12 · i18n.js v55 · invite.js v3 · trash.js v6 · ad-reward.js v9 · cozy-house.js v3 · wardrobe.js v3 · CACHE v87', () => {
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=83'));
-  assert(html.includes('style.css?v=42'));
+  assert(html.includes('main.js?v=84'));
+  assert(html.includes('style.css?v=43'));
   assert(main.includes("from './engine.js?v=35'"));
   assert(main.includes("from './items.js?v=12'"));
   assert(main.includes("from './i18n.js?v=55'"));
@@ -434,7 +434,7 @@ test('버전 핀: main.js v83 · style.css v42 · engine.js v35 · items.js v12 
   assert(main.includes("from './trash.js?v=6'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
   assert(main.includes("from './cozy-house.js?v=3'"));
-  assert(/pposong-live-v86-\d{8}/.test(sw));
+  assert(/pposong-live-v87-\d{8}/.test(sw));
 });
 
 test('토끼 걷기 속도 약 1.5배(지시 #87002 "빨리빨리 걷게해"): 보통 1.95→2.9 · Shift 3.0→4.5 · 터치 한 걸음 1.05→1.55 · 수동·자동 모두 같은 speed', () => {

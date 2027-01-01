@@ -368,10 +368,12 @@ try{onAdPlayingChange((playing,info)=>{try{engine?.setAdPaused?.(!!playing)}catc
 /* 별 위 왼쪽(#landBar)의 단 하나뿐인 자동 컨트롤 '⏳ 자동 수확'. 켜짐/꺼짐만 보여 줍니다. */
 function updateAutoWalkHud(){
  const btn=el('boostBtn');if(!btn)return;
- btn.textContent=autoWalkState.on?'⏳ 자동 수확 중':'⏳ 자동 수확';
- btn.classList.toggle('accent',!!autoWalkState.on);
- btn.setAttribute('aria-pressed',autoWalkState.on?'true':'false');
- btn.title='켜 두면 주변 쓰레기가 토끼 가방으로 자석처럼 빨려와요. 광고 부스트는 지갑의 자동 수확 카드에서 켜요.';
+ /* 1.6.4(2027-01-02 사용자 지시 #87717 "위 메뉴 아이콘만 냄겨 이름 없애고"): #landBar 버튼은 36×36 원형 아이콘(⏳)만 보이고, 이름은 aria-label·title 로만 읽어 줍니다. 켜짐은 accent 강조로만 보여 줍니다. */
+ const on=!!autoWalkState.on;
+ btn.classList.toggle('accent',on);
+ btn.setAttribute('aria-pressed',on?'true':'false');
+ btn.setAttribute('aria-label',on?'⏳ 자동 수확 중':'⏳ 자동 수확');
+ btn.title=on?'⏳ 자동 수확 중':'⏳ 자동 수확';
 }
 /* 토글: 광고를 절대 부르지 않습니다(2027-01-01 대표 지시 — 끌 때도, 켤 때도 광고가 뜨면 안 됨). */
 function toggleAutoWalk(){

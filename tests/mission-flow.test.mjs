@@ -114,7 +114,7 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2027-01-02 (1.5.0): 📍 통행 기록 (dMRV) + 탄소 인증서 스키마 v2 — main.js v79, style.css v38, carbon-cert.js v2, trip-dmrv.js v1, CACHE v81 */
   assert(main.includes("from './engine.js?v=35'"),'main.js engine.js v35');
   assert(main.includes("from './trash.js?v=6'"),'main.js trash.js v5');
-  assert(game.includes('./main.js?v=83'),'game/index.html main.js v83');
+  assert(game.includes('./main.js?v=84'),'game/index.html main.js v84');
   assert(main.includes("from './i18n.js?v=55'"),'main.js i18n.js v55');
   assert(main.includes("from './data.js?v=30'"),'main.js data.js v29');
   assert(main.includes("from './ad-reward.js?v=9'"),'main.js ad-reward.js v8');
@@ -128,9 +128,9 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2027-01-01: English(Puffstar) 기프티콘 교환 화면 Tremendous 8개국 분리 — gifticon.js 내용 갱신, CACHE v73 */
   /* 2027-01-01: 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구 — main.js v71, CACHE v74 */
   /* 2027-01-01: 1.1.0 A안 UI 리뉴얼 + 흑자 단가 + 자동 수확 통합 — main.js v72, style.css v33, engine.js v28, CACHE v75 */
-  assert(/pposong-live-v86-\d{8}/.test(sw),'service-worker CACHE v86');
+  assert(/pposong-live-v87-\d{8}/.test(sw),'service-worker CACHE v87');
   /* 2027-01-02 (1.6.0): 🏡 내 집(아늑한 토끼집) + 전 별 오픈 + 쓰레기 증량 + 로그인 유도 + 초대 500 별빛 + 광고 한도 20회 — main.js v80, style.css v39, engine.js v32, items.js v12, trash.js v5, ad-reward.js v8, i18n.js v52, invite.js v2, cozy-house.js v1, CACHE v83 */
   assert(main.includes("from './cozy-house.js?v=3'"),'main.js cozy-house.js v1');
   assert(main.includes("from './invite.js?v=3'"),'main.js invite.js v2');
-  assert(game.includes('style.css?v=42'),'game/index.html style.css v42');
+  assert(game.includes('style.css?v=43'),'game/index.html style.css v43');
 });

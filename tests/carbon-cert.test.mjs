@@ -1,5 +1,7 @@
-/* 뽀송별 1.4.0 📜 내 디지털 탄소 인증서 — 비매매 · 증명 전용 Phase 1 + 미래 RWA 앵커 빈 슬롯 점검 (2027-01-02)
-   - 누적 실천(미션·걸음·줍깅·퀴즈) 기록 → payload → SHA-256(Web Crypto crypto.subtle.digest) 지문
+/* 뽀송별 1.5.0 📜 내 디지털 탄소 인증서 — 비매매 · 증명 전용 · 스키마 v2 + 미래 RWA 앵커 빈 슬롯 점검 (2027-01-02)
+   - 누적 실천(미션·걸음·줍깅·퀴즈) 기록 + 수동 통행 요약(tripSummary) → payload → SHA-256(Web Crypto crypto.subtle.digest) 지문
+   - 스키마 v2: payload.schema = 'eq-carbon-cert-v2' · payload.tripSummary(통행 건수·총 거리 km·추정 절감 kg CO₂e·해시 목록·baselineVersion·consentAt)
+   - 기존 v1('pposong-carbon-cert') 인증서도 verifyCarbonCert 로 그대로 검증(호환 유지)
    - 거래·지갑·토큰 전송·민팅 기능 0개 (비매매 · 증명 전용) · 외부 RWA 는 빈 슬롯(planned)과 registerExternalRwaAdapter 훅만
    - 인증서 ID·예상 감축량(kg CO₂e)·SHA-256 앞 16자리 · 지갑/내 별 카드 연결 · 새 api 없음(12개) */
 import test from 'node:test';
@@ -7,20 +9,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
-  CARBON_CERT, RWA_CAPABILITIES, emptyRwaAnchor, canonicalJson, buildCarbonCertPayload, signCarbonCertHash,
+  CARBON_CERT, CERT_SCHEMAS, certSchemaOf, RWA_CAPABILITIES, emptyRwaAnchor, canonicalJson, buildCarbonCertPayload, signCarbonCertHash,
   shortHash, certIdFrom, createCarbonCert, verifyCarbonCert, registerExternalRwaAdapter, hasExternalRwaAdapter, anchorCarbonCert,
   kstDayString, mountCarbonCertCard, mountCarbonCertPanel,
 } from '../game/carbon-cert.js';
+import { buildTripSummary, summarizeTrips, TRIP_FACTOR_VERSION } from '../game/trip-dmrv.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+const trim3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const sample = () => ({
   uid: 'u1', nickname: '현지', day: '2027-01-02',
   profile: { missionCount: 3, co2: 0.83, point: 120 },
   star: { walked: 12500, trashRounds: 2, quizCorrect: 4, missions: 3 },
 });
 
-test('인증서 상수: 비매매 · 증명 전용 · 거래/지갑/토큰 전송/민팅 기능 0개', () => {
-  assert.equal(CARBON_CERT.schema, 'pposong-carbon-cert');
+test('인증서 상수: 스키마 v2 · 비매매 · 증명 전용 · 거래/지갑/토큰 전송/민팅 기능 0개', () => {
+  assert.equal(CARBON_CERT.schema, 'eq-carbon-cert-v2');
+  assert.equal(CARBON_CERT.legacySchema, 'pposong-carbon-cert');
+  assert.equal(CARBON_CERT.version, 2);
+  assert.deepEqual({ ...CERT_SCHEMAS }, { v1: 'pposong-carbon-cert', v2: 'eq-carbon-cert-v2' });
   assert.equal(CARBON_CERT.tradable, false);
   assert.equal(CARBON_CERT.transferable, false);
   assert.equal(CARBON_CERT.cashValue, 0);
@@ -33,11 +40,12 @@ test('인증서 상수: 비매매 · 증명 전용 · 거래/지갑/토큰 전�
   assert.equal(typeof mountCarbonCertPanel, 'function');
 });
 
-test('buildCarbonCertPayload: 실제 누적 기록(미션·걸음·줍깅·퀴즈) → 예상 감축량(kg CO₂e) · RWA 빈 슬롯 · 결정적 JSON', () => {
+test('buildCarbonCertPayload: 실제 누적 기록(미션·걸음·줍깅·퀴즈) → 예상 감축량(kg CO₂e) · tripSummary · RWA 빈 슬롯 · 결정적 JSON', () => {
   const input = sample();
   const p = buildCarbonCertPayload(input);
-  assert.equal(p.schema, 'pposong-carbon-cert');
-  assert.equal(p.version, 1);
+  assert.equal(p.schema, 'eq-carbon-cert-v2');
+  assert.equal(p.version, 2);
+  assert.equal(certSchemaOf(p), 2);
   assert.equal(p.kind, 'non-tradable-proof');
   assert.equal(p.tradable, false);
   assert.equal(p.transferable, false);
@@ -51,6 +59,17 @@ test('buildCarbonCertPayload: 실제 누적 기록(미션·걸음·줍깅·퀴�
   assert.equal(p.estimateBasis.stepsCo2Kg, 2);
   assert.equal(p.estimatedReductionKgCo2e, 2.83);
   assert.deepEqual(p.rwaAnchor, { status: 'planned', chain: null, txHash: null, tokenId: null });
+  /* 스키마 v2: 통행 기록이 없어도 tripSummary 는 항상 있고 기본값은 0 */
+  assert.equal(p.tripSummary.tripCount, 0);
+  assert.equal(p.tripSummary.flaggedCount, 0);
+  assert.equal(p.tripSummary.totalDistanceKm, 0);
+  assert.equal(p.tripSummary.estimatedSavedKgCo2e, 0);
+  assert.deepEqual(p.tripSummary.tripHashes, []);
+  assert.equal(p.tripSummary.baselineVersion, TRIP_FACTOR_VERSION);
+  assert.equal(p.tripSummary.baselineVersion, 'kr-baseline-v0.1');
+  assert.equal(p.tripSummary.consentAt, null);
+  assert.ok(p.tripSummary.disclaimer.includes('VVB 검증 전'), '참고/dMRV 준비용 추정치 · VVB 검증 전 명시');
+  assert.equal(p.estimatedReductionKgCo2e, 2.83, '통행 절감 추정은 위 예상 감축량에 합산하지 않는다');
 
   /* 같은 기록이면 언제 계산해도 같은 payload (키 순서 고정) */
   assert.equal(canonicalJson(p), canonicalJson(buildCarbonCertPayload(sample())));
@@ -101,6 +120,60 @@ test('createCarbonCert: 인증 ID(PPC-YYYYMMDD-XXXXXXXX) · SHA-256 앞 16자리
   assert.equal(await verifyCarbonCert(cert.payload, cert.hash), false);
 });
 
+test('스키마 v2 tripSummary: 통행 요약(건수·거리·절감·해시 목록·기준 버전·동의 시각)이 인증서 payload 와 해시에 묶인다', async () => {
+  const mk = async (pts, startedAt, endedAt, mode = 'walk') => buildTripSummary({
+    mode, startedAt, endedAt, points: pts, tripId: 't-' + startedAt,
+  });
+  const t1 = await mk([
+    { lat: 37.5665, lon: 126.9780, t: 0 }, { lat: 37.5675, lon: 126.9780, t: 400000 }, { lat: 37.5685, lon: 126.9780, t: 800000 },
+  ], '2027-01-02T01:00:00+09:00', '2027-01-02T01:13:20+09:00', 'walk');
+  const t2 = await mk([
+    { lat: 37.5000, lon: 127.0300, t: 0 }, { lat: 37.5050, lon: 127.0300, t: 300000 },
+  ], '2027-01-02T02:00:00+09:00', '2027-01-02T02:05:00+09:00', 'transit');
+  const flagged = { ...t2, tripId: 't-flagged', startAt: '2027-01-02T03:00:00+09:00', endAt: '2027-01-02T03:05:00+09:00', flagged: true, reason: '도보 평균 80.0 km/h — 기준 15 km/h 초과', mode: 'walk' };
+  const consent = { granted: true, consentAt: '2027-01-02T00:59:00+09:00' };
+  const input = { ...sample(), trips: [t1, t2, flagged], tripConsent: consent };
+  const p = buildCarbonCertPayload(input);
+  assert.equal(p.tripSummary.tripCount, 3);
+  assert.equal(p.tripSummary.flaggedCount, 1, '의심 통행 1건은 제외');
+  assert.equal(p.tripSummary.totalDistanceKm, trim3((t1.distanceMeters + t2.distanceMeters) / 1000));
+  assert.equal(p.tripSummary.estimatedSavedKgCo2e, trim3(t1.savedKgCo2e + t2.savedKgCo2e));
+  assert.deepEqual(p.tripSummary.tripHashes, [t1.trackHash, t2.trackHash], '유효 통행의 궤적 해시만 순서대로');
+  assert.equal(p.tripSummary.baselineVersion, 'kr-baseline-v0.1');
+  assert.equal(p.tripSummary.consentAt, '2027-01-02T00:59:00+09:00');
+  assert.equal(p.tripSummary.tripHashes[0].length, 64);
+
+  const cert = await createCarbonCert(input);
+  const expected = createHash('sha256').update(Buffer.from(canonicalJson(cert.payload), 'utf8')).digest('hex');
+  assert.equal(cert.hash, expected, 'v2 해시도 표준 SHA-256 과 같다');
+  assert.equal(await verifyCarbonCert(cert.payload, cert.hash), true);
+  /* 통행 해시를 바꿔치면 검증 실패(변조 감지) */
+  cert.payload.tripSummary.tripHashes[0] = 'f'.repeat(64);
+  assert.equal(await verifyCarbonCert(cert.payload, cert.hash), false);
+  /* 통행이 바뀌면 지문도 바뀐다 */
+  const cert2 = await createCarbonCert({ ...input, trips: [t2] });
+  assert.notEqual(cert2.hash, (await createCarbonCert(input)).hash);
+});
+
+test('기존 v1 인증서 호환: pposong-carbon-cert payload 도 그대로 검증·판별된다', async () => {
+  const v1 = {
+    schema: 'pposong-carbon-cert', version: 1, kind: 'non-tradable-proof',
+    tradable: false, transferable: false, cashValue: 0, proofOnly: true,
+    subject: { uid: 'u1', nickname: '현지' }, issuedDay: '2027-01-02',
+    activity: { missions: 3, steps: 12500, ploggingRounds: 2, quizCorrect: 4 },
+    estimatedReductionKgCo2e: 2.83,
+    estimateBasis: { missionCo2Kg: 0.83, stepsCo2Kg: 2, stepsCo2Per1000Kg: 0.16, note: '자가 기록 기반 추정 · 공식 인증 아님' },
+    rwaAnchor: { status: 'planned', chain: null, txHash: null, tokenId: null },
+  };
+  assert.equal(certSchemaOf(v1), 1);
+  const hash = await signCarbonCertHash(v1);
+  assert.equal(hash, createHash('sha256').update(Buffer.from(canonicalJson(v1), 'utf8')).digest('hex'));
+  assert.equal(await verifyCarbonCert(v1, hash), true, 'v1 payload 그대로 검증');
+  v1.activity.steps = 1;
+  assert.equal(await verifyCarbonCert(v1, hash), false, 'v1 변조 감지');
+  assert.equal(certSchemaOf({}), 0);
+});
+
 test('RWA 앵커 빈 슬롯: 어댑터가 없으면 planned · 네트워크 요청 0회 · registerExternalRwaAdapter 로만 끼운다', async () => {
   registerExternalRwaAdapter(null);
   assert.equal(hasExternalRwaAdapter(), false);
@@ -149,12 +222,18 @@ test('배선: 비매매 · 증명 전용 문구 · 거래/지갑/토큰 기능 0
   assert.ok(src.includes('인증 ID') && src.includes('예상 감축량') && src.includes('kg CO₂e') && src.includes('SHA-256'), '화면 항목');
 
   const main = read('../game/main.js');
-  assert.ok(main.includes("from './carbon-cert.js?v=1'"), 'main.js 가 carbon-cert.js 를 부른다');
+  assert.ok(main.includes("from './carbon-cert.js?v=2'"), 'main.js 가 carbon-cert.js v2 를 부른다');
   assert.ok(main.includes('mountCarbonCertCard') && main.includes('mountCarbonCertPanel'), '카드·인증서 화면 마운트');
   assert.ok(main.includes('📜 내 탄소 인증서 보기'), '지갑 카드 제목');
   assert.ok(main.includes("showPanel('cert','내 탄소 인증서','비매매 · 증명 전용')"), '인증서 패널');
+  assert.ok(main.includes("from './trip-dmrv.js?v=1'") && main.includes('mountTripEntryCard') && main.includes('mountTripPanel'), 'main.js 가 통행 기록(trip-dmrv)을 부른다');
+  assert.ok(main.includes('📍 통행 기록 (dMRV)') && main.includes("showPanel('trip','통행 기록 (dMRV)'"), '지갑 → 통행 기록 진입·패널');
+  const srcText = read('../game/carbon-cert.js');
+  assert.ok(srcText.includes('tripSummary') && srcText.includes('eq-carbon-cert-v2') && srcText.includes('legacySchema'), 'v2 스키마·v1 호환');
+  assert.ok(srcText.includes('통행 기록 요약 (dMRV)') && srcText.includes('통행 궤적 해시 (SHA-256)'), '인증서 화면에 통행 요약·해시 표시');
   const css = read('../game/style.css');
   assert.ok(css.includes('.cert-entry') && css.includes('.cert-sheet') && css.includes('.cert-mono'), '인증서 스타일');
+  assert.ok(css.includes('.trip-wrap') && css.includes('.trip-consent-card') && css.includes('.trip-rec-card'), '통행 기록 스타일');
 
   const apiFiles = fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js'));
   assert.equal(apiFiles.length, 12, 'Vercel 서버리스 함수 12개 유지 — 새 api 파일 금지');

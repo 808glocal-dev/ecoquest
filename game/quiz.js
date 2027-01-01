@@ -139,7 +139,8 @@ export function mountQuizPanel(container, deps = {}) {
     state.busy = true; state.message = '';
     state.chosen = choiceIndex;
     render();
-    const depsForClaim = { ...(d.rewardDeps || {}), notify: d.notify || (d.rewardDeps && d.rewardDeps.notify) };
+    /* 허브 deps(rewardDeps 를 펼쳐 받음)를 그대로 넘깁니다 — getSession·ensureGuestSession·fetchProfile·notify 가 모두 들어 있어요. */
+    const depsForClaim = (d.rewardDeps && d.rewardDeps.getSession) ? { ...d.rewardDeps, ...d } : d;
     const res = await claimQuizAnswer(q.id, choiceIndex, depsForClaim);
     state.busy = false;
     if (res.ok) {
@@ -178,7 +179,8 @@ export function mountQuizPanel(container, deps = {}) {
   async function runHintAd() {
     if (state.busy || state.hintUnlocked) return;
     state.busy = true; render();
-    const res = await watchAdAndClaim('ad', d.rewardDeps || {});
+    const adDeps = (d.rewardDeps && d.rewardDeps.getSession) ? { ...d.rewardDeps, ...d } : d;
+    const res = await watchAdAndClaim('ad', adDeps);
     state.busy = false;
     if (res && res.ok) {
       const got = Number((res.result || {}).granted) || AD_REWARD.pointsPerAd;

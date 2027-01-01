@@ -130,7 +130,7 @@ test('배선: steps-reward 화면·main 자동 반영·i18n 문구가 들어 있
   const main = fs.readFileSync(new URL('../game/main.js', import.meta.url), 'utf8');
   const team = fs.readFileSync(new URL('../game/team-steps.js', import.meta.url), 'utf8');
   assert(steps.includes("from './steps-health.js?v=1'"), 'steps-reward 가 steps-health 브리지를 불러야 합니다');
-  assert(steps.includes("from './team-steps.js?v=2'"), 'steps-reward 가 team-steps 를 불러야 합니다');
+  assert(steps.includes("from './team-steps.js?v=3'"), 'steps-reward 가 team-steps 를 불러야 합니다');
   assert(steps.includes('⌚ 건강 앱 자동 연동') && steps.includes('건강 앱 연동하기'), '걸음 화면에 건강 앱 연동 상태·버튼');
   assert(steps.includes('export function initHealthAutoSync'), '앱 진입·복귀 자동 반영');
   assert(main.includes('initHealthAutoSync(rewardDeps)'), 'main.js 가 앱 시작 때 자동 반영을 켭니다');
@@ -138,5 +138,5 @@ test('배선: steps-reward 화면·main 자동 반영·i18n 문구가 들어 있
   assert(team.includes('team_claim') && team.includes('team_clap') && team.includes('team_join') && team.includes('team_leave') && team.includes('team_create') && team.includes('team_rename'), '팀 API action 배선');
   assert(team.includes("'?team='"), '초대 링크 ?team=');
   const html = fs.readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-  assert(html.includes('main.js?v=76') && html.includes('style.css?v=35'), '버전 쿼리 갱신');
+  assert(html.includes('main.js?v=77') && html.includes('style.css?v=36'), '버전 쿼리 갱신');
 });

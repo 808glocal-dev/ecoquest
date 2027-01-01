@@ -305,6 +305,8 @@ function finishTrashRound(hunt){
  const worldId=trashWorldId();
  const result={worldId,round:hunt.round,count:hunt.count,total:hunt.total,byType:{...hunt.byType},done:hunt.done+1,at:Date.now()};
  fireTrashHook('onRoundComplete',result);
+ /* 1.3.0(2027-01-01): 줍깅 한 바퀴 완주 → 별방울 +3 + 쓰담 요정 대사 · 단계가 오르면 별빛 요정 대사. */
+ {const day=kstDate();const res=starSync(addTrashRound(ensureStar(bag.star)),day);noteFaeryEvent(bag,'trash:round',null,day);if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,day);storeBag()}
  try{pingSound()}catch(e){}
  /* 2027-01-01(1.2.0): 한 바퀴(10/10) 완주 → '광고 보고 +2P 받기' 버튼. 광고를 시청·종료한 뒤에만 +2P 적립. */
  offerTrashRoundReward();
@@ -552,6 +554,8 @@ function buttonMissions(filterWorld=null,showAll=false){
  const box=el('panelBody');
  {const u=getSession().user;if(u)refreshRewardStatus(u,{fetchProfile})}
  const list=makeElement('div','group');const items=showAll?all:all.slice(0,3);
+ /* 1.3.0(2027-01-01): 📚 오늘의 퀴즈 · 팁 — 미션 목록 맨 위에서 오늘의 1줄 퀴즈(+1P)·돈 되는 혜택·분리배출·내 별로 들어갑니다. */
+ {const b=document.createElement('button');b.className='item hub-entry';const head=makeElement('strong','','📚 오늘의 퀴즈 · 팁'),sub=makeElement('small','',`🧠 오늘의 1줄 퀴즈 +${AD_REWARD.quiz.points}P · 💰 돈 되는 혜택 10 · ♻️ 분리배출 20 · 🎮 내 별 성장`);b.append(head,sub);b.addEventListener('click',()=>renderEcoHub('quiz'));list.append(b)}
  /* 전자영수증은 카드 결제로 저절로 들어와요 — 누르면 지갑으로 들어갑니다(2026-12-28). */
  {const b=document.createElement('button');b.className='item';const head=makeElement('strong','','🧾 전자영수증 받기'),sub=makeElement('small','',`지갑 · 카드로 결제하면 저절로 · +${AD_REWARD.missionBasePoints}P`);b.append(head,sub);b.addEventListener('click',renderWallet);list.append(b)}
  /* 걸음 적립(2026-12-29): 오늘 걸음으로 5,000·10,000걸음 목표 포인트를 받아요 — 누르면 걸음 화면. */
@@ -621,6 +625,8 @@ function loadGlobalCo2(){if(globalCo2Busy||Date.now()-globalCo2At<30000)return;g
 function stats(){const d=getSession().profile||{};el('missionNumber').textContent=`🌱 ${number(d.missionCount)}회`;el('co2Number').textContent=`약 ${Number(d.co2||0).toFixed(2)}kg CO₂`;loadGlobalCo2();const count=Number(d.missionCount||0);if(engine)engine.setHealing(count);document.documentElement.style.setProperty('--earth-heal',Math.min(1,count/150).toFixed(2));}
 function renderBag(){
  syncBag();showPanel('bag','나의 작은 가방','산책하며 발견한 것들');const b=el('panelBody');
+ /* 1.3.0(2027-01-01): 내 별 성장 5단계 카드(별방울 게이지 + 오늘의 요정 한마디) — 누르면 내 별 상세로. */
+ {const slot=makeElement('div','mystar-slot');mountMyStarCard(slot,{bag,day:kstDate(),onOpen:()=>renderEcoHub('star')});b.append(slot)}
  b.append(makeParagraph('✨ 반짝이는 물건 가까이에 가서 ‘줍기’를 눌러보세요. 별마다 다른 수집품이 있어요.'));
  {const hunt=currentTrashHunt(),nm=engine?.world?.name||'이 별';b.append(makeParagraph(`🗑️ ${nm}에서 주운 쓰레기 ${hunt.count}/${TRASH_TARGET}`,'status'))}
  const list=makeElement('div','group');b.append(list);
@@ -772,6 +778,13 @@ let stepsPanelUI=null;
 function renderSteps(){
  showPanel('steps','걸음 적립','걸어서 모으는 별빛 포인트');
  stepsPanelUI=mountStepsPanel(el('panelBody'),rewardDeps);
+}
+/* ── 1.3.0 📚 오늘의 퀴즈 · 팁 허브 (2027-01-01) ────────────────────────────
+   하단 탭바는 5개 그대로 — 미션 패널 맨 위 '📚 오늘의 퀴즈 · 팁' 카드로 들어옵니다.
+   탭: 🧠 오늘의 퀴즈(quiz.js) · 💡 혜택·분리배출(tips-panel.js) · 🎮 내 별(my-star-panel.js). */
+function renderEcoHub(tab='quiz'){
+ showPanel('hub','오늘의 퀴즈 · 팁','매일 하나씩, 작게 아는 환경');
+ mountEcoHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderEcoHub(t),onSolved:handleQuizSolved,onDidIt:handleTipDid,day:kstDate(),didTips:readDidTips()});
 }
 /* 내 지갑 — 전자영수증 화면 (2026-12-26 추가, 카드·VAN 연동 전 '예시 화면') */
 const WALLET_DEMO=[
@@ -1510,7 +1523,7 @@ function renderSoundScreen(){
  box.append(label);
  box.append(makeParagraph('꺼도 새 메시지 배지와 토끼 위 말풍선은 그대로 보여요.','note'));
 }
-function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','걸음 적립: 미션 목록의 ‘🚶 걸음 적립’에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +1P·10,000걸음 +2P를 받아요. 앱에서 광고를 보면 2배가 돼요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 화면 아래 대화 바와 토끼 머리 위 말풍선으로 알려 주고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요.','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user)b.append(makeButton(getSession().user.isAnonymous?'👤 내 정보':'👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
+function renderGuide(){showPanel('guide','쉬어 가는 방법','게임 안내');const b=el('panelBody');b.append(makeButton('📚 오늘의 퀴즈 · 팁 — 오늘의 1줄 퀴즈 · 혜택·분리배출 · 내 별',()=>renderEcoHub('quiz'),{className:'primary wide'}));['우주: 마우스 드래그로 둘러보고 휠로 확대·축소해요. 급하게 이동할 필요 없어요.','행성을 클릭하면 가까이 다가간 뒤, 착륙 버튼을 누를 수 있어요.','지상: WASD 또는 방향키로 걸어요. 바닥 클릭으로도 이동할 수 있어요.','별마다 다른 풍경이 있어요. 걸어가면 새로운 지형이 이어져요. Shift 키를 누르면 조금 빨리 걸을 수 있어요.','벤치 근처에서 앉기 버튼을 누르거나 그냥 가만히 있어도 돼요.','미션 40개는 각 행성의 카메라 장소에 있어요. 미션 목록에서 미션을 누르면 카메라가 바로 열리고, 토끼는 그 카메라 장소로 걸어가요. 도착하기 전에도 사진을 찍어 인증할 수 있어요. 미션 화면의 산책하기를 누르면 토끼가 찾아가고, 도착하면 인증 화면이 열려요.','사진 인증을 누르면 앱 안에서 카메라가 켜져요. 처음 한 번은 카메라 허용을 눌러 주세요. 지금 이 자리에서 찍은 사진만 인증에 쓰여요.','사진 인증은 서버 검증을 통과한 경우에만 기록돼요. 확인 전에는 회원 기록을 변경하지 않아요.','반짝이는 수집품을 주워 가방에 모으고, 모은 재료로 내 쉼터를 꾸며보세요.','별놀이 🎮에서는 사진 없이 별 안에서 직접 환경 게임을 할 수 있어요. 게임 기록은 이 기기에만 저장되며 실제 CO₂와 포인트는 바꾸지 않아요.','별에 있는 다른 여행자 토끼를 누르면 그 자리 위에 👋 인사하기·💬 대화 아이콘이 떠요. 인사하기를 누르면 토끼가 손을 흔들고 머리 위 말풍선으로 짧은 인사를 보내요. 대화는 화면 맨 아래 얇은 대화 바에서 이어지고, 말은 토끼 머리 위 말풍선으로도 보여요. 별에 착륙하면 같은 별의 여행자끼리 닉네임·한 줄 소개가 자동으로 서로 보여요.','걸음 적립: 미션 목록의 ‘🚶 걸음 적립’에서 오늘 걸음 수를 직접 넣거나 화면을 켜 둔 동안 센 걸음으로 5,000걸음 +1P·10,000걸음 +2P를 받아요. 앱에서 광고를 보면 2배가 돼요.','아이템은 이 기기에만 저장되는 별도 꾸미기 기록입니다.','새 메시지가 오면 화면 아래 대화 바와 토끼 머리 위 말풍선으로 알려 주고, 대화 바를 열지 않았을 때는 짧은 알림과 소리로도 알려 줘요.','위쪽에 보이는 내 닉네임(로그인하기 전에는 로그인 단추)을 누르면 내 정보 화면이 열려요. 로그아웃도 거기서 할 수 있어요.'].forEach(t=>b.append(makeParagraph('✦ '+t)));const links=makeElement('div','row');[['회사 소개','/company.html'],['개인정보처리방침','/privacy'],['이용약관','/terms'],['계정 및 데이터 삭제','/account-delete']].forEach(([label,href])=>{const a=document.createElement('a');a.className='pill';a.href=href;a.textContent=label;links.append(a)});b.append(makeParagraph('에코퀘스트코리아 유한회사 · 대표 오현지 · 사업자등록번호 773-87-03988','note'));b.append(links);b.append(makeParagraph('언어 / Language','note'),langRow());if(getSession().user)b.append(makeButton(getSession().user.isAnonymous?'👤 내 정보':'👤 내 정보 · 로그아웃',renderAccount,{className:'quiet wide'}));}
 /* 잔잔한 배경 음악 — 파일 없이 WebAudio로 바로 켜니다. 우주에서는 별빛처럼 느리고 넓게, 별에 내리면 숲과 계절의 음을 냅니다. */
 let musicTimer=null,musicPad=[];
 function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audio){const c=audio;audio=null;try{c.gainNode.gain.linearRampToValueAtTime(0,c.currentTime+.2)}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},320)}el('musicBtn').textContent='♫ 음악 켜기'}
@@ -1575,6 +1588,8 @@ async function verifyPhoto(file){
   const co2=Number(response?.estimatedCo2)||Number(mission.estimatedCo2)||0;
   const caught=recordCatch(bag,{missionId:mid,date:kstDate(),action,co2,thumb});
   const gift=awardVerified(bag,mid);
+  /* 1.3.0(2027-01-01): 미션 사진 인증 → 별방울 +1 + 요정별 감성 대사(첫 만남·세 번째 만남 포함) · 단계가 오르면 별빛 요정 대사. */
+  {const dayStr=kstDate();const res=starSync(addMissionDrop(ensureStar(bag.star)),dayStr);noteFaeryEvent(bag,'mission',{faeryId:caught.faerie?.id||'',isNew:caught.isNew,count:caught.count},dayStr);if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,dayStr)}
   storeBag();
   engine?.cheerFaerie?.(mid);
   document.querySelector('#side [data-panel="records"]')?.classList.add('has-new');

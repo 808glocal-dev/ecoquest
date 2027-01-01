@@ -62,6 +62,9 @@ export function readCheckinState(bag, day) {
   return checkinStateFrom(bag && bag.checkin, day);
 }
 
+function scrollHostOf(node){let n=node;while(n&&n!==document.body&&n!==document.documentElement){let cs=null;try{cs=typeof getComputedStyle==='function'?getComputedStyle(n):null}catch(e){}const oy=cs&&cs.overflowY;if((oy==='auto'||oy==='scroll'||oy==='overlay')&&n.scrollHeight>n.clientHeight+1)return n;n=n.parentElement}return node&&node.parentElement?node.parentElement:null}
+/* 1.7.1(#88155): 구매·착용·교환 버튼으로 다시 그려도 스크롤이 맨 위로 튀지 않게 위치를 지킵니다. */
+function withScrollKeep(node,fn){const sp=scrollHostOf(node);const top=sp?sp.scrollTop:0;fn();if(sp&&top)sp.scrollTop=top;}
 export function mountCheckinPanel(container, deps = {}) {
   if (!container) return null;
   const d = deps || {};
@@ -75,6 +78,11 @@ export function mountCheckinPanel(container, deps = {}) {
   function bagDoubled() { return !!(d.bag && d.bag.checkin && d.bag.checkin.doubledDay === day); }
 
   function render() {
+    if (!container.isConnected) return;
+    withScrollKeep(container, renderBody);
+  }
+
+  function renderBody() {
     if (!container.isConnected) return;
     wrap.replaceChildren();
     const st = readCheckinState(d.bag, day);

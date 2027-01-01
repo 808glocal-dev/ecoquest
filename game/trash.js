@@ -57,6 +57,100 @@ export const TRASH_TYPES=[
  ]},
 ];
 
+
+/* ── 1.7.1: 진짜 일러스트 쓰레기 스프라이트(오리지널 패러디 로고) ─────────────
+   · engine.js가 이 Canvas 2D 그림을 128×128 텍스처로 구워 카메라를 바라보는 2D 빌보드로 띄웁니다.
+     외부 이미지 파일을 받지 않아 초고속·선명합니다.
+   · 로고는 모두 가상 브랜드(POP COLA · ECO CAFE · AQUA · MILK · NEWS · CRUNCH · ECO)라
+     실제 상표와 겹치지 않습니다. */
+export const TRASH_SPRITE_SIZE=128;
+export const TRASH_SPRITE_LABELS=Object.freeze({
+ cola_can:'POP COLA',paper_cup:'ECO CAFE',pet_bottle:'AQUA',plastic_bag:'ECO',
+ newspaper:'NEWS',snack_bag:'CRUNCH',glass_bottle:'MILK',
+});
+function rrPath(c,x,y,w,h,r){const k=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+k,y);c.lineTo(x+w-k,y);c.quadraticCurveTo(x+w,y,x+w,y+k);c.lineTo(x+w,y+h-k);c.quadraticCurveTo(x+w,y+h,x+w-k,y+h);c.lineTo(x+k,y+h);c.quadraticCurveTo(x,y+h,x,y+h-k);c.lineTo(x,y+k);c.quadraticCurveTo(x,y,x+k,y);c.closePath();}
+function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);}
+/* 종류별 128×128 일러스트. 굵은 외곽선 + 로고 + 반사광. document가 없는 환경(Node 테스트)에선 null. */
+export function trashSpriteCanvas(id,size=TRASH_SPRITE_SIZE){
+ if(typeof document==='undefined')return null;
+ const cv=document.createElement('canvas');cv.width=size;cv.height=size;
+ const c=cv.getContext&&cv.getContext('2d');if(!c)return null;
+ c.clearRect(0,0,size,size);c.save();c.scale(size/128,size/128);c.lineJoin='round';c.lineCap='round';
+ const INK='#27303f';
+ const L=(w)=>{c.lineWidth=w;c.strokeStyle=INK;c.stroke();};
+ const T=(txt,x,y,font,fill,stroke)=>{c.font=font;c.textAlign='center';c.textBaseline='alphabetic';if(stroke){c.lineWidth=3.5;c.strokeStyle=stroke;c.strokeText(txt,x,y)}c.fillStyle=fill;c.fillText(txt,x,y)};
+ if(id==='cola_can'){
+  const g=c.createLinearGradient(34,0,94,0);g.addColorStop(0,'#ff7466');g.addColorStop(.42,'#e0261f');g.addColorStop(1,'#9f1212');
+  c.fillStyle=g;rrPath(c,36,20,56,92,11);c.fill();L(5);
+  c.fillStyle='#e3e9f1';ell(c,64,22,27,8);c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();
+  c.fillStyle='#c9d1dc';ell(c,64,22,22,5.2);c.fill();c.lineWidth=2.5;c.strokeStyle='#7d8794';c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(36,80);c.bezierCurveTo(52,70,76,94,92,78);c.lineTo(92,92);c.bezierCurveTo(76,104,52,84,36,94);c.closePath();c.fill();
+  c.fillStyle='#cfd6e0';rrPath(c,36,103,56,9,4.5);c.fill();c.lineWidth=5;c.strokeStyle=INK;c.stroke();
+  T('POP',64,52,'900 16px "Arial Black",Arial,sans-serif','#fff','#8c1414');
+  T('COLA',64,70,'900 16px "Arial Black",Arial,sans-serif','#fff','#8c1414');
+  c.fillStyle='rgba(255,255,255,.52)';rrPath(c,43,31,7,54,3.5);c.fill();
+ } else if(id==='pet_bottle'){
+  c.fillStyle='#cdeef8';c.beginPath();c.moveTo(52,30);c.lineTo(76,30);c.lineTo(78,44);c.bezierCurveTo(92,52,92,60,92,70);c.lineTo(92,98);c.quadraticCurveTo(92,112,78,112);c.lineTo(50,112);c.quadraticCurveTo(36,112,36,98);c.lineTo(36,70);c.bezierCurveTo(36,60,36,52,50,44);c.closePath();c.fill();L(5);
+  c.fillStyle='rgba(124,198,228,.6)';rrPath(c,41,86,46,22,8);c.fill();
+  c.fillStyle='#d7eef5';rrPath(c,53,18,22,16,4);c.fill();L(5);
+  c.fillStyle='#2f86d8';rrPath(c,47,6,34,16,5);c.fill();L(5);
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2.5;for(const x of [55,64,73]){c.beginPath();c.moveTo(x,9);c.lineTo(x,19);c.stroke()}
+  c.fillStyle='#fff';rrPath(c,35,58,58,26,6);c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();
+  T('AQUA',64,77,'900 20px "Arial Black",Arial,sans-serif','#1b6fb8');
+  c.fillStyle='rgba(255,255,255,.8)';rrPath(c,43,48,6,44,3);c.fill();
+ } else if(id==='paper_cup'){
+  c.fillStyle='#6b5040';rrPath(c,40,8,48,11,5);c.fill();c.lineWidth=5;c.strokeStyle=INK;c.stroke();
+  c.fillStyle='#8a654b';rrPath(c,33,15,62,12,6);c.fill();L(5);
+  c.fillStyle='#fffaf0';c.beginPath();c.moveTo(39,28);c.lineTo(89,28);c.lineTo(81,110);c.quadraticCurveTo(80,116,73,116);c.lineTo(55,116);c.quadraticCurveTo(48,116,47,110);c.closePath();c.fill();L(5);
+  c.fillStyle='#caa06a';c.beginPath();c.moveTo(43,50);c.lineTo(85,50);c.lineTo(80,90);c.lineTo(48,90);c.closePath();c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();
+  T('ECO',64,68,'900 14px "Arial Black",Arial,sans-serif','#fff');
+  T('CAFE',64,84,'900 14px "Arial Black",Arial,sans-serif','#fff');
+  c.fillStyle='rgba(255,255,255,.85)';rrPath(c,50,34,5,10,2.5);c.fill();
+  c.fillStyle='rgba(255,255,255,.6)';rrPath(c,73,95,5,14,2.5);c.fill();
+ } else if(id==='plastic_bag'){
+  c.fillStyle='#eef5fa';c.beginPath();c.moveTo(34,44);c.quadraticCurveTo(22,48,24,62);c.lineTo(28,104);c.quadraticCurveTo(30,114,42,114);c.lineTo(86,114);c.quadraticCurveTo(98,114,100,104);c.lineTo(104,62);c.quadraticCurveTo(106,48,94,44);c.closePath();c.fill();L(5);
+  c.lineWidth=6;c.strokeStyle='#dfeaf2';c.beginPath();c.moveTo(47,44);c.quadraticCurveTo(46,20,58,24);c.quadraticCurveTo(64,28,64,44);c.stroke();
+  c.beginPath();c.moveTo(64,44);c.quadraticCurveTo(64,28,70,24);c.quadraticCurveTo(82,20,81,44);c.stroke();
+  c.lineWidth=5;c.strokeStyle=INK;c.beginPath();c.moveTo(47,44);c.quadraticCurveTo(46,20,58,24);c.quadraticCurveTo(64,28,64,44);c.stroke();
+  c.beginPath();c.moveTo(64,44);c.quadraticCurveTo(64,28,70,24);c.quadraticCurveTo(82,20,81,44);c.stroke();
+  c.fillStyle='#2e9b63';c.beginPath();c.ellipse(64,64,15,9.5,-.55,0,Math.PI*2);c.fill();
+  c.strokeStyle='#eafaf0';c.lineWidth=2.5;c.beginPath();c.moveTo(55,70);c.lineTo(73,58);c.stroke();
+  T('ECO',64,100,'900 21px "Arial Black",Arial,sans-serif','#1f7a4d');
+  c.fillStyle='rgba(255,255,255,.7)';rrPath(c,33,52,5,42,2.5);c.fill();
+ } else if(id==='newspaper'){
+  c.save();c.translate(64,64);c.rotate(-.07);c.translate(-64,-64);
+  c.fillStyle='#fdfaf0';rrPath(c,20,26,88,78,5);c.fill();L(5);
+  c.lineWidth=3.5;c.strokeStyle=INK;c.beginPath();c.moveTo(21,50);c.lineTo(107,50);c.stroke();
+  c.fillStyle='#27303f';c.font='900 21px "Arial Black",Arial,sans-serif';c.textAlign='left';c.fillText('NEWS',30,44);
+  c.fillStyle='#8b93a1';rrPath(c,30,58,42,6,3);c.fill();rrPath(c,30,70,34,5,2.5);c.fill();rrPath(c,30,82,38,5,2.5);c.fill();rrPath(c,30,92,26,5,2.5);c.fill();
+  c.fillStyle='#cfd6e0';rrPath(c,80,58,20,36,3);c.fill();c.lineWidth=3;c.strokeStyle='#9aa4b2';c.stroke();
+  c.restore();
+ } else if(id==='snack_bag'){
+  const g=c.createLinearGradient(30,0,98,0);g.addColorStop(0,'#ffb04a');g.addColorStop(.5,'#f08524');g.addColorStop(1,'#d96a17');
+  c.fillStyle=g;rrPath(c,30,22,68,86,9);c.fill();L(5);
+  c.fillStyle='#e2681d';
+  for(let k=0;k<8;k++){const x=31+k*8.4;c.beginPath();c.moveTo(x,20);c.lineTo(x+4.2,12);c.lineTo(x+8.4,20);c.closePath();c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();
+   c.beginPath();c.moveTo(x,110);c.lineTo(x+4.2,118);c.lineTo(x+8.4,110);c.closePath();c.fill();c.stroke();}
+  c.fillStyle='#fff7e9';rrPath(c,30,50,68,26,4);c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();
+  T('CRUNCH',64,68,'900 15px "Arial Black",Arial,sans-serif','#d9481c');
+  c.fillStyle='#ffe27a';ell(c,64,92,10,8);c.fill();c.lineWidth=3.5;c.strokeStyle=INK;c.stroke();
+  c.fillStyle='#e8a33a';ell(c,58,96,4,3);c.fill();ell(c,68,99,3.5,2.6);c.fill();
+  c.fillStyle='rgba(255,255,255,.55)';rrPath(c,37,30,6,46,3);c.fill();
+ } else if(id==='glass_bottle'){
+  c.fillStyle='#e8eef5';rrPath(c,54,16,20,18,3);c.fill();L(5);
+  c.fillStyle='#4aa3e0';rrPath(c,49,4,30,16,5);c.fill();L(5);
+  c.fillStyle='#fdfcf6';rrPath(c,36,32,56,80,15);c.fill();L(5);
+  c.fillStyle='#4aa3e0';c.save();rrPath(c,36,58,56,32,4);c.clip();c.fillRect(34,56,60,36);c.restore();c.lineWidth=4;c.strokeStyle=INK;rrPath(c,36,58,56,32,4);c.stroke();
+  T('MILK',64,81,'900 22px "Arial Black",Arial,sans-serif','#fff');
+  c.fillStyle='rgba(255,255,255,.85)';rrPath(c,44,38,7,14,3.5);c.fill();rrPath(c,44,94,6,12,3);c.fill();
+ } else {
+  c.fillStyle='#9fc7e8';rrPath(c,34,30,60,76,12);c.fill();L(5);
+  T('ECO',64,76,'900 22px "Arial Black",Arial,sans-serif','#fff');
+ }
+ c.restore();
+ return cv;
+}
+
 export function trashType(id){return TRASH_TYPES.find(t=>t.id===id)||null}
 export function trashLabel(id){const t=trashType(id);return t?`${t.emoji} ${t.name}`:''}
 /* 받침에 맞는 목적격 조사: 콜라 캔'을', 비닐봉투'를' — 알림 문구가 자연스럽게 읽힙니다. */

@@ -188,11 +188,12 @@ function landed(worldId='forest'){
  return o;
 }
 
-test('별에 착륙하면 쓰레기가 실제 생활 물건 모양으로 놓인다', () => {
+test('별에 착륙하면 쓰레기가 2D 빌보드 스프라이트로 놓인다(진짜 일러스트 패러디 로고)', () => {
  const eng=landed('forest');
  assert(eng.trash.length>=10,'한 화면 근처에 여러 개: '+eng.trash.length);
  const parts=eng.objects.filter(x=>x.trashKey);
- assert(parts.length>eng.trash.length,'한 개가 여러 도형으로 그려짐');
+ assert.equal(parts.length,eng.trash.length,'쓰레기 하나에 빌보드 스프라이트 하나');
+ assert(parts.every(p=>p.shape==='trashSprite'&&p.sprite===p.trashType),'모두 2D 빌보드 스프라이트');
  const types=new Set(eng.trash.map(t=>t.typeId));
  assert(types.size>=5,'여러 종류가 섞여 있음: '+[...types].join(','));
  for(const t of eng.trash){

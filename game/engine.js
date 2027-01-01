@@ -252,7 +252,18 @@ const SHOP_THEMES={
  sharing:{wall:0xf7f2f9,roof:0x8d86c8,trim:0x7d7f99,accent:0xd7a9e8,awningA:0xa79de0,awningB:0xfff8ff,glow:0xffe9b8,door:0x74678b,pot:0xcfa7c8,leaf:0x95c8b5,icon:0xd9a9e8},
  quiet:{wall:0xe9eef8,roof:0x435a88,trim:0x5d6c8a,accent:0xf6d77a,awningA:0x526a9e,awningB:0xf3f1ff,glow:0xffedb5,door:0x5b617c,pot:0x8f9cc0,leaf:0x89b5c9,icon:0xf6d77a}
 };
-export const PLANET_SHOPS=Object.freeze({x:5.6,z:0.2,stationZ:2.7});
+/* 1.7.1(#88086): 별 반경·이동 범위를 약 22% 아담하게 — 걸을 때마다 명소·상점·쓰레기가 꽉 차게.
+   모든 시설 좌표에 PLANET_SIZE 를 곱하고, 별 끝자락은 PLANET_WALK_RADIUS 에서 부드럽게 멈춥니다. */
+export const PLANET_SIZE=0.78;
+export const PLANET_WALK_RADIUS=40;
+/* 1.7.1: 착륙 지점 주변 귀여운 일상 3D 명소 3곳 — 가까이 가거나 클릭하면 하루 1회 1탭 미니 미션.
+   보상: 🗑️ 쓰레기 재고 +3 · 별방울 +1 · 칭찬 토스트(main.js). */
+export const NEIGHBORHOOD_SPOTS=Object.freeze([
+ {id:'school',name:'학교',emoji:'🏫',verb:'빈 교실 불 끄기',praise:'교실 불을 껐어요! 오늘도 절전 성공 🌱',x:-5.2,z:-2.6},
+ {id:'market',name:'전통시장',emoji:'🧺',verb:'장바구니 챙기기',praise:'장바구니를 챙겼어요! 비닐봉지 하나 줄였어요 🌿',x:-4.8,z:11.8},
+ {id:'crosswalk',name:'횡단보도',emoji:'🚦',verb:'초록불 건너기',praise:'초록불에 안전하게 건넜어요! 🚶',x:6.5,z:9.5},
+]);
+export const PLANET_SHOPS=Object.freeze({x:4.4,z:0.2,stationZ:2.1});
 function planetShopBodyGeo(t){
  const r=rboxGeo(),rf=roofGeo(),sph=uvSphere(12,16),cyl=latheGeo(PROFILE.cylinder,16),bl=blobGeo(77,10,14);
  const C=(h)=>rgb(h),p=[];
@@ -522,9 +533,9 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=8';
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint,trashSpriteCanvas,TRASH_SPRITE_SIZE} from './trash.js?v=9';
 /* 1.6.2(2027-01-02): 레어·한정 기능성 5종 — 착용한 옷의 실제 효과(이동 속도·부유·자석·바구니·잔상·아우라·줍기 이펙트)를 옷장 한 곳에서 읽습니다. */
-import {lookEffects} from './wardrobe.js?v=3';
+import {lookEffects} from './wardrobe.js?v=4';
 /* 2026-12-28 — 처음에는 별 하나만 열었지만, 2027-01-02(1.6.0) 사용자 지시 "별 다 열어줘야겠네"로
    일곱 별을 모두 처음부터 방문할 수 있습니다. 데이터·진행도(수집품·쓰레기)는 그대로 두고 잠금만 풉니다. */
 const OPEN_WORLD_IDS=WORLDS.map(w=>w.id);
@@ -943,7 +954,7 @@ export function createRabbitPreview(canvas,opts={}){
  };
 }
 export class WorldEngine {
- constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
+ constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.spots=[];this._spriteTex=null;this.pp=null;this.ploc=null;this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -1003,6 +1014,23 @@ void main(){
   const SL=(n)=>gl.getUniformLocation(sp,n);
   this.sloc={top:SL('uTop'),bot:SL('uBot'),sunDir:SL('uSunDir'),sunCol:SL('uSunCol'),right:SL('uRight'),up:SL('uUp'),fwd:SL('uFwd'),tan:SL('uTanFov'),aspect:SL('uAspect'),stars:SL('uStars'),time:SL('uTime'),sunAmt:SL('uSunAmt'),aQ:gl.getAttribLocation(sp,'aQ')};
   this.skyQuad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.skyQuad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  /* 1.7.1: 2D 빌보드 쓰레기 스프라이트 — Canvas 2D로 그린 패러디 로고 텍스처를 카메라를 향한 쿼드에 띄웁니다. */
+  try{
+   const pvs=`attribute vec2 aQ;attribute vec2 aT;uniform mat4 uP,uV;uniform vec3 uCenter,uRight,uUp;uniform vec2 uSize;varying vec2 vUv;varying float vD;void main(){vec3 w=uCenter+uRight*(aQ.x*uSize.x)+uUp*(aQ.y*uSize.y);vec4 vp=uV*vec4(w,1.0);vD=length(vp.xyz);vUv=aT;gl_Position=uP*vp;}`;
+   const pfs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;uniform vec3 uFog;uniform float uDensity,uAlpha;varying vec2 vUv;varying float vD;
+void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;float fog=clamp(exp(-fd*fd),0.0,1.0);vec3 col=mix(uFog,t.rgb,fog);gl_FragColor=vec4(col,t.a*uAlpha);}`;
+   this.pp=this.link(gl,pvs,pfs);
+   const PL=(n)=>gl.getUniformLocation(this.pp,n);
+   this.ploc={p:PL('uP'),v:PL('uV'),center:PL('uCenter'),right:PL('uRight'),up:PL('uUp'),size:PL('uSize'),fog:PL('uFog'),density:PL('uDensity'),alpha:PL('uAlpha'),tex:PL('uTex'),aQ:gl.getAttribLocation(this.pp,'aQ'),aT:gl.getAttribLocation(this.pp,'aT')};
+   this.spriteQuad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.spriteQuad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,-.5,.5,-.5,-.5,.5,-.5,.5,.5,-.5,.5,.5]),gl.STATIC_DRAW);
+   this.spriteUv=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.spriteUv);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,1,1,1,0,0,0,0,1,1,1,0]),gl.STATIC_DRAW);
+   this._spriteTex=new Map();
+  }catch(e){console.warn('[trash] 스프라이트 프로그램을 준비하지 못했어요',e&&e.message);this.pp=null}
   /* 도형 보관함: 크기 관례는 기존과 같습니다(구·원뿔·원통·라테=반지름/높이, 상자·둥근상자=가로·세로·깊이). */
   this.geos={
    sphere:this.makeGeo(uvSphere(20,28)),
@@ -1209,10 +1237,8 @@ void main(){
    if(Math.hypot(t.x,t.z)<6)continue;                  /* 착륙 지점 바로 위만 비워 둡니다(1.6.0: 10 → 6, 발밑에도 쓰레기가 보이게) */
    const type=trashType(t.typeId);if(!type)continue;
    const ty=this.ground(t.x,t.z);
-   for(const [shape,dx,dy,dz,sx,sy,sz,color] of type.parts){
-    /* 작은 화면에서도 눈에 띄게 살짝 키워 그립니다(모양·색은 정의 그대로). */
-    this.add(shape,[t.x+dx,ty+dy,t.z+dz],[sx*1.25,sy*1.25,sz*1.25],color,{chunkKey,trashKey:t.key,trashType:type.id});
-   }
+   /* 1.7.1(#88041): 3D 도형 대신 진짜 일러스트 2D 빌보드 스프라이트(패러디 로고 박힌 콜라캔·페트병·커피컵…). */
+   this.add('trashSprite',[t.x,ty+.56,t.z],[1.08,1.08,1],0xffffff,{chunkKey,trashKey:t.key,trashType:type.id,sprite:type.id,phase:(t.x*1.7+t.z*.91)%6.283});
    this.trash.push({key:t.key,typeId:type.id,x:t.x,z:t.z,chunkKey});
   }
  }
@@ -1329,25 +1355,76 @@ void main(){
  }
  placeFacilities(){
   const missions=MISSIONS.filter(m=>m.planet===this.world.id);
-  missions.forEach((m,i)=>{const angle=i*2.399+1.2,r=17+(i%3)*10+(i>5?12:0),x=Math.sin(angle)*r,z=Math.cos(angle)*r;
+  /* 1.7.1(#88086): 별 반경을 PLANET_SIZE(0.78)만큼 아담하게 — 시설 간격이 촘촘해져 걷는 내내 볼거리가 꽉 찹니다. */
+  const S=PLANET_SIZE;
+  missions.forEach((m,i)=>{const angle=i*2.399+1.2,r=(17+(i%3)*10+(i>5?12:0))*S,x=Math.sin(angle)*r,z=Math.cos(angle)*r;
    this.addStation(i,[x,z],m);
   });
   const worldIndex=this.selected;
   const scenicKinds=['tree','coral','windmill','cottage','table','cottage','stargem'];
-  const scenicPos=[[9,7],[-12,8],[11,-3],[-11,-6],[12,11],[-10,10],[13,-8]];
+  const scenicPos=[[9,7],[-12,8],[11,-3],[-11,-6],[12,11],[-10,10],[13,-8]].map(([x,z])=>[x*S,z*S]);
   const [px,pz]=scenicPos[worldIndex];this.spawn(scenicKinds[worldIndex],px,pz,1.7,worldIndex*7);
-  const b1=this.buildBench(4,4),b2=this.buildBench(-6,8);
+  const b1=this.buildBench(4*S,4*S),b2=this.buildBench(-6*S,8*S);
   this.addStation(80,[b1[0],b1[1]+.42],null,'bench');this.addStation(81,[b2[0],b2[1]+.42],null,'bench');
-  if(scenicKinds[worldIndex]==='tree')this.addStation(82,[px+1.7,pz],null,'water');
-  if(scenicKinds[worldIndex]==='cottage')this.addStation(83,[px,pz+2.4],null,'knock');
+  if(scenicKinds[worldIndex]==='tree')this.addStation(82,[px+1.7*S,pz],null,'water');
+  if(scenicKinds[worldIndex]==='cottage')this.addStation(83,[px,pz+2.4*S],null,'knock');
   this.spawnButterflies();
-  const recordAt=[-11,-12],shopAt=[12,-11];this.addStation(90,recordAt,null,'record');this.addStation(91,shopAt,null,'shop');this.addStation(92,[3,10],null,'play');
+  const recordAt=[-11*S,-12*S],shopAt=[12*S,-11*S];this.addStation(90,recordAt,null,'record');this.addStation(91,shopAt,null,'shop');this.addStation(92,[3*S,10*S],null,'play');
   /* 2027-01-02(1.6.0): 🏡 내 집 진입 — 별 시작 지점 근처 나무 푯말(모든 별에 자동 생성). 푯말 그림은 spawnCozySign 이 그리고,
      addStation 은 다가갔을 때 '🏡 내 집 들어가기' 안내(상호작용)만 맡습니다. */
-  this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,'cozy');
+  this.spawnCozySign(-1.2*S,4.4*S);this.addStation(93,[-1.2*S,4.4*S],null,'cozy');
   /* 1.7.0: 별마다 큰 3D 상점 — 착륙 지점 오른쪽 앞(내 집 푯말 반대편)에 테마별 상점 건물과 입구 스테이션. */
   this.spawnPlanetShop(this.world.id,PLANET_SHOPS.x,PLANET_SHOPS.z);this.addStation(94,[PLANET_SHOPS.x,PLANET_SHOPS.stationZ],null,'planetshop');
+  /* 1.7.1(#88086): 착륙 지점 주변 귀여운 일상 3D 명소 3곳 — 학교 · 전통시장 · 횡단보도(하루 1회 1탭 미니 미션). */
+  this.spots=[];
+  NEIGHBORHOOD_SPOTS.forEach((spot,k)=>{this.spawnNeighborhoodSpot(spot,spot.x,spot.z);this.addStation(95+k,[spot.x,spot.z],null,'spot');const st=this.stations[this.stations.length-1];if(st)st.spotId=spot.id});
+}
+
+/* ── 1.7.1: 일상 3D 명소(학교·전통시장·횡단보도) ───────────────────────────── */
+spawnNeighborhoodSpot(spot,x,z){
+ const y=this.ground(x,z),K=spot.id;
+ const A=(shape,px,py,pz,sx,sy,sz,color,extra={})=>this.add(shape,[x+px,y+py,z+pz],[sx,sy,sz],color,{spot:K,...extra});
+ if(K==='school'){
+  A('disc',0,.05,0,2.9,.02,2.3,0x0a1a14,{alpha:.22,shadow:true});
+  A('rbox',0,1.22,0,2.5,2.05,1.85,0xfff3dc,{gloss:.14});
+  A('roof',0,2.72,0,1.95,1.25,1.55,0xe8664f,{gloss:.18});
+  A('rbox',0,2.28,.96,1.05,.2,.08,0xfff7e6,{gloss:.2});
+  A('sphere',0,2.5,.92,.24,.24,.1,0xffe9a8,{gloss:.4,emis:.35});
+  A('rbox',-.6,1.2,1.0,.46,.58,.07,0x93cfe8,{gloss:.6,emis:.2});
+  A('rbox',.6,1.2,1.0,.46,.58,.07,0x93cfe8,{gloss:.6,emis:.2});
+  A('rbox',0,.6,1.0,.52,.96,.08,0x8a6a52,{gloss:.15});
+  A('post',1.35,1.7,.4,.09,3.2,.09,0xb9c3d0,{gloss:.2});
+  A('rbox',1.74,3.05,.4,.78,.42,.05,0x7ec0e8,{gloss:.25,emis:.12});
+  A('cone',0,3.5,0,.3,.42,.3,0xfff0bd,{emis:.55,gloss:.2,pulse:1});
+ } else if(K==='market'){
+  A('disc',0,.05,0,3.1,.02,2.3,0x0a1a14,{alpha:.22,shadow:true});
+  for(const [ox,strip,roofC] of [[-.95,0xe8664f,0xd9573f],[.95,0x4f9f7a,0x3f8865]]){
+   for(const px of [ox-.55,ox+.55])for(const pz of [-.5,.5])A('post',px,.86,pz,.09,1.72,.09,0x9c7b5e,{gloss:.15});
+   A('rbox',ox,1.0,0,1.55,.16,1.3,0xd9b28a,{gloss:.18});
+   for(let k=0;k<3;k++)A('sphere',ox-.42+k*.42,1.26,0,.17,.17,.17,[0xf2a45c,0xe86a5a,0xf2d05c][k],{gloss:.3});
+   for(let k=0;k<4;k++)A('rbox',ox-.6+k*.4,2.28,0,.4,.09,1.46,k%2?strip:0xfff3dc,{gloss:.15});
+   A('roof',ox,2.7,0,1.18,.52,.92,roofC,{gloss:.18});
+  }
+  A('cone',0,3.55,0,.3,.42,.3,0xffe27a,{emis:.55,gloss:.2,pulse:1});
+ } else {
+  A('rbox',0,.03,0,3.5,.06,1.55,0x5c6470,{gloss:.12});
+  for(let k=0;k<5;k++)A('rbox',-.96+k*.48,.078,0,.24,.02,1.15,0xfbf7ea,{gloss:.1});
+  A('post',-1.55,1.15,.85,.12,2.3,.12,0x7d8794,{gloss:.2});
+  A('rbox',-1.55,2.35,.85,.5,.52,.3,0x30343e,{gloss:.3});
+  A('sphere',-1.55,2.35,1.04,.2,.2,.08,0x45e07a,{gloss:.6,emis:.8});
+  A('sphere',-1.55,2.62,.94,.09,.09,.05,0xff6b5e,{emis:.25});
+  A('cone',0,2.4,0,.3,.4,.3,0xffe27a,{emis:.55,gloss:.2,pulse:1});
  }
+ this.spots.push({id:K,x,z,y,anchor:[x,y+1.9,z]});
+}
+/* 일상 명소를 화면에서 누르면 1탭 미니 미션을 엽니다. */
+spotAtScreen(x,y){
+ const list=this.spots||[];if(!list.length)return null;
+ let best=null;
+ for(const s of list){const c=this.project(s.anchor);if(!c)continue;const d=Math.hypot(c.x-x,c.y-y);if(!best||d<best.d)best={s,d}}
+ const radius=Math.max(this.w*.1,this.h*.09,54);
+ return best&&best.d<radius?best.s:null;
+}
 /* ── 1.7.0: 별마다 큰 3D 상점 건물(테마 색은 SHOP_THEMES) ── */
 spawnPlanetShop(worldId,x,z){
  const theme=SHOP_THEMES[worldId]||SHOP_THEMES.forest,y=this.ground(x,z),key='planetShop_'+worldId;
@@ -1869,6 +1946,8 @@ spawnCozySign(x,z){
     else{this.destination={x:trash.x,z:trash.z};this.avatar.sit=false;this.cb.onStatus?.('쓰레기를 주우러 걸어갈게요');}
     return;}
    if(this.planetShop&&this.shopAtScreen(x,y)){this.cb.onShopTap?.(this.planetShop.worldId);return;}
+   const spot=this.spotAtScreen(x,y);
+   if(spot){this.cb.onSpotTap?.(spot.id);return}
    const ground=this.hitGround(x,y);if(ground){this.destination=ground;this.avatar.sit=false;this.cb.onStatus?.('천천히 걸어가는 중…');}}}
  bind(){const el=this.canvas;el.style.touchAction='none';this.pointers=new Map();this.pinch=null;
   const pinchDist=()=>{const p=[...this.pointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
@@ -1887,7 +1966,9 @@ spawnCozySign(x,z){
   const up=e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;if(!this.down)return;const d=this.down;this.down=null;const held=!!(this._hold&&this._hold.active);cancelHold();if(held){this.destination=null;return}if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;this.down=null;cancelHold()});el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
  zoom(dir){this.distance=clamp(this.distance+dir*(this.mode==='land'?1.1:3),this.mode==='orbit'?12:this.mode==='approach'?5:5,this.mode==='land'?22:90)}
- move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=2.6;/* 1.7.0(#87967): 터치 한 걸음도 기본 걷기와 함께 1.55 → 2.6 */this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
+ move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=2.6;/* 1.7.0(#87967): 터치 한 걸음도 기본 걷기와 함께 1.55 → 2.6 */this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.clampWalk(this.avatar);this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
+ /* 1.7.1(#88086): 아담해진 별의 끝자락 — 반경 PLANET_WALK_RADIUS 밖으로는 걸어가지 않습니다. */
+ clampWalk(a){const r=Math.hypot(a.x,a.z);if(r>PLANET_WALK_RADIUS){const k=PLANET_WALK_RADIUS/r;a.x*=k;a.z*=k;if(this.destination&&Math.hypot(this.destination.x,this.destination.z)>PLANET_WALK_RADIUS+.5){this.destination=null;this.cb.onStatus?.('별의 끝자락이에요. 여기까지 걸을 수 있어요.')}return true}return false}
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
  sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
@@ -1922,6 +2003,7 @@ spawnCozySign(x,z){
   if(Math.hypot(...this.walkVelocity)<.015){this.walkVelocity=[0,0]}
   const moving=Math.hypot(...this.walkVelocity)>.03;
   if(moving){a.x+=this.walkVelocity[0]*dt;a.z+=this.walkVelocity[1]*dt;
+    this.clampWalk(a);
     this.streamChunks();
     // 부드럽게 진행 방향을 바라보기: -π ~ π 경계에서 역회전 방지
     const desired=Math.atan2(this.walkVelocity[0],this.walkVelocity[1]);
@@ -2081,6 +2163,43 @@ spawnCozySign(x,z){
    }
    if(pass===1){gl.disable(gl.BLEND);gl.depthMask(true)}
   }
+  /* 1.7.1: 쓰레기 2D 빌보드 스프라이트 — 불투명 물체 뒤에 그려 깊이 판정은 그대로 받습니다. */
+  this.drawSprites(c,proj,view,fogCol,space);
+ }
+ spriteTexture(id){
+  const gl=this.gl;if(!gl)return null;
+  if(!this._spriteTex)this._spriteTex=new Map();
+  if(this._spriteTex.has(id))return this._spriteTex.get(id);
+  const cv=trashSpriteCanvas(id,TRASH_SPRITE_SIZE);if(!cv)return null;
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  this._spriteTex.set(id,tex);return tex;
+ }
+ drawSprites(c,proj,view,fogCol,space){
+  const gl=this.gl,pp=this.pp;if(!gl||!pp)return;
+  const list=(this.objects||[]).filter(o=>o.sprite);if(!list.length)return;
+  const fwd=norm(sub(c.aim,c.eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
+  gl.useProgram(pp);
+  gl.uniformMatrix4fv(this.ploc.p,false,proj);gl.uniformMatrix4fv(this.ploc.v,false,view);
+  gl.uniform3fv(this.ploc.right,right);gl.uniform3fv(this.ploc.up,up);
+  gl.uniform3fv(this.ploc.fog,fogCol);gl.uniform1f(this.ploc.density,space?0:this.fogDensity);
+  gl.uniform1i(this.ploc.tex,0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.spriteQuad);gl.enableVertexAttribArray(this.ploc.aQ);gl.vertexAttribPointer(this.ploc.aQ,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.spriteUv);gl.enableVertexAttribArray(this.ploc.aT);gl.vertexAttribPointer(this.ploc.aT,2,gl.FLOAT,false,0,0);
+  for(const o of list){
+   const tex=this.spriteTexture(o.sprite);if(!tex)continue;
+   gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.uniform3fv(this.ploc.center,[o.pos[0],o.pos[1],o.pos[2]]);
+   gl.uniform2f(this.ploc.size,o.size[0],o.size[1]);
+   gl.uniform1f(this.ploc.alpha,o.alpha??1);
+   gl.drawArrays(gl.TRIANGLES,0,6);
+  }
+  gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);
  }
  drawFallback(){
   const c=this.ctx,w=this.w,h=this.h,PI=Math.PI;const round=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()};
@@ -2115,7 +2234,7 @@ spawnCozySign(x,z){
   const scale=Math.max(18,Math.min(w,h)*.027),angle=this.yaw,ca=Math.cos(angle),sa=Math.sin(angle),me=this.avatar;
   const render=o=>{const dx=o.pos[0]-me.x,dz=o.pos[2]-me.z,ax=dx*ca-dz*sa,depth=dx*sa+dz*ca;return {...o,sx:w*.5+ax*scale,sy:h*.61+depth*scale*.40-o.pos[1]*scale,depth}};
   const visible=this.objects.filter(o=>o.shape!=='terrain'&&o.shape!=='horizon'&&o.shape!=='water'&&!o.shadow&&(o.rabbitOffset||Math.hypot(o.pos[0]-me.x,o.pos[2]-me.z)<65)).map(render).sort((a,b)=>b.depth-a.depth);
-  for(const o of visible){if(o.distantEarth)continue;const r=Math.max(1,o.size[0]*scale*.5),sy=o.sy,sx=o.sx;const color='#'+((o.useVC&&o.color===0xffffff)?0xcfc6b8:o.color).toString(16).padStart(6,'0');if(o.shape==='sphere'||o.shape==='blob'||o.shape==='pear'||o.shape==='limb'){
+  for(const o of visible){if(o.distantEarth)continue;if(o.sprite){const cv=trashSpriteCanvas(o.sprite,64);if(cv){const sw=Math.max(16,o.size[0]*scale*1.05),sh=Math.max(16,o.size[1]*scale*1.05);c.drawImage(cv,o.sx-sw/2,o.sy-sh/2,sw,sh)}continue}const r=Math.max(1,o.size[0]*scale*.5),sy=o.sy,sx=o.sx;const color='#'+((o.useVC&&o.color===0xffffff)?0xcfc6b8:o.color).toString(16).padStart(6,'0');if(o.shape==='sphere'||o.shape==='blob'||o.shape==='pear'||o.shape==='limb'){
       c.save();c.shadowBlur=o.rabbitOffset?2:5;c.shadowColor='#27504e70';const gr=c.createRadialGradient(sx-r*.4,sy-r*.42,1,sx,sy,r*1.2);gr.addColorStop(0,'#fdfbf3');gr.addColorStop(.16,color);gr.addColorStop(1,color);c.fillStyle=gr;c.beginPath();c.ellipse(sx,sy,Math.max(2,o.size[0]*scale*.55),Math.max(2,o.size[1]*scale*.55),0,0,PI*2);c.fill();c.restore()
     }else if(o.shape==='cup'){
       c.fillStyle=color;c.beginPath();const hw=Math.max(1,o.size[0]*scale*.5),hh=Math.max(1,o.size[1]*scale*.5);c.moveTo(sx-hw,sy-hh);c.lineTo(sx+hw,sy-hh);c.lineTo(sx+hw*.62,sy+hh);c.lineTo(sx-hw*.62,sy+hh);c.closePath();c.fill()

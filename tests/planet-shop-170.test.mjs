@@ -174,10 +174,10 @@ test('상점 모달 openPlanetShop: 🗑️ 보유 쓰레기 · 가구 교환/�
 /* ── 6. 버전 핀 ──────────────────────────────────────────────────────── */
 test('버전 핀 1.7.0: main.js v86 · style.css v44 · engine.js v37 · items.js v13 · trash.js v8 · cozy-house.js v4 · i18n.js v56 · CACHE v89 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert(html.includes('main.js?v=86') && html.includes('style.css?v=44'));
-  assert(main.includes("from './engine.js?v=37'") && main.includes("from './items.js?v=13'") && main.includes("from './cozy-house.js?v=4'"));
-  assert(main.includes("from './trash.js?v=8'") && main.includes("from './i18n.js?v=56'"));
-  assert(engine.includes("from './trash.js?v=8'"));
-  assert(/pposong-live-v89-\d{8}/.test(sw), 'CACHE v89');
+  assert(html.includes('main.js?v=87') && html.includes('style.css?v=44'));
+  assert(main.includes("from './engine.js?v=38'") && main.includes("from './items.js?v=14'") && main.includes("from './cozy-house.js?v=5'"));
+  assert(main.includes("from './trash.js?v=9'") && main.includes("from './i18n.js?v=56'"));
+  assert(engine.includes("from './trash.js?v=9'"));
+  assert(/pposong-live-v90-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

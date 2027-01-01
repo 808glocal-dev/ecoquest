@@ -418,26 +418,26 @@ test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozy
   assert(main.includes("b.append(makeButton('🏡 내 집 들어가기',()=>openCozyHouse(),{className:'primary wide'}));"), '가방 > 내 쉼터 버튼');
   assert(main.includes('mountDecorList(b,'), 'renderHome 이 꾸미기 목록을 방과 함께 씁니다');
   assert(main.includes('document.documentElement.classList.add(\'cozy-open\')'));
-  assert(engine.includes('spawnCozySign(x,z){') && engine.includes('this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,\'cozy\');'), '나무 푯말 + 스테이션');
+  assert(engine.includes('spawnCozySign(x,z){') && engine.includes("this.spawnCozySign(-1.2*S,4.4*S);this.addStation(93,[-1.2*S,4.4*S],null,'cozy');"), '나무 푯말 + 스테이션');
   assert(engine.includes("if(kind==='cozy')return;"), '푯말은 spawnCozySign 이 그리므로 addStation 이 겹쳐 그리지 않음');
   /* 로그인 유도: 포인트 적립·출석·초대·교환 */
   assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,createRabbitPreview'), '내 집에도 requireSignIn 전달');
 });
 
-test('버전 핀: main.js v86 · style.css v44 · engine.js v37 · items.js v13 · i18n.js v56 · invite.js v3 · trash.js v8 · ad-reward.js v9 · cozy-house.js v4 · wardrobe.js v3 · CACHE v89', () => {
+test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 · i18n.js v56 · invite.js v3 · trash.js v9 · ad-reward.js v9 · cozy-house.js v5 · wardrobe.js v4 · CACHE v90', () => {
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=86'));
+  assert(html.includes('main.js?v=87'));
   assert(html.includes('style.css?v=44'));
-  assert(main.includes("from './engine.js?v=37'"));
-  assert(main.includes("from './items.js?v=13'"));
+  assert(main.includes("from './engine.js?v=38'"));
+  assert(main.includes("from './items.js?v=14'"));
   assert(main.includes("from './i18n.js?v=56'"));
   assert(main.includes("from './invite.js?v=3'"));
-  assert(main.includes("from './trash.js?v=8'"));
+  assert(main.includes("from './trash.js?v=9'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=4'"));
-  assert(/pposong-live-v89-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=5'"));
+  assert(/pposong-live-v90-\d{8}/.test(sw));
 });
 
 test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {

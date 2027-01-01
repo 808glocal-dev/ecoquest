@@ -222,11 +222,11 @@ test('배선: 비매매 · 증명 전용 문구 · 거래/지갑/토큰 기능 0
   assert.ok(src.includes('인증 ID') && src.includes('예상 감축량') && src.includes('kg CO₂e') && src.includes('SHA-256'), '화면 항목');
 
   const main = read('../game/main.js');
-  assert.ok(main.includes("from './carbon-cert.js?v=2'"), 'main.js 가 carbon-cert.js v2 를 부른다');
+  assert.ok(main.includes("from './carbon-cert.js?v=3'"), 'main.js 가 carbon-cert.js v2 를 부른다');
   assert.ok(main.includes('mountCarbonCertCard') && main.includes('mountCarbonCertPanel'), '카드·인증서 화면 마운트');
   assert.ok(main.includes('📜 내 탄소 인증서 보기'), '지갑 카드 제목');
   assert.ok(main.includes("showPanel('cert','내 탄소 인증서','비매매 · 증명 전용')"), '인증서 패널');
-  assert.ok(main.includes("from './trip-dmrv.js?v=1'") && main.includes('mountTripEntryCard') && main.includes('mountTripPanel'), 'main.js 가 통행 기록(trip-dmrv)을 부른다');
+  assert.ok(main.includes("from './trip-dmrv.js?v=2'") && main.includes('mountTripEntryCard') && main.includes('mountTripPanel'), 'main.js 가 통행 기록(trip-dmrv)을 부른다');
   assert.ok(main.includes('📍 통행 기록 (dMRV)') && main.includes("showPanel('trip','통행 기록 (dMRV)'"), '지갑 → 통행 기록 진입·패널');
   const srcText = read('../game/carbon-cert.js');
   assert.ok(srcText.includes('tripSummary') && srcText.includes('eq-carbon-cert-v2') && srcText.includes('legacySchema'), 'v2 스키마·v1 호환');

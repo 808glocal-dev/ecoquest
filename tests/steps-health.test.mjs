@@ -138,5 +138,5 @@ test('배선: steps-reward 화면·main 자동 반영·i18n 문구가 들어 있
   assert(team.includes('team_claim') && team.includes('team_clap') && team.includes('team_join') && team.includes('team_leave') && team.includes('team_create') && team.includes('team_rename'), '팀 API action 배선');
   assert(team.includes("'?team='"), '초대 링크 ?team=');
   const html = fs.readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-  assert(html.includes('main.js?v=80') && html.includes('style.css?v=39'), '버전 쿼리 갱신');
+  assert(html.includes('main.js?v=81') && html.includes('style.css?v=40'), '버전 쿼리 갱신');
 });

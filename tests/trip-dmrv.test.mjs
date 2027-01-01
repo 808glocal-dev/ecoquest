@@ -532,7 +532,7 @@ test('배선: 수동 시작/종료만 · 백그라운드 추적 없음 · 네트
 
   /* main.js: 지갑 → 내 탄소 인증서 위에 📍 통행 기록 (dMRV) 진입 카드 */
   const main = read('../game/main.js');
-  assert.ok(main.includes("from './trip-dmrv.js?v=1'") && main.includes("from './carbon-cert.js?v=2'"));
+  assert.ok(main.includes("from './trip-dmrv.js?v=2'") && main.includes("from './carbon-cert.js?v=3'"));
   assert.ok(main.includes('mountTripEntryCard') && main.includes('mountTripPanel'));
   assert.ok(main.includes('📍 통행 기록 (dMRV)'));
   assert.ok(main.includes("showPanel('trip','통행 기록 (dMRV)','수동 시작·종료 GPS · 원본 좌표 미저장')"));
@@ -544,9 +544,9 @@ test('배선: 수동 시작/종료만 · 백그라운드 추적 없음 · 네트
   const docks = (html.match(/class="dock"/g) || []).length;
   assert.equal(docks, 5, '하단 탭 5개 유지');
   assert.ok(!html.includes('data-panel="trip"'), '통행 기록은 하단 탭이 아니라 지갑 안 진입 카드');
-  assert.ok(html.includes('style.css?v=39') && html.includes('main.js?v=80'), '버전 쿼리 갱신');
+  assert.ok(html.includes('style.css?v=40') && html.includes('main.js?v=81'), '버전 쿼리 갱신');
   const sw = read('../service-worker.js');
-  assert.ok(/pposong-live-v83-\d{8}/.test(sw), 'CACHE v82');
+  assert.ok(/pposong-live-v84-\d{8}/.test(sw), 'CACHE v82');
   const css = read('../game/style.css');
   assert.ok(css.includes('.trip-wrap') && css.includes('.trip-consent-card') && css.includes('.trip-entry'), '통행 기록 스타일');
 

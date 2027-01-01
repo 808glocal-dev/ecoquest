@@ -285,7 +285,7 @@ test('배선: 가방 진입 카드 · 허브 3탭 · spendPoints 재사용 · �
 
   assert.ok(pets.includes("spendPoints(u, pet.id)"), '펫 입양은 기존 spendPoints(서버 spend:true) 재사용');
   assert.ok(wear.includes("spendPoints(u, item.id)"), '옷 구매는 기존 spendPoints 재사용');
-  assert.ok(pets.includes("from './ad-reward.js?v=8'") && wear.includes("from './ad-reward.js?v=8'"), 'ad-reward v8 공유');
+  assert.ok(pets.includes("from './ad-reward.js?v=9'") && wear.includes("from './ad-reward.js?v=9'"), 'ad-reward v9 공유');
   assert.ok(pets.includes('bag.equippedPet') || pets.includes('d.bag.equippedPet = pet.id'), 'bag.equippedPet 저장');
   assert.ok(wear.includes('d.bag.equipped = cur'), 'bag.equipped 저장');
 
@@ -293,7 +293,7 @@ test('배선: 가방 진입 카드 · 허브 3탭 · spendPoints 재사용 · �
   assert.ok(engine.includes("'pet-cloud-baby'") && engine.includes("'pet-rainbow-fox'") && engine.includes("'pet-moon-whale'"), '펫 6종 3D 모양');
   assert.ok(engine.includes("'wear-starlight-sneakers'") && engine.includes("'wear-aurora-cape'") && engine.includes("'wear-rainbow-satchel'"), '옷 3D 모양');
 
-  assert.ok(star.includes("from './pets.js?v=1'"), '내 별 카드가 펫을 읽음');
+  assert.ok(star.includes("from './pets.js?v=2'"), '내 별 카드가 펫을 읽음');
   assert.ok(star.includes('mystar-pet'), '내 별 카드에 함께 다니는 펫 한 줄');
   assert.ok(star.includes('equippedPetOf'), '동행 펫 계산');
 
@@ -301,4 +301,65 @@ test('배선: 가방 진입 카드 · 허브 3탭 · spendPoints 재사용 · �
   assert.equal(apiFiles.length, 12, 'Vercel 서버리스 함수 12개 유지 — 새 api 파일 금지');
   const api = read('../api/pposong-ad-reward.js');
   for (const id of [...PETS.map(p => p.id), ...WARDROBE.map(w => w.id)]) assert.ok(api.includes(`'${id}'`), '서버 SHOP: ' + id);
+});
+
+/* ── 1.6.1(2027-01-02) 사용자 지시 #87017: 다른 유저 토끼에도 내가 산 머리핀·옷·미니 펫이 그대로 보인다 ── */
+test('engine.js 3D: 다른 여행자 토끼도 착용 옷(머리핀·모자·신발·망토·가방)과 미니 펫을 그대로 입고 다닌다 — 옛 클라이언트는 기본 토끼로 폴백', async () => {
+  const { visitorLookSpecs, visitorPetSpecs } = await import('../game/engine.js');
+  const o = landEngine();
+  const EQUIP = { shoes: 'wear-sprout-sneakers', hat: 'wear-daisy-pin', cape: 'wear-moss-cape', bag: 'wear-clover-pouch' };
+  o.setVisitors([{ uid: 'u2', name: '머리핀친구', color: 0xf6c6d2, x: 1, z: 1, equipped: EQUIP, equippedPet: 'pet-moss-cat' }]);
+
+  /* 기본 토끼 21개 부품은 그대로 있고, 그 위에 옷 부품과 미니 펫 부품이 더해진다 */
+  assert.equal(o.objects.filter((x) => x.visitor && !x.visitorLook && !x.visitorPet).length, 21, '여행자 기본 토끼 부품 21개 유지');
+  const look = o.objects.filter((x) => x.visitorLook);
+  assert.ok(look.length > 0, '다른 여행자 옷 부품');
+  for (const role of ['shoes', 'hat', 'cape', 'bag']) {
+    assert.ok(look.some((p) => p.visitorRole === role), '다른 여행자 토끼에 ' + role + ' 부품이 보인다');
+  }
+  /* 머리핀(데이지)은 머리 쪽(높이 1m 이상)에, 신발은 발밑(0.3m 아래)에 붙는다 */
+  const hat = look.find((p) => p.visitorRole === 'hat');
+  const shoes = look.find((p) => p.visitorRole === 'shoes');
+  const ground = hat.pos[1] - (hat.pos[1] - o.ground(1, 1));
+  assert.ok(hat.pos[1] - ground > 1.0, '머리핀은 다른 여행자 토끼 머리 높이: ' + (hat.pos[1] - ground).toFixed(2));
+  assert.ok(shoes.pos[1] - ground < 0.4, '신발은 다른 여행자 토끼 발밑: ' + (shoes.pos[1] - ground).toFixed(2));
+  for (const part of look) {
+    assert.ok(Math.abs(part.pos[0] - 1) < 1.2 && Math.abs(part.pos[2] - 1) < 1.2, '옷 부품은 그 여행자 자리에 붙는다');
+    assert.equal(part.visitor, true); assert.equal(part.visitorUid, 'u2');
+    assert.ok(part.size.every((v) => Number.isFinite(v) && v > 0), '크기 유효');
+  }
+  const petParts = o.objects.filter((x) => x.visitorPet);
+  assert.ok(petParts.length >= 6, '다른 여행자 미니 펫 부품');
+  assert.ok(petParts.every((p) => p.visitorUid === 'u2' && p.visitorRole === 'pet'));
+
+  /* 옷·펫 목록이 바뀌면(setVisitors 다시 호출) 이전 부품은 지워지고 새 옷만 남는다 */
+  o.setVisitors([{ uid: 'u2', name: '머리핀친구', color: 0xf6c6d2, x: 1, z: 1, equipped: { hat: 'wear-moon-crown' }, equippedPet: '' }]);
+  assert.equal(o.objects.filter((x) => x.visitorPet).length, 0, '펫을 빼면 펫 부품도 사라진다');
+  assert.ok(o.objects.filter((x) => x.visitorLook).every((p) => p.visitorRole === 'hat'), '바꾼 모자만 남는다');
+  assert.ok(o.objects.filter((x) => x.visitorLook).length >= 3, '달빛 왕관 부품');
+
+  /* 오래된 클라이언트(equipped·equippedPet 없음) → 기본 토끼 21개 부품만, 오류 없음 */
+  o.setVisitors([{ uid: 'u3', name: '옛버전', color: 0xbcd6f2, x: 2, z: 2 }]);
+  assert.equal(o.objects.filter((x) => x.visitorLook || x.visitorPet).length, 0, '옛 클라이언트는 기본 토끼로 안전 폴백');
+  assert.equal(o.objects.filter((x) => x.visitor).length, 21);
+
+  /* 모르는 옷·펫 id 는 그리지 않는다 */
+  o.setVisitors([{ uid: 'u6', name: '이상', color: 0xffffff, x: 0, z: 0, equipped: { hat: 'wear-nope', shoes: 'x' }, equippedPet: 'pet-nope' }]);
+  assert.equal(o.objects.filter((x) => x.visitorLook || x.visitorPet).length, 0);
+
+  /* 옷 12종·펫 6종 모두 다른 여행자 토끼 부품으로 만들어진다 */
+  for (const w of WARDROBE) {
+    o.setVisitors([{ uid: 'u4', name: '옷', color: 0xffffff, x: 0, z: 0, equipped: { [w.slot]: w.id } }]);
+    assert.ok(o.objects.filter((x) => x.visitorLook).length >= 2, '다른 여행자 옷 부품: ' + w.id);
+  }
+  for (const p of PETS) {
+    o.setVisitors([{ uid: 'u5', name: '펫', color: 0xffffff, x: 0, z: 0, equippedPet: p.id }]);
+    assert.ok(o.objects.filter((x) => x.visitorPet).length >= 6, '다른 여행자 펫 부품: ' + p.id);
+  }
+  /* 부품 정의는 순수 함수로도 확인한다 */
+  assert.ok(visitorLookSpecs(EQUIP).length > 0 && visitorPetSpecs('pet-moss-cat').length >= 6);
+  assert.deepEqual(visitorLookSpecs({}), []); assert.deepEqual(visitorPetSpecs(''), []);
+
+  o.setVisitors([]);
+  assert.equal(o.objects.filter((x) => x.visitor).length, 0, '정리');
 });

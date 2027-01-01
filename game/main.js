@@ -1,39 +1,39 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=52';
+import {initI18n,langRow,getLang} from './i18n.js?v=53';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=12';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=32'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=33'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=29';
-import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=30';
+import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=9';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=5';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=8';
+import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=9';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
-import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=6';
+import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=7';
 /* 1.3.0(2027-01-01) 재미·지식·정보: 오늘의 1줄 퀴즈 + 돈 되는 혜택·분리배출 + 내 별 성장 5단계·요정 감성 대사. */
 import {ensureStar,recordSteps,addTrashRound,addQuizCorrect,addMissionDrop,addTeamRainbow,syncStage} from './star-growth.js?v=1';
 import {noteFaeryEvent,noteFaeryLine,todayFaeryLine} from './faery-lines.js?v=1';
-import {mountMyStarCard} from './my-star-panel.js?v=2';
-import {mountEcoHub} from './eco-hub.js?v=2';
+import {mountMyStarCard} from './my-star-panel.js?v=3';
+import {mountEcoHub} from './eco-hub.js?v=3';
 /* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 허브 + 📜 내 탄소 인증서(비매매 · 증명 전용). 새 api 함수 없음(Vercel 12함수 유지). */
-import {mountShopPetHub} from './shop-pet-hub.js?v=1';
-import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=2';
+import {mountShopPetHub} from './shop-pet-hub.js?v=2';
+import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=3';
 /* 1.5.0(2027-01-02): 📍 통행 기록 (dMRV) — 수동 시작·종료 GPS 통행 요약 + 탄소 인증서 v2. 새 api 함수 없음(Vercel 12함수 유지). */
-import {mountTripEntryCard,mountTripPanel} from './trip-dmrv.js?v=1';
+import {mountTripEntryCard,mountTripPanel} from './trip-dmrv.js?v=2';
 import {onTeamState,getTeamState,teamHooks} from './team-steps.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=4';
-/* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.0 별빛 500): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
-import {INVITE,mountInviteBox} from './invite.js?v=2';
+/* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
+import {INVITE,mountInviteBox} from './invite.js?v=3';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD} from './cozy-house.js?v=1';
+import {mountCozyHouse,mountDecorList,COZY_FOOD} from './cozy-house.js?v=2';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -113,7 +113,9 @@ function syncBag(){const uid=currentBagUid();if(uid!==bagUID){bagUID=uid;bag=loa
  applyEngineLook();
 }
 /* 1.4.0: 가방의 착용 옷(bag.equipped)·함께 다니는 펫(bag.equippedPet)을 3D 토끼에게 즉시 반영 */
-function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}}
+function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}syncSharedLook()}
+/* 1.6.1(2027-01-02): 착용 옷·미니 펫이 바뀌면 접속 문서(pposongPresence)도 바로 갱신해 다른 유저 화면에 즉시 보이게 합니다. */
+function syncSharedLook(){try{Promise.resolve(updateSharedLook(bag.equipped||{},bag.equippedPet||'')).catch(()=>{})}catch(e){console.warn('[look] 옷차림 공개 갱신 실패',e&&e.message||e)}}
 let activeMission=null,nearStation=null,pendingWalk=null,share=false,publishStats=false,worldMode='orbit',panelKind='',toastTimer=null,audio=null,recordCache=[],travelers=[];
 /* ── 같은 별의 여행자 만나기 ─────────────────────────────────────────────
    별에 착륙하면 그 별의 여행자에게 자동으로 보입니다(공개가 기본).
@@ -577,9 +579,8 @@ function isGuestSession(){const u=getSession().user;return !u||u.isAnonymous}
 const SIGNIN_MSG={
  points:'포인트를 받으려면 Google / Apple 로그인을 해 주세요. 게스트로 쌓은 포인트는 기기를 바꾸면 사라져요.',
  checkin:'출석체크는 Google / Apple 로그인 후 받을 수 있어요. 게스트 포인트는 기기를 바꾸면 사라져요.',
- invite:'친구 초대는 Google / Apple 로그인 후 할 수 있어요. 초대 보상 +500 별빛도 로그인한 계정에 쌓여요.',
+ invite:`친구 초대는 Google / Apple 로그인 후 할 수 있어요. 초대 보상 +${INVITE.points}P도 로그인한 계정에 쌓여요.`,
  exchange:'기프티콘 교환은 Google / Apple 로그인 후 할 수 있어요. 게스트 포인트로는 교환할 수 없어요.',
- starlight:'별빛으로 먹이를 주려면 Google / Apple 로그인을 해 주세요.',
  ads:'광고 보상을 받으려면 Google / Apple 로그인을 해 주세요. 게스트로 받은 포인트는 기기를 바꾸면 사라져요.',
 };
 function requireSignIn(scope='points'){
@@ -829,8 +830,8 @@ function renderEcoHub(tab='quiz'){
 function renderShopPetHub(tab='checkin'){
  showPanel('shoppet','출석 · 펫 · 옷장','매일 출석 · 미니 펫 · 레어 신발·옷');
  mountShopPetHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderShopPetHub(t),day:kstDate(),
-  onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}},
-  onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}}});
+  onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}syncSharedLook()},
+  onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}syncSharedLook()}});
 }
 /* ── 1.4.0 📜 내 탄소 인증서 (2027-01-02) — 비매매 · 증명 전용(외부 지갑·코인·토큰 기능 0개) ──
    활동 기록(미션·걸음·줍깅·퀴즈)을 SHA-256 지문으로 묶은 증명. RWA 앵커는 빈 슬롯(planned)만 있어요. */
@@ -865,19 +866,18 @@ function walletBurst(host){
  for(let i=0;i<8;i++){const sp=makeElement('span','wal-bit',bits[i%bits.length]);sp.style.setProperty('--dx',(Math.random()*140-70).toFixed(0)+'px');sp.style.setProperty('--dy',(-30-Math.random()*70).toFixed(0)+'px');sp.style.animationDelay=(i*30)+'ms';host.append(sp);setTimeout(()=>sp.remove(),1200)}
 }
 function renderWallet(){
- showPanel('wallet','내 지갑','모은 포인트와 별빛');
+ showPanel('wallet','내 지갑','내 포인트(P) · 1P = 1원');
  const b=el('panelBody');
  /* 📺 광고 보고 포인트 받기(1.0.9 복구; 1.1.0 흑자 단가 2P · 1.6.0 하루 20회): 앱(광고를 띄울 수 있는 기기)에서만 지갑 맨 위에 둡니다. */
  if(adRewardAvailable())mountRewardPanel(b,rewardDeps);
- /* 1.6.0(2027-01-02) 지갑을 토스처럼 간단히 — 맨 위에 숫자 두 개(내 포인트 P · 내 별빛 ✨)만 크게 보여 줍니다. */
+ /* 1.6.1(2027-01-02) 사용자 확정 "따로 두지마 합쳐": 별빛 전용 재화를 없애고 내 포인트(P) 카드 하나만 크게 보여 줍니다. */
  {
-  const prof=getSession().profile,point=Number(prof?.point)||0,stars=Number(prof?.starlight)||0;
+  const prof=getSession().profile,point=Number(prof?.point)||0;
   const bal=makeElement('div','group wallet-bal');
-  const row=makeElement('div','wallet-bal-row');
-  const left=makeElement('div','wallet-bal-cell');left.append(makeElement('small','','내 포인트'),makeElement('strong','',`${number(point)}P`));
-  const right=makeElement('div','wallet-bal-cell starlight-cell');right.append(makeElement('small','','🌟 내 별빛'),makeElement('strong','',`${number(stars)}`));
-  row.append(left,right);bal.append(row);
-  bal.append(makeElement('small','','P는 기프티콘으로 교환 · 별빛은 내 집 음식·꾸미기 전용(기프티콘 교환 불가)'));
+  const row=makeElement('div','wallet-bal-row single');
+  const cell=makeElement('div','wallet-bal-cell');cell.append(makeElement('small','','내 포인트(P)'),makeElement('strong','',`${number(point)}P`));
+  row.append(cell);bal.append(row);
+  bal.append(makeElement('small','','1P = 1원 · 기프티콘 교환과 내 집 음식·꾸미기에 써요'));
   b.append(bal);
  }
  /* ⏳ 자동 수확 — 광고 부스트 카드(광고 버튼은 앱에서만) */
@@ -889,12 +889,12 @@ function renderWallet(){
   gift.append(makeButton('🎁 기프티콘 교환하기',()=>{if(requireSignIn('exchange'))renderGiftShop()},{className:'primary wide'}));
   b.append(gift);
  }
- /* 💌 친구 초대(2027-01-02 1.6.0): Google·Apple 로그인 후 친구가 링크로 들어와 첫 미션을 완료하면
-    양쪽에 +500 별빛(기프티콘 교환 불가 · 하루 1명). 게스트면 누르는 순간 로그인으로 유도합니다. */
+ /* 💌 친구 초대(2027-01-02 1.6.1): Google·Apple 로그인 후 친구가 링크로 들어와 첫 미션을 완료하면
+    양쪽에 +500P(포인트 통합 · 1P=1원 · 기프티콘 교환 가능) · 초대한 사람 평생 최대 5명. 게스트면 누르는 순간 로그인으로 유도합니다. */
  {
   const invite=makeElement('div','group invite-group');
-  invite.append(makeElement('strong','',`💌 친구 초대하고 +${INVITE.starlight} 별빛 받기`));
-  invite.append(makeElement('small','',`Google·Apple 로그인 후 친구가 첫 미션을 완료하면 나도 +${INVITE.starlight}, 친구도 +${INVITE.starlight} 별빛 · 하루 ${INVITE.dailyCap}명 · 기프티콘 교환 불가`));
+  invite.append(makeElement('strong','',`💌 친구 초대하고 +${INVITE.points}P 받기`));
+  invite.append(makeElement('small','',`나 +${INVITE.points}P, 친구 +${INVITE.points}P · 최대 ${INVITE.maxPerInviter}명 · 로그인 후 첫 미션 완료 시 지급`));
   if(isGuestSession()){
    invite.append(makeButton('🔐 Google / Apple 로그인하고 친구 초대하기',()=>requireSignIn('invite'),{className:'primary'}));
   }else{
@@ -1347,7 +1347,7 @@ function onTravelerDocs(docs,err,selfUpdatedAt){
  const firstLoad=travelerKnown.size===0;
  next.forEach(t=>travelerKnown.add(t.uid));
  travelers=next;
- engine?.setVisitors(next.map(t=>({uid:t.uid,name:shortName(t.name,MAX_SHOW_NAME),color:avatarColor(t.uid).num,x:t.x,z:t.z})));
+ engine?.setVisitors(next.map(t=>({uid:t.uid,name:shortName(t.name,MAX_SHOW_NAME),color:avatarColor(t.uid).num,x:t.x,z:t.z,equipped:t.equipped,equippedPet:t.equippedPet})));
  syncVisitorLabels();
  applyMyColor();
  if(!firstLoad&&arrived.length&&panelKind!=='friends')notify(`🌙 ${arrived[0].name}님이 이 별에 도착했어요`);
@@ -1391,7 +1391,7 @@ function startTravelers(force=false){
  if(!planet){share=false;refreshTravelerViews();return false}
  try{
   resetTravelerList();
-  await enterSharedPlanet(planet,onTravelerDocs,{publishStats,intro:readIntro(s.user?.uid||'')});
+  await enterSharedPlanet(planet,onTravelerDocs,{publishStats,intro:readIntro(s.user?.uid||''),equipped:bag.equipped||{},equippedPet:bag.equippedPet||''});
   share=true;shareDenied=false;shareError='';
  }catch(e){
   share=false;shareDenied=true;shareError=shareErrorMessage(e);
@@ -1642,9 +1642,9 @@ async function verifyPhoto(file){
   /* 1.0.4: 미션 기본 포인트 팡팡 피드백 + 바로 광고 보고 2배 버튼 (1.1.0: 기본 2P · 2배 +2P) */
   const baseP=Number(response?.point)||AD_REWARD.missionBasePoints;
   box.append(makeParagraph(`✨ +${baseP}P 적립 · 추정 ${co2.toFixed(2)}kg CO₂ 감축`,'reward-line'));
-  /* 2027-01-02(1.6.0): 친구 초대 보상은 포인트가 아니라 별빛(starlight) 500 — 기프티콘 교환 불가 · Google/Apple 로그인 · 하루 1명 */
-  const inviteStarlight=Number(response?.inviteStarlight)||0;
-  if(inviteStarlight>0)box.append(makeParagraph(`💌 친구 초대 보너스 +${inviteStarlight} 별빛! 초대한 친구에게도 +${inviteStarlight} 별빛을 드렸어요.`,'reward-line'));
+  /* 2027-01-02(1.6.1): 친구 초대 보상은 내 포인트(P) 하나로 +500P — Google/Apple 로그인 · 초대한 사람 평생 최대 5명 */
+  const inviteBonus=Number(response?.inviteBonus)||0;
+  if(inviteBonus>0)box.append(makeParagraph(`💌 친구 초대 보너스 +${inviteBonus}P! 초대한 친구에게도 +${inviteBonus}P를 드렸어요.`,'reward-line'));
   popReward(`+${baseP}P! 🌿`, `약 ${co2.toFixed(2)}kg CO₂ 절감 (추정)`);
   mountMissionDouble(box,{makeElement,makeButton,notify,getSession,fetchProfile,ensureGuestSession,login},{missionId:mid,co2Kg:co2,basePoints:baseP});
   markTodayDone(mid);refreshTodayBanner();
@@ -1828,7 +1828,7 @@ observeSession(({user,profile,ready})=>{
  inviteRefChecked=key;
  applyPendingInviteRef().then(res=>{
   if(!res)return;
-  if(res.status==='applied')notify(`🎉 친구 초대 링크로 들어왔어요! Google·Apple 로그인 후 첫 미션을 완료하면 +${INVITE.starlight} 별빛을 받아요.`);
+  if(res.status==='applied')notify(`🎉 친구 초대 링크로 들어왔어요! Google·Apple 로그인 후 첫 미션을 완료하면 +${INVITE.points}P를 받아요.`);
   else if(res.status==='existing')notify('초대 링크를 확인했어요. 초대 보상은 첫 미션을 하는 새 친구에게만 드려요.');
   else if(res.status==='self')notify('내 초대 링크로는 보상을 받을 수 없어요.');
   else if(res.status==='invalid')notify('초대 코드를 찾을 수 없어요.');

@@ -5,13 +5,21 @@ match /pposongPresence/{uid} {
   allow get: if request.auth != null && resource.data.visible == true;
   allow list: if request.auth != null && request.query.limit <= 40 && resource.data.visible == true;
   allow create, update: if request.auth != null && request.auth.uid == uid
-     && request.resource.data.keys().hasOnly(['visible','planet','displayName','avatar','x','z','missionCount','estimatedCo2','updatedAt'])
+     && request.resource.data.keys().hasOnly(['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','equipped','equippedPet','updatedAt'])
      && request.resource.data.visible == true
      && request.resource.data.planet in ['forest','ocean','wind','home','food','sharing','quiet']
      && request.resource.data.displayName is string
      && request.resource.data.displayName.size() <= 20
      && request.resource.data.x is number && request.resource.data.z is number
      && request.resource.data.x >= -100000 && request.resource.data.x <= 100000
-     && request.resource.data.z >= -100000 && request.resource.data.z <= 100000;
+     && request.resource.data.z >= -100000 && request.resource.data.z <= 100000
+     // 1.6.1(2027-01-02): 선택 필드 equipped{shoes,hat,cape,bag} · equippedPet — 예전 클라이언트는 안 보내도 됨
+     && (!request.resource.data.keys().hasAny(['equipped']) || (request.resource.data.equipped is map
+       && request.resource.data.equipped.keys().hasOnly(['shoes','hat','cape','bag'])
+       && request.resource.data.equipped.shoes is string && request.resource.data.equipped.shoes.size() <= 32
+       && request.resource.data.equipped.hat is string && request.resource.data.equipped.hat.size() <= 32
+       && request.resource.data.equipped.cape is string && request.resource.data.equipped.cape.size() <= 32
+       && request.resource.data.equipped.bag is string && request.resource.data.equipped.bag.size() <= 32))
+     && (!request.resource.data.keys().hasAny(['equippedPet']) || (request.resource.data.equippedPet is string && request.resource.data.equippedPet.size() <= 32));
   allow delete: if request.auth != null && request.auth.uid == uid;
 }

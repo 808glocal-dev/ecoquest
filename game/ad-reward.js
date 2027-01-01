@@ -116,7 +116,7 @@ function newClaimId() {
 
 /* ── 보상 상태(모듈 하나로 공유) ─────────────────────────────────────────── */
 let rewardStatus = {
-  known: false, balance: 0, starlight: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
+  known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
   trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
   quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
@@ -172,8 +172,6 @@ function applyServer(r, user) {
   rewardStatus = {
     known: true, uid: user && user.uid ? user.uid : '',
     balance: Number(r.balance) || 0,
-    /* 1.6.0(2027-01-02): 별빛(starlight — 기프티콘 교환 불가 전용 재화). 서버 peek 응답의 starlight. 포인트(balance)와 따로 둡니다. */
-    starlight: Number(r.starlight) || 0,
     todayCount,
     dailyLimit: Number(r.dailyLimit) || AD_REWARD.dailyLimit,
     remaining: r.remaining != null ? Math.max(0, Number(r.remaining)) : Math.max(0, AD_REWARD.dailyLimit - todayCount),

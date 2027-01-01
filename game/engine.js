@@ -405,9 +405,10 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=4';
-/* 2026-12-28 — 지금은 별 하나(초록숨별)만 연다. 다른 별은 나중에 하나씩. */
-const OPEN_WORLD_IDS=['forest'];
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=5';
+/* 2026-12-28 — 처음에는 별 하나만 열었지만, 2027-01-02(1.6.0) 사용자 지시 "별 다 열어줘야겠네"로
+   일곱 별을 모두 처음부터 방문할 수 있습니다. 데이터·진행도(수집품·쓰레기)는 그대로 두고 잠금만 풉니다. */
+const OPEN_WORLD_IDS=WORLDS.map(w=>w.id);
 const openWorldIndices=()=>OPEN_WORLD_IDS.map(id=>WORLDS.findIndex(w=>w.id===id)).filter(i=>i>=0);
 const isWorldOpen=i=>OPEN_WORLD_IDS.includes(WORLDS[i]?.id);
 export {WORLDS,OPEN_WORLD_IDS};
@@ -657,7 +658,7 @@ void main(){
   const near=Math.abs(cx-ccx)<=1&&Math.abs(cz-ccz)<=1;
   for(const t of trashForChunk(w.id,cx,cz,{round:this.trashRound||0,chunk:CHUNK,near})){
    if(!this.trashPicked||this.trashPicked.has(t.key))continue;
-   if(Math.hypot(t.x,t.z)<10)continue;                 /* 착륙 지점 바로 옆은 비워 둡니다 */
+   if(Math.hypot(t.x,t.z)<6)continue;                  /* 착륙 지점 바로 위만 비워 둡니다(1.6.0: 10 → 6, 발밑에도 쓰레기가 보이게) */
    const type=trashType(t.typeId);if(!type)continue;
    const ty=this.ground(t.x,t.z);
    for(const [shape,dx,dy,dz,sx,sy,sz,color] of type.parts){
@@ -788,6 +789,22 @@ void main(){
   if(scenicKinds[worldIndex]==='cottage')this.addStation(83,[px,pz+2.4],null,'knock');
   this.spawnButterflies();
   const recordAt=[-11,-12],shopAt=[12,-11];this.addStation(90,recordAt,null,'record');this.addStation(91,shopAt,null,'shop');this.addStation(92,[3,10],null,'play');
+  /* 2027-01-02(1.6.0): 🏡 내 집 진입 — 별 시작 지점 근처 나무 푯말(모든 별에 자동 생성). 푯말 그림은 spawnCozySign 이 그리고,
+     addStation 은 다가갔을 때 '🏡 내 집 들어가기' 안내(상호작용)만 맡습니다. */
+  this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,'cozy');
+ }
+/* 별 시작 지점의 나무 푯말(작은 집 지붕 모양) — 다가가서 누르면 내 집(아늑한 토끼집)으로 들어갑니다(1.6.0). */
+spawnCozySign(x,z){
+  const y=this.ground(x,z);
+  const A=(shape,pos,size,color,extra={})=>this.add(shape,pos,size,color,{cozySign:true,...extra});
+  A('disc',[x,y+.04,z],[.62,.02,.62],0x0a1a14,{alpha:.22,shadow:true});
+  A('post',[x,y+.60,z],[.13,1.20,.13],0x9b7b63,{gloss:.1});            /* 기둥 */
+  A('rbox',[x,y+1.34,z],[1.05,.56,.10],0xd9b98c,{gloss:.15});          /* 나무 팻말 */
+  A('rbox',[x,y+1.34,z+.06],[.76,.28,.05],0xfff1d6,{gloss:.1});        /* 글자 대신 그림판 */
+  A('roof',[x,y+1.72,z],[.62,.22,.26],0xd9795c,{gloss:.15});           /* 작은 지붕 = 집 표시 */
+  A('sphere',[x-.20,y+1.38,z+.10],[.10,.10,.04],0xf2c95c,{emis:.4});   /* 별 */
+  A('sphere',[x+.14,y+1.38,z+.10],[.09,.09,.04],0xf2a8c8,{emis:.4});   /* 분홍 점 */
+  A('cone',[x,y+1.12,z],[.10,.14,.10],0x8fbf8a,{gloss:.15});           /* 풀잎 장식 */
  }
  /* 매끈한 원목 벤치: 의자판 세 개·등받이 세 개·팔걸이·다리를 합친 메쉬 하나 */
  buildBench(x,z){
@@ -798,6 +815,8 @@ void main(){
  }
  addStation(i,[x,z],mission=null,kind='mission'){
   const y=this.ground(x,z),s={i,x,z,kind,missionId:mission?.id||null,missionName:mission?.name||null};this.stations.push(s);
+  /* 1.6.0: 'cozy'(나무 푯말)는 spawnCozySign 이 그림을 다 그렸으므로 기둥·구슬을 겹쳐 그리지 않습니다(안내만). */
+  if(kind==='cozy')return;
   const color=kind==='play'?0x85e0a7:kind==='record'?0x9bbaea:kind==='shop'?0xe9b9d7:0xf4d4a2;
   this.add('pedestal',[x,y+.24,z],[.84,.48,.84],0xd9cfc2,{gloss:.12});
   this.add('post',[x,y+1.24,z],[.21,1.86,.21],0xa78f82,{gloss:.12});

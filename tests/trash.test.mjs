@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
- TRASH_TYPES,TRASH_TARGET,TRASH_CHUNK,TRASH_STORE_KEY,
+ TRASH_TYPES,TRASH_TARGET,TRASH_CHUNK,TRASH_STORE_KEY,TRASH_SPAWN,
  trashForChunk,trashType,trashLabel,withEul,
  emptyHunt,pickFromHunt,nextHunt,huntStore,loadStore,saveStore,huntOf,withHunt,
  trashRewardHooks,fireTrashHook,
@@ -61,8 +61,10 @@ test('쓰레기 종류는 실제 생활 물건이고, 도형·색으로 서로 �
 test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', () => {
  const a=trashForChunk('forest',0,0,{near:true}),b=trashForChunk('forest',0,0,{near:true});
  assert.deepEqual(a,b,'같은 입력이면 같은 결과');
- assert.equal(a.length,3,'가까운 구역은 세 개');
- assert.equal(trashForChunk('forest',5,3,{near:false}).length,2,'먼 구역은 두 개');
+ assert.equal(a.length,TRASH_SPAWN.near,'가까운 구역은 여섯 개(1.6.0 증량: 전 셋)');
+ assert.equal(TRASH_SPAWN.near,6,'1.6.0(2027-01-02) 가까운 구역 3 → 6개');
+ assert.equal(TRASH_SPAWN.far,3,'1.6.0 먼 구역 2 → 3개');
+ assert.equal(trashForChunk('forest',5,3,{near:false}).length,TRASH_SPAWN.far,'먼 구역은 세 개(전 둘)');
  for(const t of a){
   assert.equal(t.chunkKey,'0,0');
   assert(t.x>=0&&t.x<TRASH_CHUNK,'x는 구역 안');
@@ -76,7 +78,20 @@ test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', (
  }
  assert.notEqual(far[0].key,a[0].key,'구역이 다르면 다른 열쇠');
  assert.equal(TRASH_CHUNK,48,'engine.js 지형 구역과 같은 크기');
- assert.equal(new Set([...a,...far].map(t=>t.key)).size,6,'열쇠 중복 없음');
+ assert.equal(new Set([...a,...far].map(t=>t.key)).size,TRASH_SPAWN.near*2,'열쇠 중복 없음');
+});
+
+test('1.6.0 쓰레기 증량: 별을 걸으면 보이는 가운데 3×3 구역에 54개(전 27개) · 5×5 구역에 102개(전 59개)', () => {
+ let nearZone=0,total=0;const keys=new Set();
+ for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++){
+  const near=Math.abs(cx)<=1&&Math.abs(cz)<=1;
+  const list=trashForChunk('forest',cx,cz,{round:0,near});
+  total+=list.length;if(near)nearZone+=list.length;
+  for(const t of list){assert(!keys.has(t.key),'열쇠 중복 없음 '+t.key);keys.add(t.key)}
+ }
+ assert.equal(nearZone,54,'가운데 3×3 구역 9×6=54 (1.5.0까지는 9×3=27)');
+ assert.equal(total,102,'5×5 전체 54+16×3=102 (전 27+16×2=59)');
+ assert(TRASH_TARGET===10,'한 바퀴 10/10 완주 보상 루프는 그대로');
 });
 
 test('가운데 5×5 구역 안에 실제 쓰레기 일곱 가지가 모두 나온다', () => {

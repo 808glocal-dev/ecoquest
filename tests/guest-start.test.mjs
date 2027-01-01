@@ -35,20 +35,30 @@ test('이메일 연결(기록 지키기)은 linkWithCredential 로 익명 계정
   assert(appLogin.includes('linkEmailWithAnonymous'), '연결은 linkEmailWithAnonymous 를 씁니다');
 });
 
-test('미션·상점·광고 보상 흐름이 익명 계정을 거절하지 않는다', () => {
+test('1.6.0: 서버(광고·미션·상점)는 익명 토큰을 그대로 받고, 웹 화면은 게스트가 포인트 적립·출석·초대·교환을 누르면 Google/Apple 로그인으로 유도한다', () => {
   const main = read('../game/main.js');
   const ad = read('../game/ad-reward.js');
   const api = read('../api/pposong-ad-reward.js');
   assert(!main.includes("&&!s.user.isAnonymous?s.user:null"), '상점이 익명 사용자를 걸러내지 않습니다');
-  assert(!ad.includes('!u.isAnonymous'), '광고 보상이 익명 사용자를 걸러내지 않습니다');
+  /* 1.6.0: 서버는 익명 토큰을 거절하지 않는다(심사 중 1.4.0 앱 번들도 같은 API 를 씀) — 로그인 유도는 화면(클라이언트)에서 한다. */
   assert(!api.includes("sign_in_provider === 'anonymous'"), '광고 보상 API 가 익명 토큰을 거절하지 않습니다');
   assert(api.includes('count >= REWARD.dailyLimit'), '익명 uid 도 하루 한도를 그대로 겁니다');
+  /* 1.6.0(2027-01-02): 게스트(둘러보기)가 포인트 적립·출석·친구 초대·기프티콘 교환을 누르면 즉시 Google/Apple 로그인 모달 */
+  assert(main.includes('function isGuestSession(){const u=getSession().user;return !u||u.isAnonymous}'), '게스트 판정');
+  assert(main.includes('function requireSignIn(scope=') && main.includes("notify(SIGNIN_MSG[scope]||SIGNIN_MSG.points)") && main.includes("appLoginMode='signin';renderAppLogin()"), '로그인 유도 모달');
+  assert(main.includes("if(requireSignIn('exchange'))renderGiftShop()"), '기프티콘 교환 전 로그인 유도');
+  assert(main.includes("requireSignIn('invite')"), '친구 초대 전 로그인 유도');
+  assert(main.includes('const rewardDeps={makeElement,makeButton,makeParagraph,notify,getSession,fetchProfile,ensureGuestSession,login,getLang,requireSignIn};'), '광고·출석 등 보상 모듈에 requireSignIn 전달');
+  assert(ad.includes('async function signInRequired(deps, scope)') && ad.includes("const gate = await signInRequired(deps, 'points');"), '포인트 적립(광고) 전 게스트면 로그인 유도');
+  assert(ad.includes("const checkinGate = await signInRequired(deps, 'checkin');"), '출석체크 전 게스트면 로그인 유도');
+  assert(ad.includes("const quizGate = await signInRequired(deps, 'points');"), '퀴즈 적립 전 게스트면 로그인 유도');
   const verify = read('../api/pposong-verify.js');
   assert(verify.includes("if(!usr.exists)return error(res,403,'기존 회원 등록이 먼저 필요해요')"), '미션 인증은 users/{uid} 문서가 있으면 익명도 통과');
+  assert(verify.includes("sign_in_provider!=='anonymous'"), '친구 초대 보상은 Google/Apple 등 정식 로그인(비익명)만');
   assert(!/email_verified|u\.email\b/.test(verify + api), '토큰의 email·email_verified 를 요구하지 않습니다');
 });
 
-test('로그인 창을 띄우는 흐름을 막고 이메일 연결은 내 정보 안에만 둔다', () => {
+test('로그인 창은 게스트가 포인트 적립·출석·초대·교환을 누를 때만 띄우고, 이메일 연결은 내 정보 안에만 둔다', () => {
   const main = read('../game/main.js');
   assert(!main.includes('await login()'), '진행 흐름에서 login() 을 부르지 않습니다');
   assert(main.includes("onLinkEmail:()=>{appLoginMode='link';renderAppLogin()}"), '내 정보에서만 연결 화면 열기');

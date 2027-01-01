@@ -12,8 +12,11 @@
      그 밖의 보상 자리는 파일 끝 trashRewardHooks 에 그대로 열어 둡니다. */
 
 export const TRASH_STORE_KEY='pposong_trash_v1';
-export const TRASH_TARGET=10;      /* 한 바퀴에 주울 개수 */
+export const TRASH_TARGET=10;      /* 한 바퀴에 주울 개수(10/10 완주 보상 루프 유지) */
 export const TRASH_CHUNK=48;       /* engine.js의 지형 구역 크기와 같아야 합니다 */
+/* 2027-01-02(1.6.0) 사용자 지시 "쓰레기 양 더 많게 만들어줘" — 한 구역에 놓이는 양을 3→6(가까운 곳)·2→3(먼 곳)으로 늘려
+   별을 걸으면 쓰레기가 푸짐하게 보이게 합니다(가운데 3×3 구역 기준 27 → 54개). 10/10 완주 보상과 바퀴 규칙은 그대로입니다. */
+export const TRASH_SPAWN=Object.freeze({near:6,far:3});
 
 /* 실제 생활에서 나오는 물건들. shape은 engine.js가 그릴 수 있는 도형 이름입니다.
    parts: [도형, x, y, z, 가로, 세로, 깊이, 색]  (y는 땅에서부터의 높이) */
@@ -68,9 +71,9 @@ const hash2=(a,b,salt=0)=>{const n=Math.sin(a*127.1+b*311.7+salt*74.7)*43758.545
 const mod=(n,m)=>((n%m)+m)%m;
 
 /* 한 구역(chunk)에 떨어지는 쓰레기. 같은 별·구역·바퀴면 언제나 같은 자리·같은 종류입니다.
-   near(가운데 3×3 구역)에는 세 개, 그 밖에는 두 개가 놓입니다. */
+   2027-01-02(1.6.0): near(가운데 3×3 구역)에는 TRASH_SPAWN.near(6)개, 그 밖에는 TRASH_SPAWN.far(3)개가 놓입니다(전 3/2개). */
 export function trashForChunk(worldId,cx,cz,{round=0,chunk=TRASH_CHUNK,near=false}={}){
-  const count=near?3:2,baseX=cx*chunk,baseZ=cz*chunk,out=[];
+  const count=near?TRASH_SPAWN.near:TRASH_SPAWN.far,baseX=cx*chunk,baseZ=cz*chunk,out=[];
   for(let i=0;i<count;i++){
     const u=hash2(cx*31+i*7,cz*43+i*13,11),v=hash2(cx*19+i*17,cz*37-i*11,23);
     const x=baseX+(.16+u*.68)*chunk,z=baseZ+(.16+v*.68)*chunk;

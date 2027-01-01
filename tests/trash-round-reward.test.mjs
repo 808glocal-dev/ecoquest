@@ -44,18 +44,21 @@ const ledgers = (db) => [...db.store.entries()].filter(([k]) => k.startsWith('po
 
 function setup() {
   const db = createFakeDb({ 'users/u1': { point: 0 } });
-  const clock = { day: '2027-01-01' };
+  const clock = { day: '2027-01-01', now: NOW };
   const handler = createAdRewardHandler({
     verifyToken: async (token) => ({ uid: token }),
     getDb: () => db,
     FieldValue: { increment: (n) => ({ __inc: n }), serverTimestamp: () => ({ __ts: true }), delete: () => ({ __delete: true }) },
-    now: () => NOW,
+    now: () => clock.now,
     kstDay: () => clock.day,
     configReady: () => true,
   });
+  const AD_KINDS = ['ad', 'boost', 'autowalk', 'mission_double', 'trash'];
   const call = async (uid, body) => {
     const res = mockRes();
     await handler({ method: 'POST', headers: { authorization: 'Bearer ' + uid }, body }, res);
+    /* 1.6.0: 광고 보상은 연속 시청 쿨타임 20초 — 다음 광고가 바로 되도록 시계를 20초 뒤로 넘깁니다 */
+    if (res.code === 200 && AD_KINDS.includes(body.kind)) clock.now += 20000;
     return res;
   };
   return { db, clock, call };
@@ -102,7 +105,7 @@ test('광고 1회 시청(kind trash): +2P 적립 · 원장 trash_round · 하루
   assert.equal(db.store.get('users/u1').point, 6, '한도 초과는 적립하지 않는다');
 });
 
-test('줍깅 보상(하루 3회)은 일반 광고(하루 5회) 한도와 따로 센다', async () => {
+test('줍깅 보상(하루 3회)은 일반 광고(하루 20회) 한도와 따로 센다', async () => {
   const { db, call } = setup();
   for (let i = 0; i < 3; i++) {
     const r = await call('u1', { kind: 'trash', claimId: 'tr-' + i });
@@ -112,20 +115,20 @@ test('줍깅 보상(하루 3회)은 일반 광고(하루 5회) 한도와 따로 
   assert.equal(daily.trashCount, 3);
   assert.equal(daily.count, 0, '줍깅 보상은 일반 광고 횟수를 먹지 않는다');
 
-  /* 일반 광고 5회는 그대로 가능 \u2192 +10P */
-  for (let i = 0; i < 5; i++) {
+  /* 1.6.0: 일반 광고는 하루 20회까지 가능 → +40P */
+  for (let i = 0; i < 20; i++) {
     const r = await call('u1', { kind: 'ad', claimId: 'ad-' + i });
     assert.equal(r.code, 200, 'ad ' + i);
     assert.equal(r.body.granted, 2);
   }
-  assert.equal(db.store.get('users/u1').point, 6 + 10);
-  const sixth = await call('u1', { kind: 'ad', claimId: 'ad-5' });
-  assert.equal(sixth.code, 409, '일반 광고 6회째는 한도 초과');
-  assert.match(sixth.body.error, /광고 포인트를 다 받았어요/);
-  /* 광고로 하루 받는 최대치: 일반 5회×2P + 줍깅 3회×2P = 16P (광고 1회 지급은 2P ≤ 5P 상한) */
+  assert.equal(db.store.get('users/u1').point, 6 + 40);
+  const over = await call('u1', { kind: 'ad', claimId: 'ad-20' });
+  assert.equal(over.code, 409, '일반 광고 21회째는 한도 초과');
+  assert.match(over.body.error, /광고 포인트를 다 받았어요/);
+  /* 광고로 하루 받는 최대치: 일반 20회×2P + 줍깅 3회×2P = 46P (광고 1회 지급은 2P ≤ 5P 상한) */
   const rows = ledgers(db);
   assert.equal(rows.filter(r => r.source === 'trash_round').length, 3);
-  assert.equal(rows.filter(r => r.source === 'ad_reward').length, 5);
+  assert.equal(rows.filter(r => r.source === 'ad_reward').length, 20);
 });
 
 test('KST 자정이 지나면 줍깅 보상 한도가 다시 3회로 찬다', async () => {
@@ -152,14 +155,17 @@ test('숫자·문구 배선: 클라이언트·서버 단가가 같고, 10/10 완
   assert(!main.includes('offerTrashAd('), '옛 offerTrashAd 제거');
   const finish = main.slice(main.indexOf('function finishTrashRound('), main.indexOf('function finishTrashRound(') + 900);
   assert(finish.includes('offerTrashRoundReward();'), '한 바퀴 완주 때 보상 버튼');
-  const offer = main.slice(main.indexOf('function offerTrashRoundReward('), main.indexOf('function offerTrashRoundReward(') + 900);
+  const offer = main.slice(main.indexOf('function offerTrashRoundReward('), main.indexOf('function offerTrashRoundReward(') + 1200);
   assert(offer.includes('`📺 광고 보고 +${pts}P 받기`'), "버튼 문구 '광고 보고 +2P 받기'");
-  assert(offer.includes('trashRoundRemaining()<=0'), '하루 3회 소진이면 버튼 대신 안내');
+  assert(offer.includes('trashRoundRemaining()<=0'), '하루 3회 소진이면 버튼을 잠그고 안내');
+  assert(offer.includes('showAdOffer(AD_DONE_TEXT,90000,true)'), '1.6.0: 소진이면 오늘 완료 · 내일 다시로 잠금');
   assert(main.includes("if(el('adOfferBtn'))el('adOfferBtn').onclick=runTrashRoundReward;"), '버튼을 누르면 광고 보고 적립');
   const run = main.slice(main.indexOf('async function runTrashRoundReward('), main.indexOf('async function runTrashRoundReward(') + 900);
   assert(run.includes("watchAdAndClaim('trash',rewardDeps)"), '광고 시청·종료 뒤 서버 kind trash 적립');
+  assert(run.includes('if(trashRoundRemaining()<=0){notify(AD_LIMIT_TEXT);return}'), '1.6.0: 소진 상태면 광고를 부르지 않는다');
   assert(run.includes('notify(`+${got}P 받았어요! 한 바퀴 줍깅 완주 보상`);'), "토스트 '+2P 받았어요!'");
-  assert(run.indexOf('watchAdAndClaim') < run.indexOf('popReward(') && run.indexOf('watchAdAndClaim') < run.indexOf('notify('), '광고가 끝난 뒤에만 보상 표시');
+  const afterAd = run.slice(run.indexOf("watchAdAndClaim('trash',rewardDeps)"));
+  assert(afterAd.includes('popReward(') && afterAd.includes('notify('), '광고가 끝난 뒤에만 보상 표시');
   /* 5개 시점에는 광고 버튼이 없다 */
   const picked = main.slice(main.indexOf('function handleTrashPicked('), main.indexOf('function handleTrashPicked(') + 900);
   assert(!picked.includes('offerTrash'), '주울 때마다 광고 권하지 않는다 — 완주 때만');

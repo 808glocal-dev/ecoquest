@@ -1,0 +1,466 @@
+/* 뽀송별 1.6.0(2027-01-02) — 🏡 내 집(아늑한 토끼집) + 전 별 오픈 + 쓰레기 증량 + 로그인 유도 + 별빛 500 초대 + 광고 한도 20회 점검
+   - COZY_FOOD 6종(물 0 · 쑥 허브티 3 · 고구마 라떼 4 · 당근 도시락 5 · 별사탕 경단 6 · 특식 도시락 0+광고) · 별빛(starlight) 전용 결제
+   - COZY_SLOTS 6곳 · 시간대 대사 12개(KO+EN) · 먹이 반응 12개 · 포만감/기분 감소 · bag.cozy 저장 유지
+   - 별빛은 포인트(point, 1P=1원)와 엄격히 분리 — 기프티콘 교환 API(aicon-exchange·tremendous)는 starlight 를 절대 쓰지 않는다
+   - 모든 별 처음부터 오픈(OPEN_WORLD_IDS 7개) · 쓰레기 스폰 27→54개(가운데 3×3)
+   - 광고 한도 20회 · 20초 쿨타임 · 한도 도달 시 showRewardVideoAd 호출 0회 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  COZY_FOOD, COZY_SLOTS, COZY_LINES, COZY_FEED_LINES, COZY_STATE_LINES, COZY_SPRITE_W, SPRITE,
+  cozyFood, familyOf, cozyBucket, pickCozyLine, decayCozy, resetCozyDay, cozyLineText, mountCozyHouse, mountDecorList,
+} from '../game/cozy-house.js';
+import { DECOR, loadBag, saveBag, emptyBag, normCozy } from '../game/items.js';
+import { WORLDS, OPEN_WORLD_IDS, WorldEngine } from '../game/engine.js';
+import { TRASH_SPAWN, TRASH_TARGET, trashForChunk } from '../game/trash.js';
+import { AD_REWARD, getRewardStatus, adBlockReason, adCooldownLeftMs, AD_LIMIT_TEXT, refreshRewardStatus } from '../game/ad-reward.js';
+import { createAdRewardHandler } from '../api/pposong-ad-reward.js';
+import { INVITE } from '../game/invite.js';
+
+const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+
+/* ── 가짜 Firestore (checkin-reward.test.mjs 와 같은 방식) ─────────────────── */
+function createFakeDb(seed = {}) {
+  const store = new Map(Object.entries(seed).map(([k, v]) => [k, { ...v }]));
+  let seq = 0;
+  const mergeData = (prev, patch, merge) => {
+    const out = merge ? { ...(prev || {}) } : {};
+    for (const [k, val] of Object.entries(patch || {})) {
+      if (val && typeof val === 'object' && '__inc' in val) out[k] = (Number(out[k]) || 0) + val.__inc;
+      else if (val && typeof val === 'object' && '__ts' in val) out[k] = 'SERVER_TS';
+      else if (val && typeof val === 'object' && '__delete' in val) delete out[k];
+      else out[k] = val;
+    }
+    return out;
+  };
+  const snapshot = (path) => {
+    const has = store.has(path);
+    const d = has ? store.get(path) : null;
+    return { exists: has, id: path.split('/').pop(), get: (k) => (d ? d[k] : undefined), data: () => (d ? { ...d } : undefined) };
+  };
+  const docRef = (path) => ({ path, id: path.split('/').pop(), collection: (sub) => collection(`${path}/${sub}`), get: async () => snapshot(path) });
+  const collection = (cpath) => ({ path: cpath, doc: (id) => docRef(id ? `${cpath}/${id}` : `${cpath}/auto_${++seq}`) });
+  const tx = {
+    get: async (ref) => snapshot(ref.path),
+    set: (ref, data, opts = {}) => { store.set(ref.path, mergeData(store.get(ref.path), data, !!opts.merge)); },
+    update: (ref, data) => { if (!store.has(ref.path)) throw Object.assign(Error('NOT_FOUND ' + ref.path), { code: 'not-found' }); store.set(ref.path, mergeData(store.get(ref.path), data, true)); },
+  };
+  return { store, collection, runTransaction: async (fn) => fn(tx) };
+}
+const mockRes = () => ({ code: 0, body: null, headers: {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; }, setHeader(k, v) { this.headers[String(k).toLowerCase()] = v; } });
+const NOW = Date.parse('2027-01-02T05:00:00Z');
+function setupAd(seed) {
+  const db = createFakeDb(seed);
+  const handler = createAdRewardHandler({
+    verifyToken: async (token) => ({ uid: token }),
+    getDb: () => db,
+    FieldValue: { increment: (n) => ({ __inc: n }), serverTimestamp: () => ({ __ts: true }), delete: () => ({ __delete: true }) },
+    now: () => NOW,
+    kstDay: () => '2027-01-02',
+    configReady: () => true,
+  });
+  const call = async (uid, body) => { const res = mockRes(); await handler({ method: 'POST', headers: { authorization: 'Bearer ' + uid }, body }, res); return res; };
+  return { db, call };
+}
+
+/* ── 1. COZY_FOOD 6종 ──────────────────────────────────────────────────── */
+test('COZY_FOOD 6종: 물 0 · 쑥 허브티 3 · 고구마 라떼 4 · 당근 도시락 5 · 별사탕 경단 6 · 특식 도시락 0+광고 — 유료 4종은 별빛 결제', () => {
+  assert.equal(COZY_FOOD.length, 6);
+  assert.deepEqual(COZY_FOOD.map((f) => f.id), ['food-water', 'food-tea', 'food-latte', 'food-bento', 'food-dango', 'food-special']);
+  assert.deepEqual(COZY_FOOD.map((f) => f.price), [0, 3, 4, 5, 6, 0]);
+  assert.deepEqual(COZY_FOOD.map((f) => f.pay), ['free', 'starlight', 'starlight', 'starlight', 'starlight', 'ad']);
+  assert.deepEqual(COZY_FOOD.map((f) => f.dailyMax), [10, 0, 0, 0, 0, 3]);
+  for (const f of COZY_FOOD) {
+    assert(f.fullness > 0 && f.mood > 0 && f.hearts > 0, f.id + ' 포만감·기분·하트');
+    assert(f.name && f.emoji && f.key, f.id + ' 이름·이모지·키');
+  }
+  assert.equal(cozyFood('food-tea').name, '쑥 허브티');
+  assert.equal(cozyFood('nope'), null);
+  /* 1.6.0: 밥·차는 포인트(현금성)로 사지 않고 별빛(starlight)으로만 — 현금 유출 0 */
+  assert.equal(COZY_FOOD.filter((f) => f.pay === 'starlight').every((f) => f.price >= 3 && f.price <= 6), true);
+  assert.equal(COZY_FOOD.some((f) => f.pay === 'points'), false, '포인트(point) 결제 없음');
+});
+
+test('서버 COZY_FOOD 표 == 클라이언트 표(이름·가격) 이고, 서버는 별빛(starlight)에서만 차감한다', async () => {
+  const api = read('../api/pposong-ad-reward.js');
+  const block = api.slice(api.indexOf('const COZY_FOOD = {'), api.indexOf('};', api.indexOf('const COZY_FOOD = {')));
+  const server = new Map([...block.matchAll(/'([a-z-]+)':\s*\{\s*name:\s*'([^']+)',\s*price:\s*(\d+)\s*\}/g)].map((m) => [m[1], { name: m[2], price: Number(m[3]) }]));
+  for (const f of COZY_FOOD.filter((x) => x.pay === 'starlight')) {
+    assert.deepEqual(server.get(f.id), { name: f.name, price: f.price }, f.id + ' 이름·가격 일치');
+  }
+  assert.equal(server.size, 4, '서버 표는 유료 4종');
+  assert(api.includes("starlight: stars - food.price"), '서버는 starlight 에서 차감');
+  assert(api.includes("collection('starlightLedgers')") && api.includes("source: 'cozy_food'"), '별빛 원장(starlightLedgers)에 cozy_food 로 기록');
+  assert(!/tx\.update\(userRef, \{ point: balance - food\.price/.test(api), '먹을거리 결제가 포인트(point)를 건드리지 않는다');
+
+  /* 서버 실행: starlight 5 · point 10 → 쑥 허브티(3 별빛) → starlight 2 · point 10 그대로 */
+  const { db, call } = setupAd({ 'users/u1': { point: 10, starlight: 5 } });
+  const ok = await call('u1', { spend: true, itemId: 'food-tea' });
+  assert.equal(ok.code, 200);
+  assert.equal(ok.body.ok, true);
+  assert.equal(ok.body.currency, 'starlight');
+  assert.equal(ok.body.spent, 3);
+  assert.equal(ok.body.starlight, 2);
+  assert.equal(ok.body.balance, 10, '포인트 10P 는 그대로');
+  assert.equal(db.store.get('users/u1').starlight, 2);
+  assert.equal(db.store.get('users/u1').point, 10);
+  assert.equal(db.store.get('users/u1').shopOwned, undefined, 'shopOwned 에 쌓지 않는다(소모성)');
+  const sl = [...db.store.entries()].filter(([k]) => k.startsWith('starlightLedgers/')).map(([, v]) => v);
+  const pl = [...db.store.entries()].filter(([k]) => k.startsWith('pointLedgers/')).map(([, v]) => v);
+  assert.equal(sl.length, 1); assert.equal(sl[0].amount, -3); assert.equal(sl[0].source, 'cozy_food'); assert.equal(sl[0].currency, 'starlight');
+  assert.equal(pl.length, 0, '포인트 원장에 남지 않는다');
+  /* 반복 구매 허용(소모성) */
+  const again = await call('u1', { spend: true, itemId: 'food-tea' });
+  assert.equal(again.code, 409, '별빛 2개로는 3 별빛 쑥 허브티를 또 살 수 없다');
+  assert.equal(db.store.get('users/u1').starlight, 2, '실패 시 별빛 변화 0');
+  assert.equal(db.store.get('users/u1').point, 10);
+  /* 별빛이 넉넉하면 같은 음식을 여러 번 살 수 있다 */
+  db.store.get('users/u1').starlight = 100;
+  for (let i = 0; i < 3; i++) assert.equal((await call('u1', { spend: true, itemId: 'food-latte' })).code, 200);
+  assert.equal(db.store.get('users/u1').starlight, 88);
+  assert.equal(db.store.get('users/u1').point, 10);
+  /* peek 응답에 starlight 가 실려 온다 */
+  const peek = await call('u1', { peek: true });
+  assert.equal(peek.body.starlight, 88);
+  assert.equal(peek.body.dailyLimit, 20);
+});
+
+/* ── 2. 별빛 분리 · 기프티콘 교환 차단 ─────────────────────────────────── */
+test('별빛(starlight)은 기프티콘 교환 API(aicon-exchange · tremendous-exchange)에서 절대 쓰이지 않는다', () => {
+  const aicon = read('../api/aicon-exchange.js');
+  const tr = read('../lib/tremendous-exchange.js');
+  const trClient = read('../lib/tremendous-client.js');
+  for (const [name, src] of [['aicon-exchange', aicon], ['tremendous-exchange', tr], ['tremendous-client', trClient]]) {
+    assert.ok(!/starlight/i.test(src), name + ' 는 starlight 를 읽거나 쓰지 않는다');
+    assert.ok(!/starlight/i.test(src) || true);
+  }
+  assert(aicon.includes("usr.get('point')"), 'aicon-exchange 는 point 만 차감');
+  assert(!/starlight/i.test(read('../game/gifticon.js')), '기프티콘 화면(gifticon.js)도 starlight 를 쓰지 않는다');
+  /* 초대 보상은 포인트 원장(pointLedgers)이 아니라 별빛 원장(starlightLedgers)으로만 */
+  const verify = read('../api/pposong-verify.js');
+  assert(verify.includes("collection('starlightLedgers')"), '초대 별빛 원장');
+  assert(!verify.includes('point:F.increment(INVITE_STARLIGHT)'), '초대 보상이 point 로 들어가지 않는다');
+  assert(verify.includes("referralCurrency='starlight'"));
+  /* 클라이언트 상수: 초대 1명 = 양쪽 +500 별빛 · 하루 1명 · 포인트가 아님 */
+  assert.equal(INVITE.starlight, 500);
+  assert.equal(INVITE.dailyCap, 1);
+  assert.equal('points' in INVITE, false);
+});
+
+/* ── 3. 슬롯 6곳 ───────────────────────────────────────────────────────── */
+test('COZY_SLOTS 6곳: S0…S5 순서 · 좌표 0~100 · scale>0 · 스프라이트 크기 4종', () => {
+  assert.equal(COZY_SLOTS.length, 6);
+  assert.deepEqual(COZY_SLOTS.map((s) => s.id), ['S0', 'S1', 'S2', 'S3', 'S4', 'S5']);
+  for (const s of COZY_SLOTS) {
+    assert(s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100, s.id + ' 좌표');
+    assert(s.scale > 0, s.id + ' scale');
+  }
+  assert.equal(COZY_SPRITE_W.rug, 34); assert.equal(COZY_SPRITE_W.lamp, 22); assert.equal(COZY_SPRITE_W.chair, 24); assert.equal(COZY_SPRITE_W.plant, 21);
+  /* 기존 DECOR 9종 전부에 방 스프라이트가 있다(100% 연결) */
+  assert.equal(DECOR.length, 9);
+  for (const d of DECOR) {
+    assert.equal(typeof SPRITE[d.id], 'function', d.id + ' 스프라이트');
+    assert(SPRITE[d.id]().includes('<svg'), d.id + ' SVG');
+  }
+  assert.equal(familyOf('mat'), 'rug'); assert.equal(familyOf('shop-mat'), 'rug');
+  assert.equal(familyOf('lamp'), 'lamp'); assert.equal(familyOf('mission-lamp'), 'lamp'); assert.equal(familyOf('shop-lamp'), 'lamp');
+  assert.equal(familyOf('chair'), 'chair'); assert.equal(familyOf('shop-chair'), 'chair');
+  assert.equal(familyOf('mission-plant'), 'plant'); assert.equal(familyOf('sea-pot'), 'plant'); assert.equal(familyOf('unknown'), 'plant');
+});
+
+/* ── 4. 시간대 · 대사 ─────────────────────────────────────────────────── */
+test('cozyBucket 경계: 4시 night · 5시 morning · 10시 morning · 11시 day · 16시 day · 17시 night · 23시 night', () => {
+  assert.equal(cozyBucket(4), 'night'); assert.equal(cozyBucket(5), 'morning'); assert.equal(cozyBucket(10), 'morning');
+  assert.equal(cozyBucket(11), 'day'); assert.equal(cozyBucket(16), 'day'); assert.equal(cozyBucket(17), 'night'); assert.equal(cozyBucket(23), 'night');
+});
+
+test('COZY_LINES 총 12개(아침·낮·밤 4개씩) · KO+EN 모두 채워짐 · pickCozyLine 은 최근 4개를 빼고 연속 중복이 없다', () => {
+  assert.equal(COZY_LINES.morning.length, 4); assert.equal(COZY_LINES.day.length, 4); assert.equal(COZY_LINES.night.length, 4);
+  const all = [...COZY_LINES.morning, ...COZY_LINES.day, ...COZY_LINES.night];
+  assert.equal(all.length, 12);
+  assert.equal(new Set(all.map((l) => l.id)).size, 12, 'id 중복 없음');
+  for (const l of all) {
+    assert(l.ko && l.en, l.id + ' KO+EN');
+    assert(!/[\uac00-\ud7a3]/.test(l.en), l.id + ' 영어에 한국어 없음');
+    assert.equal(cozyLineText(l, 'ko'), l.ko);
+    assert.equal(cozyLineText(l, 'en'), l.en);
+  }
+  /* 최근 4개를 빼고 뽑는다 */
+  const morning = COZY_LINES.morning;
+  const recent = [morning[0].id, morning[1].id, morning[2].id];
+  for (const r of [0, 0.25, 0.5, 0.75, 0.999]) {
+    const picked = pickCozyLine(morning, recent, () => r);
+    assert.equal(picked.id, morning[3].id, '최근에 안 나온 대사만');
+  }
+  /* 최근 4개가 모든 대사를 덮으면 전체에서 다시 뽑는다(연속 중복 금지 보장 불가 시 fallback) */
+  assert(pickCozyLine(morning, morning.map((l) => l.id), () => 0.1));
+  /* 연속 중복 금지: 100번 뽑아도 직전 4개 안에서 다시 나오지 않는다 */
+  let rec = [];
+  for (let i = 0; i < 100; i++) {
+    const p = pickCozyLine(all, rec, () => (i * 0.37) % 1);
+    assert(!rec.slice(-4).includes(p.id), i + ' 번째가 최근 4개 안에서 다시 나왔다');
+    rec.push(p.id);
+  }
+  assert.equal(pickCozyLine([], [], () => 0.5), null);
+});
+
+test('COZY_FEED_LINES 6종×2 · COZY_STATE_LINES 배고픔 3 · 배부름 1 — 모두 KO+EN', () => {
+  for (const f of COZY_FOOD) assert.equal(COZY_FEED_LINES[f.id].length, 2, f.id + ' 반응 2개');
+  for (const [k, arr] of Object.entries(COZY_FEED_LINES)) for (const l of arr) { assert(l.ko && l.en, k); assert(!/[\uac00-\ud7a3]/.test(l.en), k + ' 영어'); }
+  assert.equal(COZY_STATE_LINES.hungry.length, 3);
+  assert.equal(COZY_STATE_LINES.full.length, 1);
+  for (const l of [...COZY_STATE_LINES.hungry, ...COZY_STATE_LINES.full]) { assert(l.ko && l.en); assert(!/[\uac00-\ud7a3]/.test(l.en)); }
+});
+
+/* ── 5. 포만감·기분 상태 ───────────────────────────────────────────────── */
+test('decayCozy: 15분에 포만감 −1 · 40분에 기분 −1 · 24시간을 넘긴 오프라인 시간은 무시 · 0 아래로 내려가지 않음 · lastTickAt 갱신', () => {
+  const t0 = 1_800_000_000_000;
+  const c = { fullness: 50, mood: 50, lastTickAt: t0 };
+  decayCozy(c, t0 + 15 * 60000);
+  assert.equal(c.fullness, 49, '15분 → 포만감 −1');
+  assert.equal(c.mood, 50, '15분으로는 기분이 안 준다');
+  assert.equal(c.lastTickAt, t0 + 15 * 60000);
+  decayCozy(c, t0 + 15 * 60000 + 40 * 60000);
+  assert.equal(c.mood, 49, '40분 → 기분 −1');
+  assert.equal(c.fullness, 47, '그 40분 동안 15분마다 −2 (49 → 47)');
+  /* 24시간을 넘겨도 최대 24시간(포만감 −96 · 기분 −36)까지만 */
+  const c2 = { fullness: 100, mood: 100, lastTickAt: t0 };
+  decayCozy(c2, t0 + 72 * 3600 * 1000);
+  assert.equal(c2.fullness, 100 - 96, '24시간 상한');
+  assert.equal(c2.mood, 100 - 36, '24시간 상한');
+  /* 0 아래로는 내려가지 않는다 */
+  const c3 = { fullness: 3, mood: 1, lastTickAt: t0 };
+  decayCozy(c3, t0 + 3600 * 1000);
+  assert.equal(c3.fullness, 0);
+  assert.equal(c3.mood, 0);
+  /* lastTickAt 이 0(새 가방)이면 now 로 채우기만 한다 */
+  const c4 = { fullness: 60, mood: 60, lastTickAt: 0 };
+  decayCozy(c4, t0);
+  assert.equal(c4.fullness, 60); assert.equal(c4.lastTickAt, t0);
+  /* 새 가방(normCozy) 기본값 60·60 */
+  const n = normCozy(null);
+  assert.equal(n.fullness, 60); assert.equal(n.mood, 60); assert.equal(n.hearts, 0);
+  assert.deepEqual(Object.keys(n.fed).sort(), ['bento', 'dango', 'latte', 'special', 'tea', 'water']);
+});
+
+test('resetCozyDay: 같은 날이면 유지 · 다른 날이면 오늘 먹인 횟수 초기화', () => {
+  const c = { fedDay: '2027-01-02', fed: { water: 3, tea: 2, latte: 0, bento: 0, dango: 0, special: 1 } };
+  resetCozyDay(c, '2027-01-02');
+  assert.equal(c.fed.water, 3); assert.equal(c.fed.tea, 2); assert.equal(c.fed.special, 1);
+  resetCozyDay(c, '2027-01-03');
+  assert.equal(c.fedDay, '2027-01-03');
+  assert.deepEqual(c.fed, { water: 0, tea: 0, latte: 0, bento: 0, dango: 0, special: 0 });
+});
+
+test('items.js loadBag/saveBag 왕복에서 bag.cozy 가 그대로 보존된다(예전 가방에는 기본 cozy 60·60 이 생긴다)', () => {
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  try {
+    const fresh = loadBag('u1');
+    assert.equal(fresh.cozy.fullness, 60);
+    assert.equal(fresh.cozy.mood, 60);
+    fresh.cozy.fullness = 83; fresh.cozy.mood = 74; fresh.cozy.hearts = 12; fresh.cozy.fed.tea = 2; fresh.cozy.fedDay = '2027-01-02'; fresh.cozy.lastTickAt = 12345;
+    fresh.placed = ['mat', 'lamp'];
+    saveBag('u1', fresh);
+    const back = loadBag('u1');
+    assert.equal(back.cozy.fullness, 83); assert.equal(back.cozy.mood, 74); assert.equal(back.cozy.hearts, 12);
+    assert.equal(back.cozy.fed.tea, 2); assert.equal(back.cozy.fedDay, '2027-01-02'); assert.equal(back.cozy.lastTickAt, 12345);
+    assert.deepEqual(back.placed, ['mat', 'lamp']);
+    /* 이상한 값은 0..100 으로 다듬는다 */
+    mem.set('pposong-items-v4:u2', JSON.stringify({ cozy: { fullness: 999, mood: -5, hearts: -3, fed: { tea: 'x' } } }));
+    const b2 = loadBag('u2');
+    assert.equal(b2.cozy.fullness, 100); assert.equal(b2.cozy.mood, 0); assert.equal(b2.cozy.hearts, 0); assert.equal(b2.cozy.fed.tea, 0);
+  } finally { delete globalThis.localStorage; }
+});
+
+/* ── 6. 전 별 오픈 · 쓰레기 증량 ───────────────────────────────────────── */
+test('🪐 모든 별 처음부터 오픈: OPEN_WORLD_IDS 가 일곱 별 전부(진행도·데이터 손상 없음)', () => {
+  assert.equal(WORLDS.length, 7);
+  assert.deepEqual([...OPEN_WORLD_IDS].sort(), WORLDS.map((w) => w.id).sort(), '일곱 별 모두 열림');
+  assert.equal(OPEN_WORLD_IDS.length, 7);
+  const engineSrc = read('../game/engine.js');
+  assert(engineSrc.includes('const OPEN_WORLD_IDS=WORLDS.map(w=>w.id);'), '잠금 목록이 아니라 전체 별 목록');
+  assert(!engineSrc.includes("const OPEN_WORLD_IDS=['forest']"), '초록숨별만 열던 옛 잠금 제거');
+  /* main.js 우주 화면 이름표: 열린 별이면 잠금 아이콘을 붙이지 않는다 */
+  assert(read('../game/main.js').includes("const open=OPEN_WORLD_IDS.includes(w.id);node.textContent=(open?'':'🔒 ')+w.name"));
+});
+
+test('쓰레기 스폰 증량: TRASH_SPAWN near 6 · far 3(전 3/2) → 가운데 3×3 구역 54개(전 27개), 10/10 완주 루프 유지', () => {
+  assert.deepEqual({ ...TRASH_SPAWN }, { near: 6, far: 3 });
+  assert.equal(TRASH_TARGET, 10, '10/10 완주 보상 루프 유지');
+  let near = 0, total = 0;
+  for (let cx = -2; cx <= 2; cx++) for (let cz = -2; cz <= 2; cz++) {
+    const isNear = Math.abs(cx) <= 1 && Math.abs(cz) <= 1;
+    const list = trashForChunk('forest', cx, cz, { round: 0, near: isNear });
+    total += list.length; if (isNear) near += list.length;
+  }
+  assert.equal(near, 54, '가운데 3×3 구역 54개(1.5.0까지는 27개)');
+  assert.equal(total, 102, '5×5 구역 102개(전 59개)');
+  /* 착륙 지점 바로 위 비움 반경 10 → 6 */
+  const engineSrc = read('../game/engine.js');
+  assert(engineSrc.includes('if(Math.hypot(t.x,t.z)<6)continue;'), '착륙 지점 바로 위만 비움');
+});
+
+/* ── 7. 광고 한도 20회 · 쿨타임 20초 · 한도면 광고 재생 0회 ─────────────── */
+test('광고 한도 20회 · 쿨타임 20초: 클라이언트·서버 숫자가 같고, 한도 도달 시 showRewardVideoAd 호출 0회', async () => {
+  assert.equal(AD_REWARD.dailyLimit, 20);
+  assert.equal(AD_REWARD.adCooldownSec, 20);
+  assert.equal(AD_REWARD.pointsPerAd, 2, '흑자 단가 2P 유지');
+  const apiSrc = read('../api/pposong-ad-reward.js');
+  assert(apiSrc.includes('dailyLimit: 20') && apiSrc.includes('adCooldownSec: 20'));
+  assert(read('../game/ad-reward.js').includes("AD_LIMIT_TEXT = '오늘 광고 보상을 모두 받았어요. 내일 다시 만나요!'"));
+
+  /* 가짜 앱 환경(AdMob 플러그인) — 준비·표시 횟수를 센다 */
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const counts = { prepare: 0, show: 0 };
+  const plugin = {
+    initialize: async () => {}, requestConsentInfo: async () => ({ canRequestAds: true }),
+    prepareRewardVideoAd: async () => { counts.prepare++; }, showRewardVideoAd: async () => { counts.show++; },
+  };
+  const prevWindow = globalThis.window;
+  const prevFetch = globalThis.fetch;
+  globalThis.window = { Capacitor: { getPlatform: () => 'android', Plugins: { AdMob: plugin } } };
+  const peekBody = { ok: true, balance: 40, starlight: 0, todayCount: 20, dailyLimit: 20, remaining: 0, pointsPerAd: 2, trashRound: { points: 2, dailyMax: 3, todayCount: 3, remaining: 0 }, quiz: { points: 1, dailyMax: 1, todayCount: 0, solved: false, quizSolved: '', remaining: 1 }, checkin: {}, boost: { active: false } };
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => peekBody });
+  try {
+    const user = { uid: 'u-limit', isAnonymous: false, getIdToken: async () => 'tok' };
+    const msgs = [];
+    const deps = { getSession: () => ({ user, profile: { point: 40 } }), notify: (m) => msgs.push(m) };
+    await refreshRewardStatus(user, deps);
+    assert.equal(getRewardStatus().remaining, 0, '서버 상태: 남은 광고 0회');
+    assert.equal(adBlockReason('ad', deps), 'limit');
+    assert.equal(adBlockReason('trash', deps), 'limit', '줍깅 광고도 0회 남음');
+    const adMod = await import('../game/ad-reward.js');
+    const res = await adMod.watchAdAndClaim('ad', deps);
+    assert.equal(res.ok, false);
+    assert.equal(res.reason, 'limit');
+    assert.equal(counts.show, 0, '한도 도달 시 showRewardVideoAd 호출 0회');
+    assert.equal(counts.prepare, 0, 'prepareRewardVideoAd 도 부른 적 없음');
+    assert(msgs.includes(AD_LIMIT_TEXT), '안내 문구: 오늘 광고 보상을 모두 받았어요. 내일 다시 만나요!');
+    /* 직접 showRewardedAd 를 불러도 광고가 재생되지 않는다 */
+    const direct = await adMod.showRewardedAd(deps, { kind: 'ad' });
+    assert.equal(direct.ok, false); assert.equal(direct.reason, 'limit');
+    assert.equal(counts.show, 0);
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+    if (prevFetch === undefined) delete globalThis.fetch; else globalThis.fetch = prevFetch;
+    delete globalThis.localStorage;
+  }
+});
+
+test('한도·쿨타임 문구와 버튼 잠금: 지갑 광고 카드 · 자동 수확 부스트 · 줍깅 10/10 버튼이 오늘 완료 · 내일 다시로 잠긴다', () => {
+  const ad = read('../game/ad-reward.js');
+  const main = read('../game/main.js');
+  assert(ad.includes('AD_DONE_TEXT = \'오늘 완료 · 내일 다시\''), '오늘 완료 · 내일 다시 문구');
+  assert(ad.includes('btn.disabled = busy || remaining <= 0;'), '지갑 광고 카드: remaining<=0 이면 disabled');
+  assert(ad.includes('remaining <= 0 ? AD_DONE_TEXT'), '지갑 광고 카드 문구 잠금');
+  assert(main.includes("ui.fast.disabled=!!(st&&st.known&&st.remaining<=0&&!(b&&b.active))"), '자동 수확 부스트 광고 버튼 disabled');
+  assert(main.includes('ui.fast.textContent=ui.fast.disabled?AD_DONE_TEXT:'), '자동 수확 부스트 버튼 문구 잠금');
+  assert(main.includes('showAdOffer(AD_DONE_TEXT,90000,true)'), '줍깅 10/10 광고 버튼 잠금');
+  assert(main.includes('b.disabled=!!locked'), 'showAdOffer 가 버튼을 disabled 로');
+  /* 서버 쿨타임 20초 — 연속 시청은 409 */
+  const { call } = setupAd({ 'users/u1': { point: 0 } });
+  return (async () => {
+    const a = await call('u1', { kind: 'ad', claimId: 'x1' });
+    assert.equal(a.code, 200);
+    const b = await call('u1', { kind: 'ad', claimId: 'x2' });
+    assert.equal(b.code, 409, '연속 시청은 쿨타임 409');
+    assert.match(b.body.error, /광고는 연속으로 보지 말고/);
+  })();
+});
+
+/* ── 8. 파일·버전·배선 ─────────────────────────────────────────────────── */
+test('api/ 서버리스 함수는 정확히 12개(새 API 0개) · cozy 배경 파일이 있다', () => {
+  const files = fs.readdirSync(new URL('../api', import.meta.url)).filter((f) => /\.(?:js|mjs|ts)$/.test(f));
+  assert.equal(files.length, 12, 'api/ 12개 상한 유지: ' + files.length);
+  for (const f of ['room-bg-cozy.png', 'room-bg-cozy.webp', 'cozy-house.js']) {
+    assert(fs.existsSync(new URL('../game/' + f, import.meta.url)), 'game/' + f);
+  }
+  const png = fs.readFileSync(new URL('../game/room-bg-cozy.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 756, '배경 756px'); assert.equal(png.readUInt32BE(20), 1344, '배경 1344px(9:16)');
+  const css = read('../game/style.css');
+  assert(css.includes('.cozy-house{') && css.includes('.cozy-stage{') && css.includes("url('./room-bg-cozy.png')"), '코지 하우스 스타일');
+  assert(css.includes('#cozyHouse[hidden]{display:none!important}'));
+  assert(css.includes('prefers-reduced-motion:reduce'), '모션 줄이기');
+});
+
+test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozyHouse·kind==="cozy" / engine.js spawnCozySign·"cozy"', () => {
+  const html = read('../game/index.html');
+  const main = read('../game/main.js');
+  const engine = read('../game/engine.js');
+  assert(html.includes('id="cozyHouse"') && html.includes('class="cozy-house"'));
+  assert(html.includes('id="cozyBtn"') && html.includes('🏡 내 집'));
+  assert(html.includes('id="cozyStart"') && html.includes('🏡 내 집에 놀러 가기'));
+  assert(main.includes('function openCozyHouse()'), 'openCozyHouse');
+  assert(main.includes("if(el('cozyBtn'))el('cozyBtn').onclick=()=>openCozyHouse();"));
+  assert(main.includes("if(el('cozyStart'))el('cozyStart').onclick=()=>openCozyHouse();"));
+  assert(main.includes("if(kind==='cozy'){openCozyHouse();return}"), '별 위 푯말(openStation)');
+  assert(main.includes("station?.kind==='cozy'?'🏡 내 집 들어가기'"), 'handleNearby 문구');
+  assert(main.includes("station.kind==='cozy'?'🏡 우리 집 지붕이 보여요. 문을 열어 볼까요?'"), 'handleNearby 안내');
+  assert(main.includes("b.append(makeButton('🏡 내 집 들어가기',()=>openCozyHouse(),{className:'primary wide'}));"), '가방 > 내 쉼터 버튼');
+  assert(main.includes('mountDecorList(b,'), 'renderHome 이 꾸미기 목록을 방과 함께 씁니다');
+  assert(main.includes('document.documentElement.classList.add(\'cozy-open\')'));
+  assert(engine.includes('spawnCozySign(x,z){') && engine.includes('this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,\'cozy\');'), '나무 푯말 + 스테이션');
+  assert(engine.includes("if(kind==='cozy')return;"), '푯말은 spawnCozySign 이 그리므로 addStation 이 겹쳐 그리지 않음');
+  /* 로그인 유도: 포인트 적립·출석·초대·교환 */
+  assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,onClose:'), '내 집에도 requireSignIn 전달');
+});
+
+test('버전 핀: main.js v80 · style.css v39 · engine.js v31 · items.js v12 · i18n.js v52 · invite.js v2 · trash.js v5 · ad-reward.js v8 · cozy-house.js v1 · CACHE v82', () => {
+  const html = read('../game/index.html');
+  const main = read('../game/main.js');
+  const sw = read('../service-worker.js');
+  assert(html.includes('main.js?v=80'));
+  assert(html.includes('style.css?v=39'));
+  assert(main.includes("from './engine.js?v=31'"));
+  assert(main.includes("from './items.js?v=12'"));
+  assert(main.includes("from './i18n.js?v=52'"));
+  assert(main.includes("from './invite.js?v=2'"));
+  assert(main.includes("from './trash.js?v=5'"));
+  assert(main.includes("from './ad-reward.js?v=8'"));
+  assert(main.includes("from './cozy-house.js?v=1'"));
+  assert(/pposong-live-v82-\d{8}/.test(sw));
+});
+
+test('모듈은 브라우저 없이도 불러올 수 있다(mountCozyHouse·mountDecorList 는 함수로 내보낸다)', () => {
+  assert.equal(typeof mountCozyHouse, 'function');
+  assert.equal(typeof mountDecorList, 'function');
+  assert.equal(typeof WorldEngine, 'function');
+  assert.equal(emptyBag().cozy.fullness, 60);
+});
+
+test('영어 화면: 내 집·로그인 유도·지갑 간단 문구가 영어로 바뀌고 한국어가 남지 않는다', async () => {
+  const { english } = await import('../game/i18n.js');
+  const cases = [
+    ['🏡 내 집', '🏡 My Cozy House'],
+    ['🏡 내 집에 놀러 가기', '🏡 Visit my cozy house'],
+    ['🏡 내 집 들어가기', '🏡 Enter my cozy house'],
+    ['🏡 우리 집 지붕이 보여요. 문을 열어 볼까요?', 'I can see our little roof. Shall we open the door?'],
+    ['🛠️ 꾸미기', '🛠️ Decorate'],
+    ['🛠️ 내 집 꾸미기', '🛠️ Decorate my house'],
+    ['🍚 포만감', '🍚 Fullness'],
+    ['💛 기분', '💛 Mood'],
+    ['쑥 허브티', 'Mugwort tea'],
+    ['고구마 라떼', 'Sweet potato latte'],
+    ['당근 도시락', 'Carrot lunchbox'],
+    ['별사탕 경단', 'Starcandy dango'],
+    ['특식 도시락', 'Special lunchbox'],
+    ['오늘 완료 · 내일 다시', 'Done today · back tomorrow'],
+    ['오늘 광고 보상을 모두 받았어요. 내일 다시 만나요!', 'You have received all ad rewards for today. See you tomorrow!'],
+    ['광고 보상을 받으려면 Google / Apple 로그인을 해 주세요. 게스트로 받은 포인트는 기기를 바꾸면 사라져요.', 'Please sign in with Google or Apple to get ad rewards. Points earned as a guest disappear if you change devices.'],
+    ['출석체크는 Google / Apple 로그인 후 받을 수 있어요. 게스트 포인트는 기기를 바꾸면 사라져요.', 'Check-in rewards need a Google or Apple sign-in. Guest points disappear if you change devices.'],
+    ['친구 초대는 Google / Apple 로그인 후 할 수 있어요. 초대 보상 +500 별빛도 로그인한 계정에 쌓여요.', 'Friend invites need a Google or Apple sign-in. The +500 starlight reward is saved to your signed-in account.'],
+    ['기프티콘 교환은 Google / Apple 로그인 후 할 수 있어요. 게스트 포인트로는 교환할 수 없어요.', 'Gift card exchange needs a Google or Apple sign-in. Guest points cannot be exchanged.'],
+    ['🧾 전자영수증 · 준비 중', '🧾 E-receipt · coming soon'],
+    ['🌟 내 별빛', '🌟 My starlight'],
+    ['모은 포인트와 별빛', 'Points and starlight'],
+    ['초록숨별 · 아늑한 토끼집', 'Greenbreath Star · a cozy rabbit house'],
+    ['광고는 연속으로 보지 말고 15초 뒤에 다시 시도해 주세요.', 'Please wait 15 seconds before watching another ad.'],
+  ];
+  for (const [ko, en] of cases) {
+    assert.equal(english(ko), en, ko);
+    assert(!/[\uac00-\ud7a3]/.test(english(ko)), '한국어 잔존: ' + ko);
+  }
+});

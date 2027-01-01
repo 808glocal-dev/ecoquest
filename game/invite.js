@@ -4,16 +4,17 @@
      https://eco-quest.kr/game/?ref=코드 링크로 들어옵니다.
    · 초대받은 친구가 ?ref=코드로 들어오면 그 코드를 이 기기에 저장해 두었다가,
      로그인(익명 포함) 뒤 내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다.
-   · 첫 미션 인증 때 서버(api/pposong-verify.js)가 초대한 사람과 초대받은 친구에게
-     각각 +3P 를 트랜잭션으로 지급합니다. 하루 초대 보상 3명까지 · 자기 자신 초대 불가 · 계정당 1회만.
-     (2027-01-01 흑자 단가: 친구 초대는 광고 없이 지급되던 50P → 3P 로 낮췄습니다. 1P = 1원.)
-   · 이 화면은 초대 코드·링크를 만들고 복사·공유만 합니다. 포인트는 서버만 적립합니다.
-   · 숫자는 아래 INVITE 한 곳에서 바꾸고, 서버 api/pposong-verify.js 의 INVITE_POINT·INVITE_DAILY_CAP 과 같아야 합니다. */
-import {getLang} from './i18n.js?v=51';
+   · 2027-01-02(1.6.0) 사용자 확정: 첫 미션 인증 때 서버(api/pposong-verify.js)가 초대한 사람과
+     초대받은 친구에게 각각 +500 별빛(starlight)을 트랜잭션으로 지급합니다.
+     별빛은 기프티콘 교환 불가 전용 재화(포인트 1P=1원과 분리). Google / Apple 로그인(비익명)만 ·
+     하루 초대 보상 1명까지 · 자기 자신 초대 불가 · 계정당 1회만.
+   · 이 화면은 초대 코드·링크를 만들고 복사·공유만 합니다. 별빛은 서버만 적립합니다.
+   · 숫자는 아래 INVITE 한 곳에서 바꾸고, 서버 api/pposong-verify.js 의 INVITE_STARLIGHT·INVITE_DAILY_CAP 과 같아야 합니다. */
+import {getLang} from './i18n.js?v=52';
 
 export const INVITE = Object.freeze({
-  points: 3,           // 초대 보상 — 초대한 사람·초대받은 친구 각각 +3P (2027-01-01 흑자 단가, 전 50P)
-  dailyCap: 3,         // 초대한 사람이 하루에 보상받는 친구 수 상한
+  starlight: 500,      // 초대 보상 — 초대한 사람·초대받은 친구 각각 +500 별빛 (기프티콘 교환 불가 · 2027-01-02 1.6.0)
+  dailyCap: 1,         // 초대한 사람이 하루에 보상받는 친구 수 상한(1명)
   codeLength: 8,
   codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // 헷갈리는 0·O·1·I 는 뺍니다
   storageKey: 'pposong.invite.ref',
@@ -56,9 +57,9 @@ export function readInviteRef(search) {
 /* 공유할 때 함께 보내는 한 줄 소개(링크는 따로 붙입니다). */
 export function inviteShareMessage(lang = 'ko') {
   if (String(lang || '').toLowerCase().startsWith('en')) {
-    return `Come join me on Puffstar 🌱 Complete your first mission with my invite link and we both get +${INVITE.points}P!`;
+    return `Come join me on Puffstar 🌱 Sign in with Google or Apple through my invite link and finish your first mission — we both get +${INVITE.starlight} starlight!`;
   }
-  return `뽀송별에서 같이 작은 실천 해요 🌱 내 초대 링크로 들어와 첫 미션을 완료하면 우리 둘 다 +${INVITE.points}P!`;
+  return `뽀송별에서 같이 작은 실천 해요 🌱 내 초대 링크로 Google·Apple 로그인 후 첫 미션을 하면 우리 둘 다 +${INVITE.starlight} 별빛!`;
 }
 
 function copyText(text) {
@@ -93,7 +94,7 @@ export function mountInviteBox(container, deps = {}) {
   const shareBtn = mkBtn('📤 공유하기', () => { onShare(); }, { className: 'pill', disabled: true });
   row.append(copyBtn, shareBtn);
   box.append(linkEl, row);
-  const noteEl = mk('small', 'invite-note', '초대한 사람과 초대받은 친구 모두 첫 미션 1회에 한 번만 받을 수 있고, 자기 자신은 초대할 수 없어요.');
+  const noteEl = mk('small', 'invite-note', `초대한 사람과 초대받은 친구 모두 Google·Apple 로그인 후 첫 미션 1회에 한 번만 +${INVITE.starlight} 별빛을 받고, 자기 자신은 초대할 수 없어요. 하루 ${INVITE.dailyCap}명까지 보상을 받아요.`);
   box.append(noteEl);
   container.append(box);
 

@@ -30,7 +30,8 @@ test('자동 컨트롤은 #landBar 의 ⏳ 자동 수확(#boostBtn) 하나뿐이
   const bar = html.slice(html.indexOf('<div id="landBar"'), html.indexOf('</div>', html.indexOf('<div id="landBar"')));
   assert(bar.includes('id="boostBtn"'), '#boostBtn 이 #landBar 안에 있어야 합니다');
   assert(!bar.includes('autoWalkBtn'), '따로 떠 있던 🐰 오토(#autoWalkBtn) 버튼은 없앴습니다');
-  assert.equal((bar.match(/<button/g) || []).length, 2, '#landBar 에는 🪐 우주로·⏳ 자동 수확 두 버튼만');
+  assert.equal((bar.match(/<button/g) || []).length, 3, '#landBar 에는 🪐 우주로·🏡 내 집(1.6.0)·⏳ 자동 수확 세 버튼');
+  assert(bar.includes('id="cozyBtn"') && bar.includes('🏡 내 집'), '1.6.0: 🏡 내 집 버튼(착륙 중에만 보임)');
   assert(bar.includes('id="orbitBtn"'), '🪐 우주로 버튼은 그대로');
   /* 메인 스크립트도 하나의 버튼만 다룹니다 */
   assert(!main.includes('autoWalkBtn'), 'main.js 에 옛 #autoWalkBtn 배선이 남지 않았습니다');

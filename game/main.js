@@ -1,10 +1,10 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=51';
+import {initI18n,langRow,getLang} from './i18n.js?v=52';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=11';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=30'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=12';
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=31'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -12,9 +12,9 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=29';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=4';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=5';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=7';
+import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=8';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
 import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=6';
 /* 1.3.0(2027-01-01) 재미·지식·정보: 오늘의 1줄 퀴즈 + 돈 되는 혜택·분리배출 + 내 별 성장 5단계·요정 감성 대사. */
@@ -30,8 +30,10 @@ import {mountTripEntryCard,mountTripPanel} from './trip-dmrv.js?v=1';
 import {onTeamState,getTeamState,teamHooks} from './team-steps.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=4';
-/* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
-import {INVITE,mountInviteBox} from './invite.js?v=1';
+/* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.0 별빛 500): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
+import {INVITE,mountInviteBox} from './invite.js?v=2';
+/* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
+import {mountCozyHouse,mountDecorList,COZY_FOOD} from './cozy-house.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -384,7 +386,7 @@ function renderAutoWalkUI(){
  if(fastLeft>0)line+=` · 빠른 산책 ${Math.ceil(fastLeft/60000)}분 남음`;
  ui.meta.textContent=line;
  if(ui.toggle){ui.toggle.textContent=autoWalkState.on?'자동 수확 끄기':'자동 수확 켜기';ui.toggle.className=autoWalkState.on?'item':'primary'}
- if(ui.fast){ui.fast.disabled=!!(st&&st.known&&st.remaining<=0&&!(b&&b.active));ui.fast.style.opacity=ui.fast.disabled?'0.55':'';ui.fast.textContent=b&&b.active?`📺 광고 보고 ${AD_REWARD.boost.hours}시간 연장하기`:`📺 광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`}
+ if(ui.fast){ui.fast.disabled=!!(st&&st.known&&st.remaining<=0&&!(b&&b.active));ui.fast.style.opacity=ui.fast.disabled?'0.55':'';ui.fast.textContent=ui.fast.disabled?AD_DONE_TEXT:(b&&b.active?`📺 광고 보고 ${AD_REWARD.boost.hours}시간 연장하기`:`📺 광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`)}
 }
 async function runAutoWalkFast(deps){
  const res=await watchAdAndClaim('autowalk',deps);
@@ -406,14 +408,14 @@ function mountAutoWalkCard(box){
  if(!box)return;
  const card=makeElement('div','item reward-card auto-card');
  card.append(makeElement('strong','','⏳ 자동 수확'));
- card.append(makeElement('small','',`켜 두면 토끼가 이 별의 쓰레기를 알아서 찾아가고, 가까이 가면 쓰레기가 토끼 가방으로 자석처럼 빨려와요. 앱에서 광고를 보면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요(광고 한 번에 최대 ${AD_REWARD.pointsPerAd+AD_REWARD.boost.hours*AD_REWARD.boost.pointsPerHour}P).`));
+ card.append(makeElement('small','',`켜 두면 가까운 쓰레기를 자동으로 주워요. 앱에서 광고를 보면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P.`));
  const meta=makeElement('small','','');meta.className='reward-co2';
  const row=makeElement('div','row');
  const toggle=makeButton('자동 수확 켜기',toggleAutoWalk,{className:'primary'});
  row.append(toggle);
  let fast=null;
  if(adRewardAvailable()){fast=makeButton(`📺 광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`,()=>runHarvestBoost(),{className:'item'});row.append(fast)}
- else card.append(makeParagraph(`📱 앱(안드로이드·아이폰)에서 광고를 보면 ${AD_REWARD.boost.hours}시간 동안 자동 수확 포인트가 저절로 쌓여요.`,'note'));
+ else card.append(makeParagraph(`📱 앱에서 광고를 보면 ${AD_REWARD.boost.hours}시간 부스트가 켜져요.`,'note'));
  card.append(meta,row);
  box.append(card);
  autoWalkUI={meta,toggle,fast};
@@ -528,10 +530,10 @@ function handleNearby(station){
  btn.hidden=!station;
  btn.classList.toggle('accent',station?.kind==='mission');
  const here=(station?.kind==='bench'&&engine?.avatar?.seatId===station.i);
- btn.textContent=station?.kind==='collect'?'✨ 줍기':station?.kind==='play'?'🎮 환경놀이 시작':station?.kind==='mission'?'📷 여기서 사진 인증':station?.kind==='bench'?(here?'🌱 일어나기':'🪑 벤치에 앉기'):station?.kind==='water'?'💧 나무에 물 주기':station?.kind==='knock'?'🚪 문 두드리기':'📷 장소 살펴보기';
+ btn.textContent=station?.kind==='collect'?'✨ 줍기':station?.kind==='play'?'🎮 환경놀이 시작':station?.kind==='mission'?'📷 여기서 사진 인증':station?.kind==='bench'?(here?'🌱 일어나기':'🪑 벤치에 앉기'):station?.kind==='water'?'💧 나무에 물 주기':station?.kind==='knock'?'🚪 문 두드리기':station?.kind==='cozy'?'🏡 내 집 들어가기':'📷 장소 살펴보기';
  if(!station)return;
  const fairy=station.kind==='mission'?faerieForMission(station.missionId):null;
- notify(station.kind==='play'?'🎮 이곳에서 환경놀이를 할 수 있어요.':station.kind==='collect'?'✨ 반짝이는 물건이에요. 가까이서 살펴보세요.':station.kind==='mission'?`📷 ${station.missionName||'작은 실천'} 장소에 도착했어요.${fairy?` ${fairy.symbol} ${fairy.name}이 기다리고 있어요.`:''}`:station.kind==='bench'?'🪑 벤치가 있어요. 앉아서 잠시 쉬어 갈까요?':station.kind==='water'?'🌳 나무가 목말라 보여요. 물을 줘 볼까요?':station.kind==='knock'?'🚪 아늑한 집이에요. 문을 두드려 볼까요?':'작은 장소에 도착했어요.');
+ notify(station.kind==='play'?'🎮 이곳에서 환경놀이를 할 수 있어요.':station.kind==='collect'?'✨ 반짝이는 물건이에요. 가까이서 살펴보세요.':station.kind==='mission'?`📷 ${station.missionName||'작은 실천'} 장소에 도착했어요.${fairy?` ${fairy.symbol} ${fairy.name}이 기다리고 있어요.`:''}`:station.kind==='bench'?'🪑 벤치가 있어요. 앉아서 잠시 쉬어 갈까요?':station.kind==='water'?'🌳 나무가 목말라 보여요. 물을 줘 볼까요?':station.kind==='knock'?'🚪 아늑한 집이에요. 문을 두드려 볼까요?':station.kind==='cozy'?'🏡 우리 집 지붕이 보여요. 문을 열어 볼까요?':'작은 장소에 도착했어요.');
  // 산책하기로 찾아온 장소면, 도착한 순간 인증 화면을 한 번만 열어 줍니다.
  if(station.kind==='mission'&&pendingWalk===station.missionId){
   pendingWalk=null;
@@ -568,6 +570,34 @@ function closePanel(){if(panelKind==='login')markFirstRunLoginSeen();panelKind='
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
+/* ── 1.6.0(2027-01-02) 게스트(둘러보기) → Google / Apple 로그인 강제 유도 ─────────────────────────
+   포인트 적립·출석체크·친구 초대·기프티콘 교환은 로그인한 계정에만 쌓여야 포인트가 사라지지 않습니다.
+   게스트(익명) 사용자가 그 버튼을 누르는 순간 기존 로그인 화면(Google·Apple 간편 로그인)을 바로 띄웁니다. */
+function isGuestSession(){const u=getSession().user;return !u||u.isAnonymous}
+const SIGNIN_MSG={
+ points:'포인트를 받으려면 Google / Apple 로그인을 해 주세요. 게스트로 쌓은 포인트는 기기를 바꾸면 사라져요.',
+ checkin:'출석체크는 Google / Apple 로그인 후 받을 수 있어요. 게스트 포인트는 기기를 바꾸면 사라져요.',
+ invite:'친구 초대는 Google / Apple 로그인 후 할 수 있어요. 초대 보상 +500 별빛도 로그인한 계정에 쌓여요.',
+ exchange:'기프티콘 교환은 Google / Apple 로그인 후 할 수 있어요. 게스트 포인트로는 교환할 수 없어요.',
+ starlight:'별빛으로 먹이를 주려면 Google / Apple 로그인을 해 주세요.',
+ ads:'광고 보상을 받으려면 Google / Apple 로그인을 해 주세요. 게스트로 받은 포인트는 기기를 바꾸면 사라져요.',
+};
+function requireSignIn(scope='points'){
+ if(!isGuestSession())return true;
+ notify(SIGNIN_MSG[scope]||SIGNIN_MSG.points);
+ try{loginFromAccount=false;appLoginMode='signin';renderAppLogin()}catch(e){console.warn('[signin] 로그인 창을 열지 못했어요',e&&e.message)}
+ return false;
+}
+/* 1.6.0: 🏡 내 집 — 상단 버튼·홈 버튼·별 위 나무 푯말·가방>내 쉼터에서 부릅니다. */
+let cozyCtl=null;
+function openCozyHouse(){
+ syncBag();const host=el('cozyHouse');if(!host)return;
+ try{closePanel()}catch(e){}
+ if(cozyCtl){try{cozyCtl.close()}catch(e){}}
+ cozyCtl=mountCozyHouse(host,{...rewardDeps,bag,storeBag,engine,requireSignIn,onClose:()=>{host.hidden=true;document.documentElement.classList.remove('cozy-open');cozyCtl=null}});
+ host.hidden=false;document.documentElement.classList.add('cozy-open');
+}
+function closeCozyHouse(){if(cozyCtl)cozyCtl.close();else{el('cozyHouse').hidden=true;document.documentElement.classList.remove('cozy-open')}}
 function buttonMissions(filterWorld=null,showAll=false){
  const all=filterWorld?MISSIONS.filter(m=>m.planet===filterWorld):MISSIONS;
  showPanel('quests','작은 실천들',`${all.length}개`);
@@ -637,7 +667,7 @@ function selectMission(m){
  box.append(makeParagraph('사진 검증에 성공한 기록만 서버에서 저장하며, 클라이언트는 포인트를 직접 바꾸지 않아요.','note'));
 }
 
-function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){if(engine.waterTree(nearStation)){bag.materials.dew=(bag.materials.dew||0)+1;storeBag();notify('💧 나무가 이슬방울을 선물했어요! 가방에 넣었어요.');if(panelKind==='bag')renderBag();}return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
+function openStation(){if(!nearStation)return;const {kind}=nearStation;if(kind==='cozy'){openCozyHouse();return}if(kind==='bench'){engine.sitOnBench(nearStation);return}if(kind==='water'){if(engine.waterTree(nearStation)){bag.materials.dew=(bag.materials.dew||0)+1;storeBag();notify('💧 나무가 이슬방울을 선물했어요! 가방에 넣었어요.');if(panelKind==='bag')renderBag();}return}if(kind==='knock'){engine.knockDoor(nearStation);return}if(kind==='collect'){const st=nearStation;if(engine.collectNearby(st.collectKey)){const gained=collect(bag,st.collectKey,st.collectType);if(gained){storeBag();notify(`${gained.emoji} ${gained.name}을(를) 가방에 넣었어요!`);renderBag();}}return;}if(kind==='play'){openEcoPlay();return;}if(kind==='mission'){const m=MISSIONS.find(m=>m.id===nearStation.missionId);if(m)selectMission(m);else buttonMissions(engine.world.id)}else if(kind==='record')renderRecords();else renderShop()}
 function number(n){return (Number(n)||0).toLocaleString('ko-KR')}
 let globalCo2=null,globalCo2At=0,globalCo2Busy=false;
 function paintGlobalCo2(){const e=el('allCo2Number');if(!e)return;if(globalCo2==null){e.hidden=true;return}e.hidden=false;const kg=Number(globalCo2)||0;e.textContent=kg>=1000?`🌍 함께 ${(kg/1000).toFixed(1)}t CO₂`:`🌍 함께 ${kg.toFixed(1)}kg CO₂`}
@@ -659,25 +689,10 @@ function renderBag(){
 }
 function renderHome(){
  syncBag();showPanel('home','나만의 작은 쉼터','원할 때 천천히 꾸며요');const b=el('panelBody');
+ /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집)으로 들어가는 버튼 + 같은 꾸미기 목록(방 안 꾸미기 시트와 함께 씀). */
+ b.append(makeButton('🏡 내 집 들어가기',()=>openCozyHouse(),{className:'primary wide'}));
  b.append(makeParagraph('별에 착륙하면 시작 지점 근처에 내 꾸미기 소품이 3D로 나타나요. 최대 6개까지 놓을 수 있어요.'));
- const items=makeElement('div','group');b.append(items);
- for(const d of DECOR){
-  const box=makeElement('div','item');box.append(makeElement('strong','',`${d.emoji} ${d.name}`),makeElement('small','',d.desc));
-  if(d.kind==='explore')box.append(makeElement('small','',`재료: ${Object.entries(d.cost).map(([k,v])=>`${Object.values(COLLECT).find(i=>i.id===k)?.emoji||'✦'} ${v}`).join(' · ')}`));
-  else if(d.kind==='shop')box.append(makeElement('small','',`작은 별상점 · ${d.pointCost||0}P`));
-  else box.append(makeElement('small','','환경미션 AI 인증 성공으로 얻는 아이템'));
-  const owned=bag.owned.includes(d.id),placed=bag.placed.includes(d.id);
-  if(owned)box.append(makeButton(placed?'↩️ 쉼터에서 치우기':'🏡 쉼터에 놓기',()=>{
-   if(placed)bag.placed=bag.placed.filter(id=>id!==d.id);
-   else if(bag.placed.length<6)bag.placed.push(d.id);
-   else {notify('쉼터에는 여섯 개까지만 놓을 수 있어요.');return}
-   storeBag();engine?.setHomeDecor(bag.placed);renderHome();
-  },{className:'pill'}));
-  else if(d.kind==='explore')box.append(makeButton('✨ 재료로 만들기',()=>{if(craft(bag,d)){storeBag();notify(d.name+' 완성!');renderHome()}},{className:'pill',disabled:!canCraft(bag,d)}));
-  else if(d.kind==='shop')box.append(makeParagraph(`🌟 작은 별상점에서 포인트 ${d.pointCost||0}P로 받을 수 있어요.`,'note'));
-  else box.append(makeParagraph('🔒 실천 인증을 통해 발견할 수 있어요.','note'));
-  items.append(box);
- }
+ mountDecorList(b,{makeElement,makeButton,makeParagraph,notify,bag,storeBag,engine,craft,canCraft},{onChange:()=>{engine?.setHomeDecor?.(bag.placed)}});
  b.append(makeParagraph('실제 환경 포인트 차감 없음 · 장식 아이템은 이 기기에서만 보관','note'));
 }
 
@@ -850,78 +865,53 @@ function walletBurst(host){
  for(let i=0;i<8;i++){const sp=makeElement('span','wal-bit',bits[i%bits.length]);sp.style.setProperty('--dx',(Math.random()*140-70).toFixed(0)+'px');sp.style.setProperty('--dy',(-30-Math.random()*70).toFixed(0)+'px');sp.style.animationDelay=(i*30)+'ms';host.append(sp);setTimeout(()=>sp.remove(),1200)}
 }
 function renderWallet(){
- showPanel('wallet','내 지갑','카드로 결제하면 영수증이 저절로 쌓여요');
+ showPanel('wallet','내 지갑','모은 포인트와 별빛');
  const b=el('panelBody');
- /* 📺 광고 보고 포인트 받기(1.0.9 복구; 1.1.0 흑자 단가 2P): 1.0.5 에서 마운트가 빠졌던 직접 광고 보상 카드를
-    앱(광고를 띄울 수 있는 기기)에서 지갑 맨 위에 다시 둡니다. 웹에서는 넣지 않아 지금 화면 그대로예요. */
+ /* 📺 광고 보고 포인트 받기(1.0.9 복구; 1.1.0 흑자 단가 2P · 1.6.0 하루 20회): 앱(광고를 띄울 수 있는 기기)에서만 지갑 맨 위에 둡니다. */
  if(adRewardAvailable())mountRewardPanel(b,rewardDeps);
- /* 2027-01-01 1.1.0: 자동 산책 + 자동 수확 부스트를 '⏳ 자동 수확' 카드 하나로 — 웹·앱 모두 보여 줍니다(광고 버튼은 앱에서만). */
- mountAutoWalkCard(b);
- /* 🎁 포인트로 기프티콘 교환(2026-12-29): 모은 포인트로 실제 기프티콘(PIN)을 받는 화면으로 가는 입구 */
+ /* 1.6.0(2027-01-02) 지갑을 토스처럼 간단히 — 맨 위에 숫자 두 개(내 포인트 P · 내 별빛 ✨)만 크게 보여 줍니다. */
  {
-  const point=Number(getSession().profile?.point)||0;
+  const prof=getSession().profile,point=Number(prof?.point)||0,stars=Number(prof?.starlight)||0;
+  const bal=makeElement('div','group wallet-bal');
+  const row=makeElement('div','wallet-bal-row');
+  const left=makeElement('div','wallet-bal-cell');left.append(makeElement('small','','내 포인트'),makeElement('strong','',`${number(point)}P`));
+  const right=makeElement('div','wallet-bal-cell starlight-cell');right.append(makeElement('small','','🌟 내 별빛'),makeElement('strong','',`${number(stars)}`));
+  row.append(left,right);bal.append(row);
+  bal.append(makeElement('small','','P는 기프티콘으로 교환 · 별빛은 내 집 음식·꾸미기 전용(기프티콘 교환 불가)'));
+  b.append(bal);
+ }
+ /* ⏳ 자동 수확 — 광고 부스트 카드(광고 버튼은 앱에서만) */
+ mountAutoWalkCard(b);
+ /* 🎁 포인트로 기프티콘 교환 — 버튼 하나. 게스트(둘러보기)면 누르는 순간 Google / Apple 로그인으로 유도합니다. */
+ {
   const gift=makeElement('div','group');
   gift.append(makeElement('strong','','🎁 포인트로 기프티콘 교환'));
-  if(getSession().profile)gift.append(makeElement('small','',`지금 ${number(point)}P`));
-  gift.append(makeElement('small','','모은 포인트로 기프티콘을 받을 수 있어요'));
-  gift.append(makeButton('🎁 기프티콘 교환하기',renderGiftShop,{className:'primary'}));
+  gift.append(makeButton('🎁 기프티콘 교환하기',()=>{if(requireSignIn('exchange'))renderGiftShop()},{className:'primary wide'}));
   b.append(gift);
  }
- /* 💌 친구 초대(2026-12-31): 내 초대 링크를 복사·공유하고, 친구가 첫 미션을 하면 양쪽 +3P(서버 지급, 1.1.0 흑자 단가) */
+ /* 💌 친구 초대(2027-01-02 1.6.0): Google·Apple 로그인 후 친구가 링크로 들어와 첫 미션을 완료하면
+    양쪽에 +500 별빛(기프티콘 교환 불가 · 하루 1명). 게스트면 누르는 순간 로그인으로 유도합니다. */
  {
-  const invite=makeElement('div','group');
-  invite.append(makeElement('strong','',`💌 친구 초대하고 +${INVITE.points}P 받기`));
-  invite.append(makeElement('small','',`친구가 내 링크로 들어와 첫 미션을 완료하면 나도 +${INVITE.points}P, 친구도 +${INVITE.points}P · 하루 ${INVITE.dailyCap}명까지`));
-  mountInviteBox(invite,{...rewardDeps,ensureInviteCode:async()=>{
-   let s=getSession();
-   if(!s.user){const g=await ensureGuestSession().catch(()=>null);if(!g)throw Error('초대 코드를 만들 수 없어요');s=getSession()}
-   return await ensureInviteCode();
-  }});
+  const invite=makeElement('div','group invite-group');
+  invite.append(makeElement('strong','',`💌 친구 초대하고 +${INVITE.starlight} 별빛 받기`));
+  invite.append(makeElement('small','',`Google·Apple 로그인 후 친구가 첫 미션을 완료하면 나도 +${INVITE.starlight}, 친구도 +${INVITE.starlight} 별빛 · 하루 ${INVITE.dailyCap}명 · 기프티콘 교환 불가`));
+  if(isGuestSession()){
+   invite.append(makeButton('🔐 Google / Apple 로그인하고 친구 초대하기',()=>requireSignIn('invite'),{className:'primary'}));
+  }else{
+   mountInviteBox(invite,{...rewardDeps,ensureInviteCode:async()=>{
+    let s=getSession();
+    if(isGuestSession()){requireSignIn('invite');throw Error('Google / Apple 로그인 후 초대 링크를 만들 수 있어요')}
+    return await ensureInviteCode();
+   }});
+  }
   b.append(invite);
  }
  /* 📍 통행 기록 (dMRV)(1.5.0 · 2027-01-02): 지갑 → 내 탄소 인증서 위 — 수동 시작·종료 GPS · 원본 좌표 미저장 */
  {const tripSlot=makeElement('div','trip-slot');b.append(tripSlot);mountTripEntryCard(tripSlot,{...rewardDeps,bag,day:kstDate(),onOpen:()=>renderTripRecord()})}
  /* 📜 내 탄소 인증서 보기(1.4.0 · 2027-01-02 → 1.5.0 스키마 v2): 비매매 · 증명 전용 — 인증 ID · 예상 감축량 · SHA-256 앞 16자리 + 통행 요약 */
  {const certSlot=makeElement('div','cert-slot');b.append(certSlot);mountCarbonCertCard(certSlot,{...rewardDeps,bag,day:kstDate(),onOpen:()=>renderCarbonCert()})}
- const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
- const hero=makeElement('div','wal-hero');
- hero.append(makeElement('span','wal-tag','예시 화면'));
- hero.append(makeElement('div','wal-lbl','이번 달 모은 전자영수증'));
- const big=makeElement('div','wal-big','0건');
- const row=makeElement('div','wal-cells');
- const c1=makeElement('div','wal-cell');c1.append(makeElement('small','','탄소중립포인트'),makeElement('strong','','0원'));
- const c2=makeElement('div','wal-cell');c2.append(makeElement('small','','탄소 감축(예시)'));const c2v=makeElement('strong','','0g');c2.append(c2v);
- row.append(c1,c2);
- hero.append(big,row);
- hero.onclick=()=>walletBurst(hero);
- b.append(hero);
- walletCountUp(big,WALLET_DEMO.length,'건');
- walletCountUp(c1.querySelector('strong'),totalPt,'원');
- walletCountUp(c2v,WALLET_DEMO.length*0.59,'',650,1,'g');
-
- const chips=makeElement('div','wal-chips');
- ['🔥 3일 연속 영수증','☕ 이번 주 커피 3잔','🌍 지구가 웃어요'].forEach(t=>chips.append(makeElement('span','wal-chip',t)));
- b.append(chips);
-
- b.append(makeElement('div','wal-sec','🧾 전자영수증 내역'));
- WALLET_DEMO.forEach((r,i)=>{
-  const it=makeElement('button','wal-item');
-  it.type='button';it.style.animationDelay=(i*70)+'ms';
-  it.append(makeElement('span','wal-ic',r.emoji));
-  const info=makeElement('span','wal-info');
-  info.append(makeElement('strong','',r.name),makeElement('small','',r.meta));
-  const amt=makeElement('span','wal-amt');
-  amt.append(makeElement('strong','',number(r.amt)+'원'),makeElement('em','','+'+r.pt+'원'));
-  it.append(info,amt);
-  it.onclick=()=>{
-   if(it.classList.contains('got'))return;it.classList.add('got');
-   const pop=makeElement('span','wal-pop','+'+r.pt+'원');it.append(pop);setTimeout(()=>pop.remove(),800);
-   notify('전자영수증 '+r.pt+'원 모았어요!');
-  };
-  b.append(it);
- });
- b.append(makeParagraph('지금은 화면 예시예요. 참여 매장에서 카드로 결제하면 승인내역을 받아 전자영수증이 저절로 발급되고 탄소중립포인트 10원이 붙어요.','note'));
- b.append(makeParagraph('탄소 감축량은 예시예요 — 전자영수증 1건당 0.59gCO2e(한국환경공단 공개 기준)로 계산했고, 공식 기준은 확인 중이에요.','note'));
+ /* 1.6.0: 전자영수증은 연동 전이라 예시 화면·내역을 다 빼고 '준비 중' 한 줄만 남깁니다. */
+ {const es=makeElement('div','group wallet-es');es.append(makeElement('strong','','🧾 전자영수증 · 준비 중'));b.append(es)}
 }
 /* ── 작은 별상점(1.0.4): 미션·광고·자동 수확으로 모은 포인트로 받는 앱 안 디지털 아이템 ──
    현금·실물·쿠폰 없음(적자 0). 포인트 차감은 서버 /api/pposong-ad-reward(spend) 트랜잭션으로만 합니다. */
@@ -967,6 +957,8 @@ function renderShop(){
 /* ── 기프티콘 교환(2026-12-29): 모은 포인트로 다이소·CU·올리브영·투썸플레이스 등 기프티콘(PIN)을 받는 화면 ──
    상품·교환가는 서버(lib/aicon-products.js)가 정하고, 포인트 차감·복구는 서버(api/aicon-exchange.js) 트랜잭션으로만 합니다. */
 function renderGiftShop(){
+ /* 1.6.0: 기프티콘 교환은 Google / Apple 로그인한 계정의 포인트로만 — 게스트면 로그인 유도 */
+ if(!requireSignIn('exchange'))return;
  showPanel('gift','기프티콘 교환','모은 포인트로 받는 기프티콘');
  mountGiftExchange(el('panelBody'),rewardDeps);
 }
@@ -1650,9 +1642,9 @@ async function verifyPhoto(file){
   /* 1.0.4: 미션 기본 포인트 팡팡 피드백 + 바로 광고 보고 2배 버튼 (1.1.0: 기본 2P · 2배 +2P) */
   const baseP=Number(response?.point)||AD_REWARD.missionBasePoints;
   box.append(makeParagraph(`✨ +${baseP}P 적립 · 추정 ${co2.toFixed(2)}kg CO₂ 감축`,'reward-line'));
-  /* 2026-12-31: 친구 초대 보너스 — 초대받은 친구의 첫 미션에서 초대한 사람과 나에게 각각 +3P (1.1.0 흑자 단가) */
-  const inviteBonus=Number(response?.inviteBonus)||0;
-  if(inviteBonus>0)box.append(makeParagraph(`💌 친구 초대 보너스 +${inviteBonus}P! 초대한 친구에게도 +${inviteBonus}P를 드렸어요.`,'reward-line'));
+  /* 2027-01-02(1.6.0): 친구 초대 보상은 포인트가 아니라 별빛(starlight) 500 — 기프티콘 교환 불가 · Google/Apple 로그인 · 하루 1명 */
+  const inviteStarlight=Number(response?.inviteStarlight)||0;
+  if(inviteStarlight>0)box.append(makeParagraph(`💌 친구 초대 보너스 +${inviteStarlight} 별빛! 초대한 친구에게도 +${inviteStarlight} 별빛을 드렸어요.`,'reward-line'));
   popReward(`+${baseP}P! 🌿`, `약 ${co2.toFixed(2)}kg CO₂ 절감 (추정)`);
   mountMissionDouble(box,{makeElement,makeButton,notify,getSession,fetchProfile,ensureGuestSession,login},{missionId:mid,co2Kg:co2,basePoints:baseP});
   markTodayDone(mid);refreshTodayBanner();
@@ -1705,11 +1697,14 @@ el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();autoLandRa
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{if(nearTraveler)greetVisitor(nearTraveler.uid)};
 if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
+/* 1.6.0(2027-01-02): 🏡 내 집 진입 — 상단 #landBar 버튼(착륙 중)과 첫 화면 #welcome 버튼 */
+if(el('cozyBtn'))el('cozyBtn').onclick=()=>openCozyHouse();
+if(el('cozyStart'))el('cozyStart').onclick=()=>openCozyHouse();
 /* 1.0.4(2026-12-27): 함께 쌓은 것 — 모두의 총합·랭킹 페이지(https://eco-quest.kr/rank)를 사이트 열기 방식으로 엽니다. */
 function openRankPage(){try{closePanel()}catch(e){}openSitePath('/rank')}
 const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:renderShareScreen,sound:renderSoundScreen,visibility:renderVisibilityScreen,account:openAccountOrLogin};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;
-const rewardDeps={makeElement,makeButton,makeParagraph,notify,getSession,fetchProfile,ensureGuestSession,login,getLang};
+const rewardDeps={makeElement,makeButton,makeParagraph,notify,getSession,fetchProfile,ensureGuestSession,login,getLang,requireSignIn};
 /* 2027-01-01 1.1.0: 별 위 자동 컨트롤은 '⏳ 자동 수확' 하나뿐입니다(#boostBtn).
    누르면 켜기/끄기만 조용히 바뀌고 광고는 부르지 않아요(끌 때도, 켤 때도 광고 없음).
    광고는 지갑의 자동 수확 카드 안 '📺 광고 보고 3시간 부스트 켜기/연장'을 눌렀을 때만 불러요(runHarvestBoost). */
@@ -1724,7 +1719,7 @@ function updateQuickButtons(){updateAutoWalkHud();renderAutoWalkUI()}
 /* 2026-12-29: 자연스러운 지점(쓰레기 5개·한 바퀴, 걸음 목표)에서 보상형 광고 한 번을 권합니다.
    앱에서만 보이고, 하루 5회 한도는 서버(adClaims)가 셉니다. 45초 뒤 저절로 숨습니다. */
 let adOfferTimer=null,trashAdKey='';
-function showAdOffer(text,ms=45000){const b=el('adOfferBtn');if(!b)return;b.textContent=text;b.hidden=false;clearTimeout(adOfferTimer);adOfferTimer=setTimeout(()=>{b.hidden=true},ms)}
+function showAdOffer(text,ms=45000,locked=false){const b=el('adOfferBtn');if(!b)return;b.textContent=text;b.disabled=!!locked;b.hidden=false;clearTimeout(adOfferTimer);adOfferTimer=setTimeout(()=>{b.hidden=true},ms)}
 function hideAdOffer(){const b=el('adOfferBtn');if(b)b.hidden=true;clearTimeout(adOfferTimer)}
 /* 2027-01-01(1.2.0) 사용자 확정: 쓰레기 줍깅 한 바퀴(10/10) 완주 → '광고 보고 +2P 받기' 버튼(#adOfferBtn).
    광고를 끝까지 보고 창이 닫힌 뒤에만 서버(kind:'trash')가 +2P를 적립합니다(하루 3회 · 일반 광고 5회 한도와 따로). */
@@ -1741,6 +1736,8 @@ function offerTrashRoundReward(){
   return;
  }
  if(trashRoundRemaining()<=0){
+  /* 1.6.0: 오늘 줍깅 광고 보상 3회를 다 채웠으면 — 버튼을 '오늘 완료 · 내일 다시'로 잠그고 광고를 부르지 않습니다. */
+  showAdOffer(AD_DONE_TEXT,90000,true);
   notify('🗑️ 한 바퀴 다 주웠어요! 오늘 줍깅 광고 보상은 다 받았어요. 내일 다시 받아요.');
   return;
  }
@@ -1750,6 +1747,7 @@ function offerTrashRoundReward(){
 async function runTrashRoundReward(){
  hideAdOffer();
  if(isAdPlaying())return;
+ if(trashRoundRemaining()<=0){notify(AD_LIMIT_TEXT);return}
  const pts=AD_REWARD.trashRoundReward.points;
  const res=await watchAdAndClaim('trash',rewardDeps);
  if(res&&res.ok){
@@ -1830,7 +1828,7 @@ observeSession(({user,profile,ready})=>{
  inviteRefChecked=key;
  applyPendingInviteRef().then(res=>{
   if(!res)return;
-  if(res.status==='applied')notify(`🎉 친구 초대 링크로 들어왔어요! 첫 미션을 완료하면 +${INVITE.points}P를 받아요.`);
+  if(res.status==='applied')notify(`🎉 친구 초대 링크로 들어왔어요! Google·Apple 로그인 후 첫 미션을 완료하면 +${INVITE.starlight} 별빛을 받아요.`);
   else if(res.status==='existing')notify('초대 링크를 확인했어요. 초대 보상은 첫 미션을 하는 새 친구에게만 드려요.');
   else if(res.status==='self')notify('내 초대 링크로는 보상을 받을 수 없어요.');
   else if(res.status==='invalid')notify('초대 코드를 찾을 수 없어요.');

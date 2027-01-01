@@ -46,18 +46,21 @@ const WRONG = (id) => (ANSWER(id) + 1) % QUIZZES.find(q => q.id === id).choices.
 
 function setup() {
   const db = createFakeDb({ 'users/u1': { point: 0 } });
-  const clock = { day: '2027-01-01' };
+  const clock = { day: '2027-01-01', now: NOW };
   const handler = createAdRewardHandler({
     verifyToken: async (token) => ({ uid: token }),
     getDb: () => db,
     FieldValue: { increment: (n) => ({ __inc: n }), serverTimestamp: () => ({ __ts: true }), delete: () => ({ __delete: true }) },
-    now: () => NOW,
+    now: () => clock.now,
     kstDay: () => clock.day,
     configReady: () => true,
   });
+  const AD_KINDS = ['ad', 'boost', 'autowalk', 'mission_double', 'trash'];
   const call = async (uid, body) => {
     const res = mockRes();
     await handler({ method: 'POST', headers: { authorization: 'Bearer ' + uid }, body }, res);
+    /* 1.6.0: 광고 보상은 연속 시청 쿨타임 20초 — 다음 광고가 바로 되도록 시계를 20초 뒤로 넘깁니다 */
+    if (res.code === 200 && AD_KINDS.includes(body.kind)) clock.now += 20000;
     return res;
   };
   return { db, clock, call };
@@ -103,15 +106,15 @@ test("퀴즈 정답(kind 'quiz'): +1P 적립 · 원장 source 'quiz' · 하루 1
   assert.match(again.body.error, /이미 받았어요/);
   assert.equal(db.store.get('users/u1').point, 1, '두 번째는 적립하지 않는다');
 
-  /* 일반 광고 5회는 그대로 가능하고, 일반 광고 한도(5회)에 퀴즈가 끼지 않는다 */
-  for (let i = 0; i < 5; i++) {
+  /* 1.6.0: 일반 광고는 하루 20회(최대 40P) · 일반 광고 한도(20회)에 퀴즈가 끼지 않는다 */
+  for (let i = 0; i < 20; i++) {
     const r = await call('u1', { kind: 'ad', claimId: 'ad-' + i });
     assert.equal(r.code, 200, 'ad ' + i);
     assert.equal(r.body.granted, 2);
   }
-  assert.equal(db.store.get('users/u1').point, 1 + 10);
-  const sixth = await call('u1', { kind: 'ad', claimId: 'ad-5' });
-  assert.equal(sixth.code, 409, '일반 광고 6회째는 한도 초과');
+  assert.equal(db.store.get('users/u1').point, 1 + 40);
+  const over = await call('u1', { kind: 'ad', claimId: 'ad-20' });
+  assert.equal(over.code, 409, '일반 광고 21회째는 한도 초과');
 });
 
 test('오답은 409(적립 없음) · 오늘 문제가 아니면 409 · quizId 없으면 400 · 다시 정답을 보내면 그때 +1P', async () => {

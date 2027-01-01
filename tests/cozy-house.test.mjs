@@ -414,14 +414,23 @@ test('버전 핀: main.js v80 · style.css v39 · engine.js v31 · items.js v12 
   const sw = read('../service-worker.js');
   assert(html.includes('main.js?v=80'));
   assert(html.includes('style.css?v=39'));
-  assert(main.includes("from './engine.js?v=31'"));
+  assert(main.includes("from './engine.js?v=32'"));
   assert(main.includes("from './items.js?v=12'"));
   assert(main.includes("from './i18n.js?v=52'"));
   assert(main.includes("from './invite.js?v=2'"));
   assert(main.includes("from './trash.js?v=5'"));
   assert(main.includes("from './ad-reward.js?v=8'"));
   assert(main.includes("from './cozy-house.js?v=1'"));
-  assert(/pposong-live-v82-\d{8}/.test(sw));
+  assert(/pposong-live-v83-\d{8}/.test(sw));
+});
+
+test('토끼 걷기 속도 약 1.5배(지시 #87002 "빨리빨리 걷게해"): 보통 1.95→2.9 · Shift 3.0→4.5 · 터치 한 걸음 1.05→1.55 · 수동·자동 모두 같은 speed', () => {
+  const engine = read('../game/engine.js');
+  assert(engine.includes("let speed=this.inputs.has('shift')?4.5:2.9;"), '키보드 수동·목적지 자동 이동 2.9(Shift 4.5)');
+  assert(engine.includes('const speed=1.55;'), '터치 패드 한 걸음 1.55');
+  assert(!engine.includes("?3.0:1.95"), '옛 속도(1.95/3.0) 제거');
+  assert(engine.includes('speed*=1.75'), '광고 빠른 산책 1.75배는 그대로');
+  assert(Math.abs(2.9 / 1.95 - 1.5) < 0.02 && Math.abs(4.5 / 3.0 - 1.5) < 0.01 && Math.abs(1.55 / 1.05 - 1.5) < 0.03, '약 1.5배');
 });
 
 test('모듈은 브라우저 없이도 불러올 수 있다(mountCozyHouse·mountDecorList 는 함수로 내보낸다)', () => {

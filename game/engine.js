@@ -1272,7 +1272,7 @@ spawnCozySign(x,z){
   const up=e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;if(!this.down)return;const d=this.down;this.down=null;if(!d.drag){const b=el.getBoundingClientRect();this.chooseAt((e.clientX-b.left)*(this.w/b.width),(e.clientY-b.top)*(this.h/b.height))}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.pinch=null;this.down=null});el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.sign(e.deltaY))},{passive:false});window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){this.inputs.add(k);e.preventDefault()}},true);window.addEventListener('keyup',e=>this.inputs.delete(e.key.toLowerCase()),true);window.addEventListener('blur',()=>this.inputs.clear());}
  zoom(dir){this.distance=clamp(this.distance+dir*(this.mode==='land'?1.1:3),this.mode==='orbit'?12:this.mode==='approach'?5:5,this.mode==='land'?22:90)}
- move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.05;this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
+ move(dx,dz){this.inputs.clear();this.destination=null;const length=Math.hypot(dx,dz);if(length>0){const speed=1.55;/* 1.6.0(2027-01-02) 사용자 지시 "빨리빨리 걷게해" — 터치 한 걸음 1.05 → 1.55(약 1.5배) */this.avatar.x+=dx/length*speed;this.avatar.z+=dz/length*speed;this.streamChunks();this.avatar.angle=Math.atan2(dx,dz);if(this.avatar.sit||this.avatar.seatId!=null){this.avatar.sit=false;this.avatar.seat=0;this.avatar.seatId=null;this.cb.onSit?.(false)}this.checkStation()}}
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
  sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
@@ -1294,7 +1294,8 @@ spawnCozySign(x,z){
   const keyMove=Math.hypot(dx,dz)>0;
   if(this.destination&&!keyMove){dx=this.destination.x-a.x;dz=this.destination.z-a.z;
     if(Math.hypot(dx,dz)<.24){this.destination=null;dx=dz=0}}
-  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?3.0:1.95;if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;
+  /* 1.6.0(2027-01-02) 사용자 지시 "빨리빨리 걷게해" — 걷기 속도 약 1.5배: 보통 1.95 → 2.9 · Shift 3.0 → 4.5 (수동 키·목적지 자동 이동 둘 다 같은 speed). 빠른 산책(광고 10분) 1.75배는 그대로. */
+  const n=Math.hypot(dx,dz);let speed=this.inputs.has('shift')?4.5:2.9;if(this.fastWalkUntil&&Date.now()<this.fastWalkUntil)speed*=1.75;
   const target=n?[dx/n*speed,dz/n*speed]:[0,0];
   // 자연스럽게 출발하지만 키를 떼면 미끄러지지 않도록 감속을 더 빠르게
   const easing=1-Math.exp(-dt*(n?4.8:8.5));

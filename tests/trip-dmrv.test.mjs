@@ -546,7 +546,7 @@ test('배선: 수동 시작/종료만 · 백그라운드 추적 없음 · 네트
   assert.ok(!html.includes('data-panel="trip"'), '통행 기록은 하단 탭이 아니라 지갑 안 진입 카드');
   assert.ok(html.includes('style.css?v=39') && html.includes('main.js?v=80'), '버전 쿼리 갱신');
   const sw = read('../service-worker.js');
-  assert.ok(/pposong-live-v82-\d{8}/.test(sw), 'CACHE v82');
+  assert.ok(/pposong-live-v83-\d{8}/.test(sw), 'CACHE v82');
   const css = read('../game/style.css');
   assert.ok(css.includes('.trip-wrap') && css.includes('.trip-consent-card') && css.includes('.trip-entry'), '통행 기록 스타일');
 

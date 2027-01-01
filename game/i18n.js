@@ -105,6 +105,12 @@ const SHOP_NAMES={
  '별빛 돗자리':'Starlight mat',
  '달빛 조명':'Moonlight lamp',
  '구름 의자':'Cloud chair',
+ /* 1.6.2 레어·한정 기능성 5종 */
+ '자석 배낭':'Magnet backpack',
+ '황금 에코백':'Golden eco bag',
+ '구름 날개':'Cloud wings',
+ '번개 망토':'Lightning cape',
+ '별빛 왕관':'Starlight crown',
 };
 const TRASH_NAMES={
  '콜라 캔':'Cola can',
@@ -183,6 +189,8 @@ const NAMES={...WORLD_NAMES,...MISSION_NAMES,...FAERIE_NAMES,...ITEM_NAMES,...DE
 
 /* ── 문장 전체 사전 ─────────────────────────────────────────────────────── */
 const EXACT={
+ /* 1.6.2: 뒤로가기 두 번 종료 안내 */
+ '한 번 더 누르면 종료돼요':'Press back once more to exit',
  /* 상단·브랜드·첫 화면 */
  '뽀송별':'Puffstar',
  '뽀송별 ☁️ — 작은 하루가 포근해지는 별':'Puffstar ☁️ — a star that makes your day cozier',

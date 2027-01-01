@@ -7,7 +7,7 @@
 import { STAR_STAGES, STAR_DROPS, STAGE_LINE, STAGE_LINE_EN, stageOf, ensureStar } from './star-growth.js?v=1';
 import { todayFaeryLine, faerieOfLine, lineText } from './faery-lines.js?v=1';
 import { kstDayString } from './quizzes.js?v=1';
-import { getLang } from './i18n.js?v=53';
+import { getLang } from './i18n.js?v=54';
 import { findPet, equippedPetOf } from './pets.js?v=2';   /* 1.4.0: 내 별 카드에 함께 다니는 미니 펫 */
 
 const NS = 'http://www.w3.org/2000/svg';

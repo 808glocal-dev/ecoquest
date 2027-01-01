@@ -13,6 +13,7 @@
 
 export const TRASH_STORE_KEY='pposong_trash_v1';
 export const TRASH_TARGET=10;      /* 한 바퀴에 주울 개수(10/10 완주 보상 루프 유지) */
+export const TRASH_TARGET_MAX=20;  /* 1.6.2: 자석 배낭·황금 에코백을 메면 한 바퀴 한도가 20개로 늘어납니다(기본 10 은 그대로) */
 export const TRASH_CHUNK=48;       /* engine.js의 지형 구역 크기와 같아야 합니다 */
 /* 2027-01-02(1.6.0) 사용자 지시 "쓰레기 양 더 많게 만들어줘" — 한 구역에 놓이는 양을 3→6(가까운 곳)·2→3(먼 곳)으로 늘려
    별을 걸으면 쓰레기가 푸짐하게 보이게 합니다(가운데 3×3 구역 기준 27 → 54개). 10/10 완주 보상과 바퀴 규칙은 그대로입니다. */
@@ -90,11 +91,12 @@ export function trashForChunk(worldId,cx,cz,{round=0,chunk=TRASH_CHUNK,near=fals
 }
 
 export function emptyHunt(){return {round:0,count:0,picked:[],done:0,total:0,byType:{}}}
-function cleanHunt(raw){
+function cleanHunt(raw,max=TRASH_TARGET){
+  const cap=Math.max(TRASH_TARGET,Math.min(TRASH_TARGET_MAX,Math.floor(Number(max)||TRASH_TARGET)));
   const h=emptyHunt();
   if(!raw||typeof raw!=='object')return h;
   h.round=Math.max(0,Math.floor(Number(raw.round)||0));
-  h.count=Math.max(0,Math.min(TRASH_TARGET,Math.floor(Number(raw.count)||0)));
+  h.count=Math.max(0,Math.min(cap,Math.floor(Number(raw.count)||0)));
   h.done=Math.max(0,Math.floor(Number(raw.done)||0));
   h.total=Math.max(0,Math.floor(Number(raw.total)||0));
   h.picked=Array.isArray(raw.picked)?raw.picked.filter(k=>typeof k==='string').slice(-200):[];
@@ -111,7 +113,7 @@ function cleanHunt(raw){
 export function huntStore(raw){
   const store={v:1,worlds:{}};
   if(raw&&typeof raw==='object'&&raw.worlds&&typeof raw.worlds==='object'){
-    for(const [wid,h] of Object.entries(raw.worlds))store.worlds[wid]=cleanHunt(h);
+    for(const [wid,h] of Object.entries(raw.worlds))store.worlds[wid]=cleanHunt(h,TRASH_TARGET_MAX);
   }
   return store;
 }
@@ -126,13 +128,15 @@ export function saveStore(store,storage){
 export function huntOf(store,worldId){return cleanHunt(store?.worlds?.[worldId])}
 export function withHunt(store,worldId,hunt){
   const next=huntStore(store);
-  next.worlds[worldId]=cleanHunt(hunt);
+  next.worlds[worldId]=cleanHunt(hunt,TRASH_TARGET_MAX);
   return next;
 }
 
-/* 하나 주웠을 때: 같은 바퀴에서 같은 쓰레기를 두 번 세지 않습니다. */
-export function pickFromHunt(hunt,item){
-  const cur=cleanHunt(hunt);
+/* 하나 주웠을 때: 같은 바퀴에서 같은 쓰레기를 두 번 세지 않습니다.
+   target 은 한 바퀴 한도 — 기본 TRASH_TARGET(10), 자석 배낭·황금 에코백을 메면 20. */
+export function pickFromHunt(hunt,item,target=TRASH_TARGET){
+  const goal=Math.max(TRASH_TARGET,Math.min(TRASH_TARGET_MAX,Math.floor(Number(target)||TRASH_TARGET)));
+  const cur=cleanHunt(hunt,goal);
   if(!item||!item.key||!trashType(item.typeId))return {hunt:cur,added:false,completed:false,type:null};
   if(cur.picked.includes(item.key))return {hunt:cur,added:false,completed:false,type:trashType(item.typeId)};
   const next=cleanHunt({
@@ -141,21 +145,21 @@ export function pickFromHunt(hunt,item){
     count:cur.count+1,
     total:cur.total+1,
     byType:{...cur.byType,[item.typeId]:(cur.byType[item.typeId]||0)+1},
-  });
-  const completed=next.count>=TRASH_TARGET;
+  },goal);
+  const completed=next.count>=goal;
   return {hunt:next,added:true,completed,type:trashType(item.typeId)};
 }
 
 /* 다 주운 뒤 다음 바퀴: 주운 자리는 그대로 비우고, 기록(총 개수·완료 횟수)은 남깁니다. */
 export function nextHunt(hunt){
-  const cur=cleanHunt(hunt);
-  return cleanHunt({round:cur.round+1,count:0,picked:[],done:cur.done+1,total:cur.total,byType:{}});
+  const cur=cleanHunt(hunt,TRASH_TARGET_MAX);
+  return cleanHunt({round:cur.round+1,count:0,picked:[],done:cur.done+1,total:cur.total,byType:{}},TRASH_TARGET_MAX);
 }
 
-export function huntText(hunt,worldName=''){
-  const h=cleanHunt(hunt);
+export function huntText(hunt,worldName='',target=TRASH_TARGET){
+  const h=cleanHunt(hunt,TRASH_TARGET_MAX);
   const head=worldName?`${worldName} · `:'';
-  return `${head}${h.count}/${TRASH_TARGET}`;
+  return `${head}${h.count}/${target}`;
 }
 
 /* ── 기존 보상·미션 체계로 넘기는 지점 ──────────────────────────────────

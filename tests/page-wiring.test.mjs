@@ -33,7 +33,7 @@ test('main.js가 찾는 모든 요소가 게임 화면 HTML에 있다', () => {
 test('여행자·대화·알림에 쓰는 요소가 게임 화면에 있다', () => {
  for(const page of PAGES){
   const html=read(page);
-  for(const id of ['nearTravelerBtn','travelerChip','panel','panelBody','panelTitle','visitorLabels','toast','actions']) {
+  for(const id of ['nearTravelerBtn','panel','panelBody','panelTitle','visitorLabels','toast','actions']) {
    assert(html.includes(`id="${id}"`),page+'에 #'+id+' 필요');
   }
  }

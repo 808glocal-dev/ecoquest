@@ -10,7 +10,7 @@
      Google / Apple 로그인(비익명)만 · 초대한 사람 기준 평생 최대 5명까지 · 자기 자신 초대 불가 · 계정당 1회만.
    · 이 화면은 초대 코드·링크를 만들고 복사·공유만 합니다. 포인트는 서버만 적립합니다.
    · 숫자는 아래 INVITE 한 곳에서 바꾸고, 서버 api/pposong-verify.js 의 INVITE_POINT·INVITE_MAX_PER_INVITER 과 같아야 합니다. */
-import {getLang} from './i18n.js?v=53';
+import {getLang} from './i18n.js?v=54';
 
 export const INVITE = Object.freeze({
   points: 500,          // 초대 보상 — 초대한 사람·초대받은 친구 각각 +500P (1P=1원 · 2027-01-02 1.6.1)

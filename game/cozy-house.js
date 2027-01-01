@@ -1,4 +1,6 @@
-/* 뽀송별 1.6.1 🏡 내 집(아늑한 토끼집 — 츠키 감성 코지 하우스) — 2027-01-02
+/* 뽀송별 1.6.1 → 1.6.2 🏡 내 집(아늑한 토끼집 — 츠키 감성 코지 하우스) — 2027-01-02
+   · 1.6.2(#87369/#87389): 2D 흰 스티커 토끼를 없애고 내 3D 토끼 미리보기(createRabbitPreview)를 방 안에 올립니다.
+     먹이를 먹이면 3D 토끼가 폴짝 뛰며 반응하고, 꾸미기 시트가 열려 있을 때 뒤로가기는 시트부터 닫습니다.
    ────────────────────────────────────────────────────────────────────────
    · 방 배경은 game/room-bg-cozy.png(756×1344 = 9:16, 웹은 webp) 한 장. 그 안 6곳 슬롯에
      기존 items.js DECOR 9종을 bag.placed 순서 그대로 그립니다(3D 별 소품과 같은 순서).
@@ -9,7 +11,7 @@
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
 import { COLLECT, DECOR, findDecor, normCozy } from './items.js?v=12';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=53';
+import { getLang } from './i18n.js?v=54';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
@@ -194,28 +196,9 @@ export const SPRITE = {
     <path d="M25 97 q10 -6 20 0 q10 6 20 0" stroke="#eef9fc" stroke-width="3" fill="none" stroke-linecap="round"/>
   </svg>`,
 };
-const BUNNY_SVG = `<svg viewBox="0 0 100 126" aria-hidden="true">
-  <ellipse cx="50" cy="120" rx="25" ry="4.5" fill="rgba(40,25,15,.18)"/>
-  <g>
-    <rect x="26" y="3" width="16" height="46" rx="8" fill="#fdf9f2" transform="rotate(-8 34 26)"/>
-    <rect x="30" y="9" width="8" height="33" rx="4" fill="#f6c6d2" transform="rotate(-8 34 26)"/>
-    <rect x="58" y="3" width="16" height="46" rx="8" fill="#fdf9f2" transform="rotate(8 66 26)"/>
-    <rect x="62" y="9" width="8" height="33" rx="4" fill="#f6c6d2" transform="rotate(8 66 26)"/>
-  </g>
-  <ellipse cx="50" cy="94" rx="24" ry="26" fill="#fdf9f2"/>
-  <ellipse cx="36" cy="114" rx="11" ry="7" fill="#ecdcc9"/>
-  <ellipse cx="64" cy="114" rx="11" ry="7" fill="#ecdcc9"/>
-  <ellipse cx="27" cy="92" rx="7" ry="11" fill="#fdf9f2"/>
-  <ellipse cx="73" cy="92" rx="7" ry="11" fill="#fdf9f2"/>
-  <ellipse cx="50" cy="57" rx="28" ry="24" fill="#fdf9f2"/>
-  <ellipse cx="31" cy="66" rx="6" ry="4" fill="#f9c3d1" opacity=".85"/>
-  <ellipse cx="69" cy="66" rx="6" ry="4" fill="#f9c3d1" opacity=".85"/>
-  <circle cx="40" cy="57" r="4.2" fill="#302c39"/><circle cx="41.2" cy="55.4" r="1.3" fill="#fff"/>
-  <circle cx="60" cy="57" r="4.2" fill="#302c39"/><circle cx="61.2" cy="55.4" r="1.3" fill="#fff"/>
-  <ellipse cx="50" cy="63" rx="2.6" ry="2" fill="#e9abc0"/>
-  <path d="M50 65 q-3 4 -6.2 1 M50 65 q3 4 6.2 1" stroke="#b98a8a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-</svg>`;
-
+/* 1.6.2(2027-01-02 · #87369/#87389): 납작한 2D 흰 SVG 토끼(BUNNY_SVG)를 없앴습니다.
+   대신 engine.js createRabbitPreview 로 내 3D 토끼(현재 색·왕관·망토·신발·가방·미니 펫 그대로)를
+   투명 배경 실시간 WebGL 캔버스(cozy-bunny3d)에 그려 방 가운데 바닥 위에 올립니다. */
 /* 3D(engine.setHomeDecor)와 같은 규칙의 종류 판정 */
 export function familyOf(id) { return id.includes('mat') ? 'rug' : id.includes('lamp') ? 'lamp' : id.includes('chair') ? 'chair' : 'plant'; }
 /* KST 시각 → 시간대(아침 05–10:59 · 낮 11–16:59 · 밤 그 외) */
@@ -344,8 +327,11 @@ export function mountCozyHouse(host, deps = {}) {
   const stage = h('div', 'cozy-stage');
   stage.id = 'cozyStage';
   const slotsLayer = h('div', 'cozy-slots');
+  /* 1.6.2: 내 3D 토끼 미리보기 캔버스(투명 배경 WebGL) — 방 가운데 바닥 위 */
   const bunny = h('div', 'cozy-bunny');
-  bunny.innerHTML = BUNNY_SVG;
+  const bunnyCanvas = h('canvas', 'cozy-bunny3d');
+  bunnyCanvas.setAttribute('aria-hidden', 'true');
+  bunny.append(bunnyCanvas);
   bunny.setAttribute('role', 'button');
   bunny.setAttribute('tabindex', '0');
   bunny.setAttribute('aria-label', T('토끼에게 말 걸기', 'Talk to the bunny'));
@@ -389,6 +375,15 @@ export function mountCozyHouse(host, deps = {}) {
   sheet.append(sheetCard);
 
   host.append(top, stageWrap, tray, sheet);
+
+  /* 1.6.2: 같은 engine.js 쇼룸 렌더러로 내 토끼(색·옷·미니 펫)를 방 안에 띄웁니다. WebGL을 못 쓰면 조용히 건너뜁니다. */
+  let preview = null;
+  try {
+    if (typeof d.createRabbitPreview === 'function') {
+      preview = d.createRabbitPreview(bunnyCanvas, { color: typeof d.myColor === 'function' ? d.myColor() : null, equipped: bag.equipped || {}, pet: bag.equippedPet || '', onStatus: () => {} });
+    }
+  } catch (e) { console.warn('[cozy] 3D 토끼 미리보기를 띄우지 못했어요', e && e.message); preview = null; }
+  if (!preview) bunny.classList.add('no-3d');
 
   /* ── 상태 그리기 ── */
   let busy = false, bubbleTimer = null, lineTimer = null, tickTimer = null, recentLines = [], lastStateIdx = -1, closed = false;
@@ -449,6 +444,7 @@ export function mountCozyHouse(host, deps = {}) {
     paintStars();
   }
   function say_text(text) { showBubble(text); }
+  function react3d(kind) { try { preview?.react?.(kind); } catch (e) { /* 무시 */ } }
   function showBubble(text) {
     if (!text || closed) return;
     bubble.textContent = text; bubble.hidden = false;
@@ -523,6 +519,7 @@ export function mountCozyHouse(host, deps = {}) {
       cozy.lastFedAt = Date.now(); cozy.fedDay = kstDay();
       try { if (typeof d.storeBag === 'function') d.storeBag(); } catch (e) { /* 무시 */ }
       redrawGauges(); burstHearts(food.hearts);
+      react3d('feed');      /* 1.6.2: 3D 토끼가 폴짝 뛰며 먹이에 반응 */
       const pool = COZY_FEED_LINES[food.id] || [];
       const line = pool[Math.floor(Math.random() * pool.length)] || null;
       showBubble(cozyLineText(line, langNow()));
@@ -533,7 +530,7 @@ export function mountCozyHouse(host, deps = {}) {
 
   /* ── 이벤트 ── */
   backBtn.addEventListener('click', () => close());
-  bunny.addEventListener('click', () => nextLine());
+  bunny.addEventListener('click', () => { react3d('talk'); nextLine(); });
   bunny.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextLine(); } });
   starsChip.addEventListener('click', () => say(T('🪙 포인트(1P=1원)는 미션·광고·출석·친구 초대(+500P, 최대 5명)로 모아요. 기프티콘 교환과 내 집 음식·꾸미기, 펫·옷장에 쓸 수 있어요.', '🪙 Points (1P = ₩1) come from missions, ads, check-ins and friend invites (+500P, up to 5 friends). Use them for gift cards, cozy house food and decor, pets and wardrobe.')));
   decoBtn.addEventListener('click', () => { sheet.hidden = !sheet.hidden; if (!sheet.hidden) { mountDecorList(sheetBody, { ...d, bag, storeBag: d.storeBag, engine: d.engine, notify: d.notify }, { onChange: () => { redrawSlots(); } }); } });
@@ -567,6 +564,8 @@ export function mountCozyHouse(host, deps = {}) {
   function cleanup() {
     closed = true;
     clearTimeout(bubbleTimer); clearInterval(lineTimer); clearInterval(tickTimer);
+    try { preview?.destroy?.(); } catch (e) { /* 무시 */ }
+    preview = null;
   }
   function close() {
     if (closed) return;
@@ -574,5 +573,11 @@ export function mountCozyHouse(host, deps = {}) {
     try { if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
     try { if (typeof d.onClose === 'function') d.onClose(); } catch (e) { /* 무시 */ }
   }
-  return { close, cleanup, refresh: () => { if (!closed) { redrawSlots(); redrawGauges(); renderTray(); } }, el: { top, stage, tray, sheet } };
+  return {
+    close, cleanup,
+    refresh: () => { if (!closed) { preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); redrawSlots(); redrawGauges(); renderTray(); } },
+    /* 1.6.2: 뒤로가기(popstate)가 오면 꾸미기 시트를 먼저 닫습니다(열려 있으면 true). */
+    backClose: () => { if (!sheet.hidden) { sheet.hidden = true; return true; } return false; },
+    preview, el: { top, stage, tray, sheet, bunnyCanvas },
+  };
 }

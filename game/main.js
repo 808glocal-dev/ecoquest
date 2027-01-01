@@ -1,10 +1,10 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=53';
+import {initI18n,langRow,getLang} from './i18n.js?v=54';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=12';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=33'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview} from './engine.js?v=34'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -12,7 +12,7 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=30';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=9';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=5';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=6';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
 import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=9';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
@@ -33,7 +33,9 @@ import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=3';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD} from './cozy-house.js?v=2';
+import {mountCozyHouse,mountDecorList,COZY_FOOD} from './cozy-house.js?v=3';
+/* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
+import {lookEffects} from './wardrobe.js?v=3';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -113,7 +115,7 @@ function syncBag(){const uid=currentBagUid();if(uid!==bagUID){bagUID=uid;bag=loa
  applyEngineLook();
 }
 /* 1.4.0: 가방의 착용 옷(bag.equipped)·함께 다니는 펫(bag.equippedPet)을 3D 토끼에게 즉시 반영 */
-function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}syncSharedLook()}
+function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}
 /* 1.6.1(2027-01-02): 착용 옷·미니 펫이 바뀌면 접속 문서(pposongPresence)도 바로 갱신해 다른 유저 화면에 즉시 보이게 합니다. */
 function syncSharedLook(){try{Promise.resolve(updateSharedLook(bag.equipped||{},bag.equippedPet||'')).catch(()=>{})}catch(e){console.warn('[look] 옷차림 공개 갱신 실패',e&&e.message||e)}}
 let activeMission=null,nearStation=null,pendingWalk=null,share=false,publishStats=false,worldMode='orbit',panelKind='',toastTimer=null,audio=null,recordCache=[],travelers=[];
@@ -183,10 +185,7 @@ function unreadByPeer(){const out={};for(const [uid,v] of peerChat)if(v.count>0)
 /* 배지: 여행자 칩과 여행자 메뉴에 같은 숫자를 붙입니다. */
 function renderUnreadBadges(){
  const text=badgeText(unreadTotal());
- const badge=el('travelerBadge');
- if(badge){badge.textContent=text;badge.hidden=!text}
- const chip=el('travelerChip');
- if(chip)chip.classList.toggle('has-unread',!!text);
+ /* 1.6.2(#87317/#87327): 화면 아래 '함께 N명 · 나도 보이는 중' 알약을 없앴습니다 — 새 메시지는 토스트·머리 위 말풍선으로 알려요. */
  const dock=document.querySelector('#side [data-panel="friends"]');
  if(dock){dock.classList.toggle('has-unread',!!text);if(text)dock.setAttribute('data-badge',text);else dock.removeAttribute('data-badge')}
 }
@@ -279,13 +278,16 @@ function status(txt){notify(txt)}
 let trashStoreState=loadTrashStore();
 function trashWorldId(){return engine?.world?.id||'forest'}
 function currentTrashHunt(){return huntOf(trashStoreState,trashWorldId())}
+/* 1.6.2: 자석 배낭·황금 에코백을 메면 줍깅 바구니 한도가 10 → 20개로 늘어납니다(기본 10). */
+function trashTarget(){try{return lookEffects(bag.equipped||{}).basket||TRASH_TARGET}catch(e){return TRASH_TARGET}}
 function saveCurrentTrashHunt(hunt){trashStoreState=withHunt(trashStoreState,trashWorldId(),hunt);saveTrashStore(trashStoreState)}
 function renderTrashHud(){
  const btn=el('trashHud');if(!btn)return;
  const hunt=currentTrashHunt(),name=engine?.world?.name||'이 별';
- btn.textContent=`🗑️ ${hunt.count}/${TRASH_TARGET}`;
- btn.classList.toggle('done',hunt.count>=TRASH_TARGET);
- btn.title=`${name}에서 주운 쓰레기 ${hunt.count}개 · 한 바퀴 ${TRASH_TARGET}개`;
+ const goal=trashTarget();
+ btn.textContent=`🗑️ ${hunt.count}/${goal}`;
+ btn.classList.toggle('done',hunt.count>=goal);
+ btn.title=`${name}에서 주운 쓰레기 ${hunt.count}개 · 한 바퀴 ${goal}개`;
  btn.setAttribute('aria-label',`${name}에서 쓰레기 ${hunt.count}개를 주웠어요. 눌러서 자세히 보기`);
 }
 /* 착륙할 때 그 별의 진행을 엔진에 넘기고, 우주로 돌아가면 칩을 감춥니다. */
@@ -312,7 +314,8 @@ function pulseTrashPickup(type){
  if(bagDock){bagDock.classList.remove('bump');void bagDock.offsetWidth;bagDock.classList.add('bump');setTimeout(()=>bagDock.classList.remove('bump'),520)}
 }
 function handleTrashPicked(item){
- const {hunt,added,completed,type}=pickFromHunt(currentTrashHunt(),item);
+ const goal=trashTarget();
+ const {hunt,added,completed,type}=pickFromHunt(currentTrashHunt(),item,goal);
  if(!added)return;
  saveCurrentTrashHunt(hunt);
  fireTrashHook('onPickup',item,hunt);
@@ -322,7 +325,7 @@ function handleTrashPicked(item){
  renderTrashHud();
  /* 2027-01-01(1.2.0) 사용자 확정: 광고 보상 버튼은 한 바퀴(10/10)를 다 주웠을 때만 — '광고 보고 +2P 받기'. */
  if(completed){finishTrashRound(hunt);return}
- notify(`${type?type.emoji+' '+withEul(type.name):'쓰레기를'} 주웠어요 · ${hunt.count}/${TRASH_TARGET}`);
+ notify(`${type?type.emoji+' '+withEul(type.name):'쓰레기를'} 주웠어요 · ${hunt.count}/${goal}`);
 }
 /* 한 바퀴를 다 주웠을 때: 짧게 축하하고 새 바퀴를 준비합니다. */
 function finishTrashRound(hunt){
@@ -334,7 +337,7 @@ function finishTrashRound(hunt){
  try{pingSound()}catch(e){}
  /* 2027-01-01(1.2.0): 한 바퀴(10/10) 완주 → '광고 보고 +2P 받기' 버튼. 광고를 시청·종료한 뒤에만 +2P 적립. */
  offerTrashRoundReward();
- notify(`🎉 ${engine?.world?.name||'이 별'}의 쓰레기 ${TRASH_TARGET}개를 다 주웠어요!`);
+ notify(`🎉 ${engine?.world?.name||'이 별'}의 쓰레기 ${hunt.count}개를 다 주웠어요!`);
  const next=nextHunt(hunt);
  saveCurrentTrashHunt(next);
  clearTimeout(finishTrashRound.timer);
@@ -485,8 +488,9 @@ function initTodayBanner(){
 function openTrashPanel(){
  showPanel('trash','별에서 쓰레기 줍기','걸어가서 밟거나, 눌러서 주워요');
  const box=el('panelBody'),hunt=currentTrashHunt(),world=engine?.world;
- box.append(makeParagraph(`${world?world.name:'이 별'}에서 주운 쓰레기 ${hunt.count}개 / 한 바퀴 ${TRASH_TARGET}개 · 지금까지 모두 ${hunt.total}개`));
- box.append(makeParagraph(hunt.count>=TRASH_TARGET?'한 바퀴를 다 주웠어요. 곧 새 쓰레기가 흩어져요.':'별을 천천히 걸으면 바닥에 떨어진 쓰레기가 보여요. 밟으면 주워지고, 조금 멀리 있는 쓰레기는 눌러 두면 그 자리로 걸어가 주워요.'));
+ const goal=trashTarget();
+ box.append(makeParagraph(`${world?world.name:'이 별'}에서 주운 쓰레기 ${hunt.count}개 / 한 바퀴 ${goal}개 · 지금까지 모두 ${hunt.total}개`));
+ box.append(makeParagraph(hunt.count>=goal?'한 바퀴를 다 주웠어요. 곧 새 쓰레기가 흩어져요.':'별을 천천히 걸으면 바닥에 떨어진 쓰레기가 보여요. 밟으면 주워지고, 조금 멀리 있는 쓰레기는 눌러 두면 그 자리로 걸어가 주워요.'));
  const list=makeElement('div','group');
  TRASH_TYPES.forEach(t=>{
   const n=hunt.byType[t.id]||0,row=makeElement('div','item');
@@ -559,6 +563,34 @@ function startPhotoCapture(){
 }
 /* 별 여행(우주) 화면의 별 이름표 노드 — modeChanged가 엔진 생성 중 먼저 불리므로 선언을 위에 둡니다. */
 const orbitLabelNodes=new Map();
+/* ── 1.6.2(2027-01-02 · #87177/#87285): 뒤로가기로 앱을 나가지 않게 ─────────────────────────
+   앱에 들어오면 history 상태를 하나 쌓아 두고, 뒤로가기(popstate)가 오면 앱을 나가는 대신
+   가장 위에 열린 것(내 집 꾸미기 시트 → 내 집 → 패널 → 대화 바 → 인사 메뉴 → 착륙/접근 화면)을
+   하나씩 먼저 닫거나 직전 화면(우주)으로 돌아갑니다. 맨 처음 화면에서 뒤로가기를 누르면
+   '한 번 더 누르면 종료돼요' 안내를 띄우고, 2초 안에 한 번 더 누르면 그때 나갑니다. */
+let backSentinel=false,backSwallow=false,exitArmedUntil=0;
+function armBackSentinel(){if(typeof history==='undefined'||!history.pushState)return;try{history.pushState({pposong:'guard'},'')}catch(e){}}
+function backCloseTop(){
+ const cozy=el('cozyHouse');
+ if(cozy&&!cozy.hidden){if(cozyCtl&&typeof cozyCtl.backClose==='function'&&cozyCtl.backClose())return true;closeCozyHouse();return true}
+ if(panelKind){closePanel();return true}
+ if(chatPeer){endChat();return true}
+ if(visitorMenuUid){closeVisitorMenu();return true}
+ if(worldMode==='approach'||worldMode==='land'){try{engine.setOrbit()}catch(e){}return true}
+ return false;
+}
+function onBackPop(){
+ if(backSwallow){backSwallow=false;return}
+ if(backCloseTop()){armBackSentinel();return}
+ const now=Date.now();
+ if(now<exitArmedUntil){exitArmedUntil=0;try{history.back()}catch(e){}return}
+ exitArmedUntil=now+2000;notify('한 번 더 누르면 종료돼요');armBackSentinel();
+ setTimeout(()=>{if(exitArmedUntil&&Date.now()>=exitArmedUntil)exitArmedUntil=0},2200);
+}
+function initBackGuard(){
+ if(backSentinel||typeof history==='undefined'||!history.pushState||typeof window==='undefined')return;
+ backSentinel=true;armBackSentinel();window.addEventListener('popstate',onBackPop);
+}
 function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('landBar'))el('landBar').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('boostBtn'))el('boostBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
 let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 /* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
@@ -595,7 +627,7 @@ function openCozyHouse(){
  syncBag();const host=el('cozyHouse');if(!host)return;
  try{closePanel()}catch(e){}
  if(cozyCtl){try{cozyCtl.close()}catch(e){}}
- cozyCtl=mountCozyHouse(host,{...rewardDeps,bag,storeBag,engine,requireSignIn,onClose:()=>{host.hidden=true;document.documentElement.classList.remove('cozy-open');cozyCtl=null}});
+ cozyCtl=mountCozyHouse(host,{...rewardDeps,bag,storeBag,engine,requireSignIn,createRabbitPreview,myColor:()=>avatarColor(getSession().user?.uid||'').num,onClose:()=>{host.hidden=true;document.documentElement.classList.remove('cozy-open');cozyCtl=null}});
  host.hidden=false;document.documentElement.classList.add('cozy-open');
 }
 function closeCozyHouse(){if(cozyCtl)cozyCtl.close();else{el('cozyHouse').hidden=true;document.documentElement.classList.remove('cozy-open')}}
@@ -677,11 +709,11 @@ function stats(){const d=getSession().profile||{};el('missionNumber').textConten
 function renderBag(){
  syncBag();showPanel('bag','나의 작은 가방','산책하며 발견한 것들');const b=el('panelBody');
  /* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 — 매일 출석(7일 스트릭) · 미니 펫 입양 · 레어 신발·옷 상점 진입 카드 */
- {const entry=document.createElement('button');entry.type='button';entry.className='item hub-entry shoppet-entry';const head=makeElement('strong','','🛍️ 출석 · 펫 · 옷장'),sub=makeElement('small','',`📅 매일 출석 +1P(7일차 +3P) · 🐾 미니 펫 입양 · 👟 신발·옷 12종`);entry.append(head,sub);entry.addEventListener('click',()=>renderShopPetHub('checkin'));b.append(entry)}
+ {const entry=document.createElement('button');entry.type='button';entry.className='item hub-entry shoppet-entry';const head=makeElement('strong','','🛍️ 출석 · 펫 · 옷장'),sub=makeElement('small','',`📅 매일 출석 +1P(7일차 +3P) · 🐾 미니 펫 입양 · 👟 신발·옷 12종 + ✨ 기능성 5종`);entry.append(head,sub);entry.addEventListener('click',()=>renderShopPetHub('checkin'));b.append(entry)}
  /* 1.3.0(2027-01-01): 내 별 성장 5단계 카드(별방울 게이지 + 오늘의 요정 한마디) — 누르면 내 별 상세로. */
  {const slot=makeElement('div','mystar-slot');mountMyStarCard(slot,{bag,day:kstDate(),onOpen:()=>renderEcoHub('star')});b.append(slot)}
  b.append(makeParagraph('✨ 반짝이는 물건 가까이에 가서 ‘줍기’를 눌러보세요. 별마다 다른 수집품이 있어요.'));
- {const hunt=currentTrashHunt(),nm=engine?.world?.name||'이 별';b.append(makeParagraph(`🗑️ ${nm}에서 주운 쓰레기 ${hunt.count}/${TRASH_TARGET}`,'status'))}
+ {const hunt=currentTrashHunt(),nm=engine?.world?.name||'이 별';b.append(makeParagraph(`🗑️ ${nm}에서 주운 쓰레기 ${hunt.count}/${trashTarget()}`,'status'))}
  const list=makeElement('div','group');b.append(list);
  for(const item of Object.values(COLLECT)){if(item.hidden&&!(bag.materials[item.id]>0))continue;const row=makeElement('div','item');row.append(makeElement('strong','',`${item.emoji} ${item.name} × ${bag.materials[item.id]||0}`),makeElement('small','',item.description));list.append(row)}
  b.append(makeParagraph(`꾸미기 아이템 ${bag.owned.length}개 · 내 쉼터에 설치 ${bag.placed.length}개`, 'status'));
@@ -828,10 +860,10 @@ function renderEcoHub(tab='quiz'){
    하단 탭바는 5개 그대로 — 가방 패널 맨 위 '🛍️ 출석 · 펫 · 옷장' 카드로 들어옵니다.
    탭: 📅 출석체크(checkin.js) · 🐾 펫 입양(pets.js) · 👟 신발·옷장(wardrobe.js). */
 function renderShopPetHub(tab='checkin'){
- showPanel('shoppet','출석 · 펫 · 옷장','매일 출석 · 미니 펫 · 레어 신발·옷');
+ showPanel('shoppet','출석 · 펫 · 옷장','매일 출석 · 미니 펫 · 옷 17종(기능성 5종)');
  mountShopPetHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderShopPetHub(t),day:kstDate(),
-  onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}syncSharedLook()},
-  onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}syncSharedLook()}});
+  onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()},
+  onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}});
 }
 /* ── 1.4.0 📜 내 탄소 인증서 (2027-01-02) — 비매매 · 증명 전용(외부 지갑·코인·토큰 기능 0개) ──
    활동 기록(미션·걸음·줍깅·퀴즈)을 SHA-256 지문으로 묶은 증명. RWA 앵커는 빈 슬롯(planned)만 있어요. */
@@ -1063,19 +1095,8 @@ async function doLogout(){
  if(panelKind==='account')renderAccount();
 }
 /* ── 여행자 만나기 화면과 흐름 ─────────────────────────────────────────── */
-function updateTravelerChip(){
- const chip=el('travelerChip');if(!chip)return;
- /* 칩의 글자는 안쪽 span에만 넣습니다(배지 span을 지우지 않게). */
- const label=el('travelerChipText')||chip;
- if(worldMode!=='land'){chip.hidden=false;label.textContent='🐰 별에 착륙하면 여행자를 만나요';chip.classList.remove('accent');return}
- chip.hidden=false;
- if(shareDenied){label.textContent='🐰 여행자 연결에 문제가 있어요';chip.classList.remove('accent');return}
- if(!share){label.textContent='🐰 이 별에서 숨겨져 있어요';chip.classList.remove('accent');return}
- label.textContent=travelers.length?`🐰 함께 ${travelers.length}명 · 나도 보이는 중`:'🐰 나 혼자 · 나도 보이는 중';
- chip.classList.toggle('accent',travelers.length>0);
-}
+/* 1.6.2: 아래쪽 알약(updateTravelerChip)은 없앴고, 같은 별의 여행자는 토끼 머리 위 작은 닉네임 라벨로 보여요. */
 function refreshTravelerViews(){
- updateTravelerChip();
  renderUnreadBadges();
  const s=getSession();
  travelerPanel?.update({loggedIn:!!s.user,userName:currentUserName(),myUid:s.user?.uid||'',sharing:share,publishStats,soundOn,intro:s.user?readIntro(s.user.uid):'',travelers,received,unread:unreadByPeer(),friends:readFriends(),planetReady:worldMode==='land',denied:shareDenied,error:shareError,now:travelerClock.now()});
@@ -1443,7 +1464,6 @@ function travelersTick(){
  if(worldMode!=='land')return;
  const near=nearestTraveler(travelers,engine?.avatar||{x:0,z:0});
  setNearTraveler(near?.traveler||null);
- updateTravelerChip();
  /* 목록의 ‘몇 초 전’ 표시는 12초에 한 번만 다시 그립니다. */
  if(travelerPanel&&++travelerTickCount%3===0)travelerPanel.update({travelers,received,now:travelerClock.now()});
 }
@@ -1695,7 +1715,6 @@ function autoLandRandom(){
 el('start').onclick=()=>{el('welcome').hidden=true;el('game').focus();autoLandRandom()};el('landBtn').onclick=()=>beginLanding();el('backOrbit').onclick=()=>engine.setOrbit();el('orbitBtn').onclick=()=>{engine.setOrbit();closePanel()};el('sitBtn').onclick=()=>{engine.sit();el('sitBtn').textContent=engine.avatar.sit?'🌱 일어나기':'🪑 앉기'};el('nearBtn').onclick=openStation;
 /* 요소가 잠시 없더라도(화면 판본 차이) 여기서 멈춰 다른 메뉴까지 막히지 않게 합니다. */
 if(el('nearTravelerBtn'))el('nearTravelerBtn').onclick=()=>{if(nearTraveler)greetVisitor(nearTraveler.uid)};
-if(el('travelerChip'))el('travelerChip').onclick=()=>renderFriends();
 el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
 /* 1.6.0(2027-01-02): 🏡 내 집 진입 — 상단 #landBar 버튼(착륙 중)과 첫 화면 #welcome 버튼 */
 if(el('cozyBtn'))el('cozyBtn').onclick=()=>openCozyHouse();
@@ -1781,6 +1800,9 @@ document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState!=='visible'||worldMode!=='land'||!getSession().user)return;
  if(share)refreshPresence();else if(sharePrefOn())startTravelers();
 });
+initBackGuard();
+/* 화면 자동 점검용 통로(점검 스크립트가 window.__pposongTest 를 넣었을 때만): 다른 여행자 목록을 직접 넣어 머리 위 닉네임 라벨을 확인합니다. */
+if(typeof window!=='undefined'&&window.__pposongTest){window.__pposongTest.setVisitors=(list)=>{travelers=Array.isArray(list)?list:[];try{engine?.setVisitors(travelers.map(t=>({uid:t.uid,name:shortName(t.name,MAX_SHOW_NAME),color:avatarColor(t.uid).num,x:t.x,z:t.z,equipped:t.equipped,equippedPet:t.equippedPet})))}catch(e){}syncVisitorLabels();refreshTravelerViews();return travelers.length}}
 initializeSession().then(async()=>{
  if(getSession().ready)stats();
  if(!getSession().user){try{await ensureGuestSession()}catch(e){}}

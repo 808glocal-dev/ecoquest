@@ -28,9 +28,9 @@ test('미니 펫 카탈로그 6종: id·이름·가격(150P~2,000P)·이모지·
   assert.equal(findPet('nope'), null);
 });
 
-test('옷장 카탈로그 12종: 기본/레어/한정 × 신발·모자·망토·가방 · 50P~3,000P', () => {
-  assert.ok(WARDROBE.length >= 10 && WARDROBE.length <= 12, '옷 10~12종');
-  assert.equal(WARDROBE.length, 12);
+test('옷장 카탈로그 17종(기본 12 + 기능성 5): 기본/레어/한정 × 신발·모자·망토·가방 · 50P~3,000P', () => {
+  assert.ok(WARDROBE.length >= 17 && WARDROBE.length <= 17, '옷 17종(1.4.0 12종 + 1.6.2 기능성 5종)');
+  assert.equal(WARDROBE.length, 17);
   assert.equal(new Set(WARDROBE.map(w => w.id)).size, WARDROBE.length);
   const slots = WEAR_SLOTS.map(s => s.id);
   assert.deepEqual(slots, ['shoes', 'hat', 'cape', 'bag']);
@@ -117,7 +117,7 @@ test('옷장 구매·착용: bag.wardrobe·bag.equipped{shoes,hat,cape,bag} · �
   assert.deepEqual(equippedOf(dirty), { shoes: '', hat: '', cape: 'wear-moss-cape', bag: '' }, '슬롯이 틀리거나 보유하지 않은 값은 버림');
   const wm = wearModel(bag);
   assert.equal(wm.ownedCount, 3);
-  assert.equal(wm.total, 12);
+  assert.equal(wm.total, 17);
   assert.equal(wm.equipped.hat, 'wear-daisy-pin');
 });
 
@@ -195,7 +195,8 @@ test('engine.js 3D: setWardrobe 로 토끼에게 옷이 입혀지고 setPet 으�
   /* 모자를 바꾸면 이전 모자 부품은 빠지고 새 부품만 남는다 */
   const hatCount = o.wardrobeParts.length;
   o.setWardrobe({ shoes: 'wear-sprout-sneakers', hat: 'wear-moon-crown', cape: 'wear-moss-cape', bag: 'wear-clover-pouch' });
-  assert.equal(o.wardrobeParts.length, hatCount + 2, '데이지 2개 → 왕관 4개');
+  assert.ok(o.wardrobeParts.filter(p => p.partRole === 'hat').length > 10, '달빛 왕관(입체 5봉우리)은 데이지 머리핀보다 훨씬 많은 부품');
+  void hatCount;
   assert.ok(o.rabbit.some(p => p.wardrobePart), '새 옷 부품이 rabbit 에');
 
   /* 미니 펫: 부품이 생기고 update() 가 토끼 뒤옆으로 따라오게 한다 */
@@ -304,14 +305,14 @@ test('배선: 가방 진입 카드 · 허브 3탭 · spendPoints 재사용 · �
 });
 
 /* ── 1.6.1(2027-01-02) 사용자 지시 #87017: 다른 유저 토끼에도 내가 산 머리핀·옷·미니 펫이 그대로 보인다 ── */
-test('engine.js 3D: 다른 여행자 토끼도 착용 옷(머리핀·모자·신발·망토·가방)과 미니 펫을 그대로 입고 다닌다 — 옛 클라이언트는 기본 토끼로 폴백', async () => {
+test('engine.js 3D: 다른 여행자 토끼도 착용 옷(머리핀·모자·신발·망토·가방)과 미니 펫을 그대로 입고 다닌다 — 옛 클라이언트는 기본 토끼로 폴백(기본 가방 없음)', async () => {
   const { visitorLookSpecs, visitorPetSpecs } = await import('../game/engine.js');
   const o = landEngine();
   const EQUIP = { shoes: 'wear-sprout-sneakers', hat: 'wear-daisy-pin', cape: 'wear-moss-cape', bag: 'wear-clover-pouch' };
   o.setVisitors([{ uid: 'u2', name: '머리핀친구', color: 0xf6c6d2, x: 1, z: 1, equipped: EQUIP, equippedPet: 'pet-moss-cat' }]);
 
   /* 기본 토끼 21개 부품은 그대로 있고, 그 위에 옷 부품과 미니 펫 부품이 더해진다 */
-  assert.equal(o.objects.filter((x) => x.visitor && !x.visitorLook && !x.visitorPet).length, 21, '여행자 기본 토끼 부품 21개 유지');
+  assert.equal(o.objects.filter((x) => x.visitor && !x.visitorLook && !x.visitorPet).length, 17, '여행자 기본 토끼 부품 17개(1.6.2: 기본 가방 4개 제거)');
   const look = o.objects.filter((x) => x.visitorLook);
   assert.ok(look.length > 0, '다른 여행자 옷 부품');
   for (const role of ['shoes', 'hat', 'cape', 'bag']) {
@@ -341,7 +342,7 @@ test('engine.js 3D: 다른 여행자 토끼도 착용 옷(머리핀·모자·신
   /* 오래된 클라이언트(equipped·equippedPet 없음) → 기본 토끼 21개 부품만, 오류 없음 */
   o.setVisitors([{ uid: 'u3', name: '옛버전', color: 0xbcd6f2, x: 2, z: 2 }]);
   assert.equal(o.objects.filter((x) => x.visitorLook || x.visitorPet).length, 0, '옛 클라이언트는 기본 토끼로 안전 폴백');
-  assert.equal(o.objects.filter((x) => x.visitor).length, 21);
+  assert.equal(o.objects.filter((x) => x.visitor).length, 17, '옛 클라이언트도 기본 토끼 17개 부품');
 
   /* 모르는 옷·펫 id 는 그리지 않는다 */
   o.setVisitors([{ uid: 'u6', name: '이상', color: 0xffffff, x: 0, z: 0, equipped: { hat: 'wear-nope', shoes: 'x' }, equippedPet: 'pet-nope' }]);

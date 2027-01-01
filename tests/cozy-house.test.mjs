@@ -418,23 +418,23 @@ test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozy
   assert(engine.includes('spawnCozySign(x,z){') && engine.includes('this.spawnCozySign(-1.2,4.4);this.addStation(93,[-1.2,4.4],null,\'cozy\');'), '나무 푯말 + 스테이션');
   assert(engine.includes("if(kind==='cozy')return;"), '푯말은 spawnCozySign 이 그리므로 addStation 이 겹쳐 그리지 않음');
   /* 로그인 유도: 포인트 적립·출석·초대·교환 */
-  assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,onClose:'), '내 집에도 requireSignIn 전달');
+  assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,createRabbitPreview'), '내 집에도 requireSignIn 전달');
 });
 
-test('버전 핀: main.js v81 · style.css v40 · engine.js v33 · items.js v12 · i18n.js v53 · invite.js v3 · trash.js v5 · ad-reward.js v9 · cozy-house.js v2 · CACHE v84', () => {
+test('버전 핀: main.js v82 · style.css v41 · engine.js v34 · items.js v12 · i18n.js v54 · invite.js v3 · trash.js v6 · ad-reward.js v9 · cozy-house.js v3 · wardrobe.js v3 · CACHE v85', () => {
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=81'));
-  assert(html.includes('style.css?v=40'));
-  assert(main.includes("from './engine.js?v=33'"));
+  assert(html.includes('main.js?v=82'));
+  assert(html.includes('style.css?v=41'));
+  assert(main.includes("from './engine.js?v=34'"));
   assert(main.includes("from './items.js?v=12'"));
-  assert(main.includes("from './i18n.js?v=53'"));
+  assert(main.includes("from './i18n.js?v=54'"));
   assert(main.includes("from './invite.js?v=3'"));
-  assert(main.includes("from './trash.js?v=5'"));
+  assert(main.includes("from './trash.js?v=6'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=2'"));
-  assert(/pposong-live-v84-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=3'"));
+  assert(/pposong-live-v85-\d{8}/.test(sw));
 });
 
 test('토끼 걷기 속도 약 1.5배(지시 #87002 "빨리빨리 걷게해"): 보통 1.95→2.9 · Shift 3.0→4.5 · 터치 한 걸음 1.05→1.55 · 수동·자동 모두 같은 speed', () => {

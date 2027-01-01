@@ -6,6 +6,7 @@
          { kind: "ad" | "autowalk", claimId }              → 보상형 광고 1회 시청: +2P (하루 5회 한도)
          { kind: "boost", claimId }                        → 광고 1회 시청: +2P + 3시간 자동 수확 부스트 켜기/연장 (한 번에 최대 5P)
          { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +2P 더(총 4P)
+         { kind: "trash", claimId }                       → 쓰레기 줍깅 한 바퀴(10/10) 완주 후 광고 1회 시청: +2P (하루 3회 한도 · 2027-01-01 1.2.0)
          { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기
 
    원칙
@@ -32,6 +33,9 @@ const REWARD = {
   boostHours: 3,           // 자동 수확 부스트 1회 = 3시간 (AD_REWARD.boost.hours)
   boostPointsPerHour: 1,   // 부스트 동안 1시간마다 자동 적립 (AD_REWARD.boost.pointsPerHour)
   boostMaxHours: 12,       // 부스트를 이어 붙일 수 있는 최대 시간(하루 과도 적립 방지) — 광고 1회당 2P + 3틱 = 5P 이하
+  /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴(10/10) 완주 → 광고 1회 → +2P. 하루 3회까지(광고 5회 일반 한도와 별도로 셈). */
+  trashRoundPoints: 2,     // ad-reward.js AD_REWARD.trashRoundReward.points
+  trashRoundDailyMax: 3,   // ad-reward.js AD_REWARD.trashRoundReward.dailyMax
 };
 /* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격. */
 const SHOP = {
@@ -85,30 +89,38 @@ function boostView(b, now) {
   return { since, until, maxTicks, ticks, elapsed, pending, done, active: !done };
 }
 const boostPublic = v => v ? { active: !!v.active, since: v.since, until: v.until, ticks: v.ticks, maxTicks: v.maxTicks, pointsPerHour: REWARD.boostPointsPerHour } : { active: false, segments: null };
-const shape = (balance, count, boost) => ({
+const shape = (balance, count, boost, trashCount = 0) => ({
   ok: true, balance,
   todayCount: count, dailyLimit: REWARD.dailyLimit,
   remaining: Math.max(0, REWARD.dailyLimit - count), pointsPerAd: REWARD.pointsPerAd,
   missionDoubleBonus: REWARD.missionDoubleBonus,
+  /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴 보상(광고 1회 +2P) — 하루 3회 한도 현황 */
+  trashRound: { points: REWARD.trashRoundPoints, dailyMax: REWARD.trashRoundDailyMax, todayCount: trashCount, remaining: Math.max(0, REWARD.trashRoundDailyMax - trashCount) },
   boost: boostPublic(boost),
 });
 
-export default async function handler(req, res) {
+export function createAdRewardHandler(deps = {}) {
+  const verifyToken = deps.verifyToken;
+  const getDb = deps.getDb;
+  const F = deps.FieldValue;
+  const nowFn = typeof deps.now === 'function' ? deps.now : () => Date.now();
+  const kstDay = typeof deps.kstDay === 'function' ? deps.kstDay : () => KST();
+  const configReady = typeof deps.configReady === 'function' ? deps.configReady : () => !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  return async function handler(req, res) {
   allowCors(req, res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'POST') return error(res, 405, 'POST 요청만 가능해요');
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return error(res, 503, '인증 서버 설정이 아직 완료되지 않았어요');
+  if (!configReady()) return error(res, 503, '인증 서버 설정이 아직 완료되지 않았어요');
 
   const header = req.headers.authorization || '', token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return error(res, 401, '로그인이 필요해요');
 
-  let uid, db, F, day;
+  let uid, db, day;   /* F(FieldValue) 는 공장(createAdRewardHandler)에서 받은 것을 씁니다 */
   try {
-    bootstrap();
-    const u = await admin.auth().verifyIdToken(token, true);
+    const u = await verifyToken(token, true);
     /* 1.0.4(2026-12-27): 이메일 없이 시작하는 익명(게스트) 계정도 똑같이 참여합니다.
        하루 한도(adClaims)와 claimId 중복 제거는 익명 uid 에도 그대로 겁니다. */
-    uid = u.uid; db = admin.firestore(); F = admin.firestore.FieldValue; day = KST();
+    uid = u.uid; db = getDb(); day = kstDay(nowFn());
     const usr = await db.collection('users').doc(uid).get();
     if (!usr.exists) return error(res, 403, '기존 회원 등록이 먼저 필요해요');
   } catch (e) {
@@ -120,7 +132,7 @@ export default async function handler(req, res) {
   const userRef = db.collection('users').doc(uid);
   const dailyRef = userRef.collection('adClaims').doc(day);
   const body = req.body || {};
-  const now = Date.now();
+  const now = nowFn();
 
   try {
     /* ── ① peek: 오늘 횟수·포인트·부스트 상태. 부스트 자동 적립분이 있으면 같이 정산합니다. ── */
@@ -128,6 +140,7 @@ export default async function handler(req, res) {
       const out = await db.runTransaction(async tx => {
         const [daily, usr] = await Promise.all([tx.get(dailyRef), tx.get(userRef)]);
         const count = daily.exists ? Number(daily.get('count') || 0) : 0;
+        const trashCount0 = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
         let balance = Number(usr.get('point') || 0);
         const view = boostView(usr.get('autoBoost'), now);
         let grant = 0, nextBoost = null;
@@ -146,7 +159,7 @@ export default async function handler(req, res) {
             nextBoost = view;
           }
         }
-        return { ...shape(balance, count, nextBoost), autoGranted: grant };
+        return { ...shape(balance, count, nextBoost, trashCount0), autoGranted: grant };
       });
       return res.status(200).json(out);
     }
@@ -170,7 +183,7 @@ export default async function handler(req, res) {
     }
 
     /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double) ── */
-    const kind = ['ad', 'autowalk', 'boost', 'mission_double'].includes(String(body.kind)) ? String(body.kind) : 'ad';
+    const kind = ['ad', 'autowalk', 'boost', 'mission_double', 'trash'].includes(String(body.kind)) ? String(body.kind) : 'ad';
     const claimId = String(body.claimId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
     if (!claimId) return error(res, 400, 'claimId 가 필요해요');
     const adUnit = String(body.adUnit || '').slice(0, 80);
@@ -178,7 +191,7 @@ export default async function handler(req, res) {
 
     /* 2027-01-01: 흑자 단가(1P = 1원) — 광고 1회 수익(약 15~16원) 안쪽에서 지급합니다.
        광고 기본 2P + 부스트 자동 적립 최대 3P = 5P 로, 광고 1회 합계가 5P 를 넘지 않는지 검사합니다. */
-    const perAdTotal = REWARD.pointsPerAd + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
+    const perAdTotal = (kind === 'trash' ? REWARD.trashRoundPoints : REWARD.pointsPerAd) + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
     if (perAdTotal > AD_POINTS_CAP_PER_AD) return error(res, 500, '광고 보상 단가가 상한을 넘어요');
 
     const out = await db.runTransaction(async tx => {
@@ -191,18 +204,22 @@ export default async function handler(req, res) {
       if (!usr.exists) throw Object.assign(new Error('회원 문서를 찾을 수 없어요'), { status: 403 });
       const balance0 = Number(usr.get('point') || 0);
       const count = daily.exists ? Number(daily.get('count') || 0) : 0;
+      const trashCount = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
       const ids = daily.exists && Array.isArray(daily.get('claimIds')) ? daily.get('claimIds') : [];
       const dbl = daily.exists && Array.isArray(daily.get('missionDouble')) ? daily.get('missionDouble') : [];
       if (ids.includes(claimId)) {
         const view = boostView(usr.get('autoBoost'), now);
-        return { duplicate: true, granted: 0, ...shape(balance0, count, view) };
+        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount) };
       }
       if (kind === 'mission_double') {
         if (!missionId) throw Object.assign(new Error('missionId 가 필요해요'), { status: 400 });
         if (!missionClaim || !missionClaim.exists) throw Object.assign(new Error('오늘 인증한 미션만 2배 보상을 받을 수 있어요'), { status: 409 });
         if (dbl.includes(missionId)) throw Object.assign(new Error('이 미션은 오늘 이미 2배 보상을 받았어요'), { status: 409 });
       }
-      if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
+      if (kind === 'trash') {
+        /* 쓰레기 줍깅 한 바퀴 보상은 일반 광고 5회 한도와 따로 하루 3회까지 */
+        if (trashCount >= REWARD.trashRoundDailyMax) throw Object.assign(new Error('오늘은 쓰레기 줍깅 보상을 다 받았어요. 내일 다시 만나요.'), { status: 409 });
+      } else if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
 
       /* 자동 수확 부스트 자동 적립분 정산 */
       const view = boostView(usr.get('autoBoost'), now);
@@ -210,7 +227,7 @@ export default async function handler(req, res) {
       let nextBoost = view ? { ...view, ticks: view.ticks + (view.pending > 0 ? view.pending : 0), pending: 0 } : null;
       if (nextBoost && view && view.pending > 0) nextBoost.elapsed = view.elapsed;
 
-      const adPoints = REWARD.pointsPerAd;
+      const adPoints = kind === 'trash' ? REWARD.trashRoundPoints : REWARD.pointsPerAd;
       const granted = adPoints + boostGrant;
       const updates = {
         point: F.increment(granted),
@@ -241,20 +258,21 @@ export default async function handler(req, res) {
       }
 
       const dailyUpdate = {
-        count: count + 1,
-        claimIds: [...ids, claimId].slice(-REWARD.dailyLimit),
+        count: kind === 'trash' ? count : count + 1,   /* 줍깅 보상은 일반 광고 횟수(count) 를 먹지 않는다 */
+        claimIds: [...ids, claimId].slice(-(REWARD.dailyLimit + REWARD.trashRoundDailyMax + 4)),
         updatedAt: F.serverTimestamp(),
       };
+      if (kind === 'trash') dailyUpdate.trashCount = trashCount + 1;
       if (kind === 'mission_double') dailyUpdate.missionDouble = [...dbl, missionId].slice(-40);
       tx.set(dailyRef, dailyUpdate, { merge: true });
 
-      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : 'ad_reward';
+      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : kind === 'trash' ? 'trash_round' : 'ad_reward';
       tx.set(db.collection('pointLedgers').doc(), { uid, amount: adPoints, source, claimId, adUnit, ...(missionId ? { missionId } : {}), day, createdAt: F.serverTimestamp() });
       if (boostGrant > 0) tx.set(db.collection('pointLedgers').doc(), { uid, amount: boostGrant, source: 'auto_boost', day, fromTick: view.ticks, toTick: view.elapsed, createdAt: F.serverTimestamp() });
 
       return {
         duplicate: false, granted, adPoints, boostGrant, kind,
-        ...shape(balance0 + granted, count + 1, nextBoost),
+        ...shape(balance0 + granted, kind === 'trash' ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount),
       };
     });
     res.status(200).json(out);
@@ -262,4 +280,20 @@ export default async function handler(req, res) {
     console.error('ad-reward failed', e.message);
     error(res, e.status || 500, e.status ? e.message : '포인트 적립이 완료되지 않았어요. 다시 확인해 주세요');
   }
+  };
+}
+
+let defaultHandler = null;
+export default async function handler(req, res) {
+  if (!defaultHandler) {
+    defaultHandler = createAdRewardHandler({
+      verifyToken: async (token, checkRevoked) => { bootstrap(); return admin.auth().verifyIdToken(token, checkRevoked); },
+      getDb: () => { bootstrap(); return admin.firestore(); },
+      FieldValue: admin.firestore.FieldValue,
+      now: () => Date.now(),
+      kstDay: () => KST(),
+      configReady: () => !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON,
+    });
+  }
+  return defaultHandler(req, res);
 }

@@ -108,16 +108,19 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   /* 2027-01-01 (1.0.9): 앱 첫 실행 로그인 첫 화면(deel. 스타일) — main.js v70, data.js v29, i18n.js v49, style.css v32, app-login.js v7, account.js v7, CACHE v72 */
   /* 2027-01-01 (1.1.0 A안): main.js v72, style.css v33, engine.js v28, CACHE v75 */
-  assert(game.includes('./main.js?v=72'),'game/index.html main.js v72');
-  assert(main.includes("from './i18n.js?v=49'"),'main.js i18n.js v49');
+  /* 2027-01-01 (1.2.0): 팀 걷기 + 건강 앱 자동 연동 브리지 + 자동 수확 자석 흡입 + 줍깅 한 바퀴 +2P + 기프티콘 로딩 수정 — main.js v74, style.css v34, engine.js v29, trash.js v4, ad-reward.js v5, gifticon.js v3, i18n.js v50, steps-reward.js v3, team-steps.js v1, steps-health.js v1, CACHE v76 */
+  assert(main.includes("from './engine.js?v=29'"),'main.js engine.js v29');
+  assert(main.includes("from './trash.js?v=4'"),'main.js trash.js v4');
+  assert(game.includes('./main.js?v=74'),'game/index.html main.js v74');
+  assert(main.includes("from './i18n.js?v=50'"),'main.js i18n.js v50');
   assert(main.includes("from './data.js?v=29'"),'main.js data.js v29');
-  assert(main.includes("from './ad-reward.js?v=4'"),'main.js ad-reward.js v4');
+  assert(main.includes("from './ad-reward.js?v=5'"),'main.js ad-reward.js v5');
   assert(main.includes("from './account.js?v=7'"),'main.js account.js v7');
   assert(main.includes("from './app-login.js?v=7'"),'main.js app-login.js v7');
-  assert(main.includes("from './steps-reward.js?v=1'"),'main.js steps-reward.js v1');
-  assert(main.includes("from './gifticon.js?v=2'"),'main.js gifticon.js v2');
+  assert(main.includes("from './steps-reward.js?v=3'"),'main.js steps-reward.js v3');
+  assert(main.includes("from './gifticon.js?v=3'"),'main.js gifticon.js v3');
   /* 2027-01-01: English(Puffstar) 기프티콘 교환 화면 Tremendous 8개국 분리 — gifticon.js 내용 갱신, CACHE v73 */
   /* 2027-01-01: 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구 — main.js v71, CACHE v74 */
   /* 2027-01-01: 1.1.0 A안 UI 리뉴얼 + 흑자 단가 + 자동 수확 통합 — main.js v72, style.css v33, engine.js v28, CACHE v75 */
-  assert(/pposong-live-v75-\d{8}/.test(sw),'service-worker CACHE v75');
+  assert(/pposong-live-v76-\d{8}/.test(sw),'service-worker CACHE v76');
 });

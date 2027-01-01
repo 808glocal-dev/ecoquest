@@ -49,8 +49,9 @@ function loadServiceAccount() {
 }
 function bootstrap() { if (admin.apps.length) return admin.app(); return admin.initializeApp({ credential: admin.credential.cert(loadServiceAccount()) }); }
 
-/* 앱(번들)은 capacitor://localhost(iOS)·https://localhost(Android) 출처에서 이 API 를 부릅니다. */
-const APP_ORIGINS = new Set(['https://eco-quest.kr', 'https://www.eco-quest.kr', 'capacitor://localhost', 'https://localhost', 'ionic://localhost']);
+/* 앱(번들)은 capacitor://localhost(iOS)·https://localhost(Android)·ionic://localhost·http://localhost(개발 빌드) 출처에서 이 API 를 부릅니다.
+   2027-01-01(1.2.0): WKWebView 'Load failed' 점검 — http://localhost 출처도 허용(앱은 androidScheme https 라 실제로는 https://localhost). */
+const APP_ORIGINS = new Set(['https://eco-quest.kr', 'https://www.eco-quest.kr', 'capacitor://localhost', 'https://localhost', 'ionic://localhost', 'http://localhost']);
 function allowCors(req, res) {
   const origin = String((req.headers && req.headers.origin) || '');
   if (APP_ORIGINS.has(origin)) {

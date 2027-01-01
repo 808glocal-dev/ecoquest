@@ -34,7 +34,8 @@
 // 2027-01-01: English(Puffstar) 기프티콘 교환 화면을 해외 기프트카드(Tremendous 8개국)로 분리 — gifticon.js(같은 주소 ?v=2) 내용 갱신·카탈로그에 8개국 allOffers 추가, 게이트 닫힘이면 교환 버튼 잠금 — CACHE v73.
 // 2027-01-01: 뽀송별 1.0.9 — 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구(앱에서만) — main.js v71, CACHE v74.
 // 2027-01-01: 뽀송별 1.1.0 A안 — Forest·토스 미니멀 UI 리뉴얼(밝은 하늘·프로스티드 화이트 글래스·숲녹색 CTA·플로팅 독·바텀시트) + 흑자 단가(광고 1회 2P·미션 2P·걸음 1/2P·초대 3P) — main.js v72, style.css v33, engine.js v28, ad-reward.js v4(같은 주소), steps-reward.js v1(같은 주소), invite.js v1(같은 주소), CACHE v75.
-const CACHE = 'pposong-live-v75-20270101-20270101';
+// 2027-01-01: 뽀송별 1.2.0 — 팀 걷기(최대 5명 합산·10k~50k 구간 +1P·광고 2배·박수) + 건강 앱 자동 연동 브리지(HealthKit·Health Connect, NATIVE-SETUP.md) + 자동 수확 자석 흡입·' +1' 수거 피드백 + 기프티콘 로딩 멈춤 수정(토큰 3.5초 타임아웃·finally) — main.js v74, style.css v34, engine.js v29, trash.js v4, gifticon.js v3, i18n.js v50, steps-reward.js v2, team-steps.js v1, steps-health.js v1, CACHE v76.
+const CACHE = 'pposong-live-v76-20270101-20270101';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

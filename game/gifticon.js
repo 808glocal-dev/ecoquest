@@ -15,6 +15,12 @@ export const GIFT_EXCHANGE = Object.freeze({
   apiUrl: 'https://eco-quest.kr/api/aicon-exchange',
   globalApiUrl: 'https://eco-quest.kr/api/tremendous-exchange',
   requestTimeoutMs: 30000,
+  /* 2027-01-01(1.2.0): iOS 1.0.8 에서 '기프티콘 목록을 불러오고 있어요…' 에서 멈추던 버그 —
+     Firebase 토큰 갱신(getIdToken)이 WKWebView 안에서 끝나지 않으면 요청 자체가 시작되지 않았습니다.
+     토큰은 최대 3.5초만 기다리고, 늦거나 실패하면 토큰 없이 catalog 를 진행합니다(서버가 비로그인 목록을 돌려줌). */
+  tokenTimeoutMs: 3500,
+  /* fetch 가 'Load failed'(WKWebView TypeError)로 끊기면 이만큼 뒤 한 번 자동으로 다시 보냅니다(2027-01-01 · 1.2.0). */
+  retryDelayMs: 400,
 });
 
 /* 지금 화면 언어 — i18n 이 <html lang> 을 ko|en 으로 맞춰 둡니다(game/i18n.js applyLanguage).
@@ -57,26 +63,66 @@ function openExternal(url) {
   try { window.open(url, '_blank', 'noopener'); } catch (e) { try { location.href = url; } catch (e2) { /* 무시 */ } }
 }
 
-async function postGift(user, body, apiUrl) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (user && typeof user.getIdToken === 'function') {
-    try { const token = await user.getIdToken(); if (token) headers.Authorization = 'Bearer ' + token; } catch (e) { /* 토큰 없이: catalog 만 열림 */ }
-  }
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* 무시 */ } }, GIFT_EXCHANGE.requestTimeoutMs) : null;
+/* promise 가 ms 안에 끝나지 않으면 fallback 으로 넘어갑니다(끝나지 않아도 타이머가 남지 않게 정리). */
+function withTimeout(promise, ms, fallback = null) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; clearTimeout(timer); resolve(v); };
+    const timer = setTimeout(() => finish(fallback), Math.max(1, Number(ms) || 1));
+    Promise.resolve(promise).then((v) => finish(v), () => finish(fallback));
+  });
+}
+/* Firebase 토큰 얻기 — 짧게만 기다립니다(멈춘 토큰 갱신에 화면이 갇히지 않게). 실패·시간 초과면 빈 문자열. */
+export async function getTokenWithTimeout(user, ms = GIFT_EXCHANGE.tokenTimeoutMs) {
+  if (!user || typeof user.getIdToken !== 'function') return '';
   try {
-    const res = await fetch(apiUrl || GIFT_EXCHANGE.apiUrl, {
-      method: 'POST', headers, body: JSON.stringify(body || {}),
-      ...(ctrl ? { signal: ctrl.signal } : {}),
-    });
+    const token = await withTimeout(Promise.resolve().then(() => user.getIdToken()), ms, '');
+    return typeof token === 'string' ? token : '';
+  } catch (e) { return ''; }
+}
+
+export async function postGift(user, body, apiUrl, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  const tokenMs = Number(opts.tokenTimeoutMs) > 0 ? Number(opts.tokenTimeoutMs) : GIFT_EXCHANGE.tokenTimeoutMs;
+  const token = await getTokenWithTimeout(user, tokenMs);
+  if (token) headers.Authorization = 'Bearer ' + token; /* 토큰을 못 얻으면 토큰 없이: catalog 는 비로그인으로도 열림 */
+  const timeoutMs = Number(opts.requestTimeoutMs) > 0 ? Number(opts.requestTimeoutMs) : GIFT_EXCHANGE.requestTimeoutMs;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* 무시 */ } }, timeoutMs) : null;
+  try {
+    let res;
+    try {
+      res = await fetch(apiUrl || GIFT_EXCHANGE.apiUrl, {
+        method: 'POST', headers, body: JSON.stringify(body || {}),
+        ...(ctrl ? { signal: ctrl.signal } : {}),
+      });
+    } catch (e) {
+      /* 2027-01-01(1.2.0): iOS WKWebView 는 연결이 끊기면 TypeError 'Load failed' 를 던집니다.
+         그 영어 원문 대신 친절한 한국어 안내로 바꾸고, loadGiftCatalog 가 한 번 자동 재시도합니다. */
+      if (e && (e.name === 'AbortError' || e.code === 20)) throw Object.assign(new Error('응답이 오지 않아요. 잠시 뒤 다시 시도해 주세요.'), { code: 'TIMEOUT' });
+      throw Object.assign(new Error('연결이 잠시 끊겼어요. 다시 불러와 주세요.'), { code: 'NETWORK', cause: e && e.message });
+    }
     let data = {}; try { data = await res.json(); } catch (e) { /* 본문 없음 */ }
     return { status: res.status, ok: !!res.ok, data: data && typeof data === 'object' ? data : {} };
   } finally { if (timer) clearTimeout(timer); }
 }
 
+function waitMs(ms) { return new Promise((r) => setTimeout(r, Math.max(1, Number(ms) || 1))); }
+
+/* 목록 요청은 연결이 한 번 끊겨도('Load failed') 짧게 쉬었다가 한 번 더 보냅니다. */
+async function postGiftWithRetry(user, body, apiUrl, opts = {}) {
+  const delayMs = Number(opts.retryDelayMs) > 0 ? Number(opts.retryDelayMs) : GIFT_EXCHANGE.retryDelayMs;
+  try { return await postGift(user, body, apiUrl, opts); }
+  catch (e) {
+    if (!e || e.code !== 'NETWORK' || opts.retry === false) throw e;
+    await waitMs(delayMs);
+    return postGift(user, body, apiUrl, opts);   /* 자동 재시도 1회 */
+  }
+}
+
 /* 상품 목록(+로그인했으면 내 포인트·사용량·교환 내역) */
-export async function loadGiftCatalog(user) {
-  const r = await postGift(user, { action: 'catalog' });
+export async function loadGiftCatalog(user, opts) {
+  const r = await postGiftWithRetry(user, { action: 'catalog' }, undefined, opts);
   if (!r.ok || !r.data.ok) throw Object.assign(new Error(r.data.error || '기프티콘 목록을 불러오지 못했어요.'), { status: r.status, code: r.data.code });
   return r.data;
 }
@@ -95,8 +141,8 @@ export async function reconcileGifts(user) {
 }
 
 /* 해외 기프트카드(Tremendous) 목록(+로그인했으면 내 포인트·사용량·최근 해외 교환) */
-export async function loadGlobalCatalog(user) {
-  const r = await postGift(user, { action: 'catalog' }, GIFT_EXCHANGE.globalApiUrl);
+export async function loadGlobalCatalog(user, opts) {
+  const r = await postGiftWithRetry(user, { action: 'catalog' }, GIFT_EXCHANGE.globalApiUrl, opts);
   if (!r.ok || !r.data.ok) throw Object.assign(new Error(r.data.error || 'Could not load overseas gift cards.'), { status: r.status, code: r.data.code });
   return r.data;
 }
@@ -230,10 +276,14 @@ export function mountGiftExchange(container, deps = {}) {
       const d = await loadGiftCatalog(currentUser());
       state.data = d; state.loadError = '';
     } catch (e) {
-      state.loadError = (e && e.message) || '기프티콘 목록을 불러오지 못했어요.';
+      state.loadError = (e && e.code === 'NETWORK') ? '연결이 잠시 끊겼어요. 다시 불러와 주세요.'
+        : (e && e.code === 'TIMEOUT') ? '응답이 오지 않아요. 잠시 뒤 다시 시도해 주세요.'
+        : (e && e.message) || '기프티콘 목록을 불러오지 못했어요.';
+    } finally {
+      /* 어떤 일이 있어도 로딩에서 빠져나와 [다시 불러오기] 를 보여 줍니다(2027-01-01 · 1.2.0). */
+      state.loading = false;
+      render();
     }
-    state.loading = false;
-    render();
   }
 
   async function doRedeem(product) {
@@ -441,10 +491,14 @@ export function mountGlobalGiftExchange(container, deps = {}) {
       const d = await loadGlobalCatalog(currentUser());
       state.data = d; state.loadError = '';
     } catch (e) {
-      state.loadError = (e && e.message) || L('해외 기프트카드 정보를 불러오지 못했어요.', 'Could not load overseas gift card information.');
+      state.loadError = (e && e.code === 'NETWORK') ? L('연결이 잠시 끊겼어요. 다시 불러와 주세요.', 'The connection dropped for a moment. Please try again.')
+        : (e && e.code === 'TIMEOUT') ? L('응답이 오지 않아요. 잠시 뒤 다시 시도해 주세요.', 'No response. Please try again in a moment.')
+        : (e && e.message) || L('해외 기프트카드 정보를 불러오지 못했어요.', 'Could not load overseas gift card information.');
+    } finally {
+      /* 실패해도 반드시 로딩을 끝내고 [다시 불러오기] 를 보여 줍니다(2027-01-01 · 1.2.0). */
+      state.loading = false;
+      render();
     }
-    state.loading = false;
-    render();
   }
 
   async function doRedeem(offer) {

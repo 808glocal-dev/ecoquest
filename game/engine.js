@@ -405,14 +405,14 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType} from './trash.js?v=3';
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint} from './trash.js?v=4';
 /* 2026-12-28 — 지금은 별 하나(초록숨별)만 연다. 다른 별은 나중에 하나씩. */
 const OPEN_WORLD_IDS=['forest'];
 const openWorldIndices=()=>OPEN_WORLD_IDS.map(id=>WORLDS.findIndex(w=>w.id===id)).filter(i=>i>=0);
 const isWorldOpen=i=>OPEN_WORLD_IDS.includes(WORLDS[i]?.id);
 export {WORLDS,OPEN_WORLD_IDS};
 export class WorldEngine {
- constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
+ constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -530,7 +530,7 @@ void main(){
  }
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
-  this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
+  this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;if(this.suction)this.suction.clear();this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
   this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
   const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
   this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
@@ -671,11 +671,69 @@ void main(){
  pickTrash(key){
   const item=this.trash.find(t=>t.key===key);
   if(!item)return null;
+  if(this.suction)this.suction.delete(key);
   this.trash=this.trash.filter(t=>t.key!==key);
   this.objects=this.objects.filter(o=>o.trashKey!==key);
   this.trashPicked.add(key);
   this.cb.onTrashPicked?.(item);
   return item;
+ }
+ /* ── 자동 수확 자석 흡입(2027-01-01 · 1.2.0) ──────────────────────────────
+    setAutoHarvest(true) 일 때만 반경(TRASH_MAGNET.radius) 안 쓰레기가 토끼·가방 쪽으로
+    휘어 들어가고(가속), 다다르면 그 자리에서 pickTrash → main.js 가 +1·수거 칸·가방을 톡 띄웁니다.
+    false 로 끄면 끌려오던 쓰레기는 제자리·원래 크기로 돌아가고, 그 밖의 동작은 없습니다(광고 호출 없음). */
+ setAutoHarvest(on){
+  const next=!!on;
+  if(this.autoHarvest===next)return;
+  this.autoHarvest=next;
+  if(!next)this.cancelSuction();
+ }
+ /* 광고가 화면에 떠 있는 동안: 세계를 멈춰 자동 수확 자석 흡입·수거(밟기 포함)를 하지 않습니다(뒤에서 미리 빨아들이지 않음). */
+ setAdPaused(on){this.adPaused=!!on}
+ /* 광고를 보고 돌아온 직후 '슝슝' 몰려오는 순간 — 2.6초 동안 넓은 반경(TRASH_MAGNET.burstRadius)에서 한꺼번에 빨아들입니다. */
+ startMagnetBurst(ms=2600){this.magnetBurstUntil=this.now+Math.max(0,Number(ms)||0)/1000}
+ cancelSuction(){
+  if(!this.suction||!this.suction.size)return;
+  for(const s of this.suction.values()){
+   for(const pt of s.parts){pt.o.pos=[...pt.p0];pt.o.size=[...pt.size0]}
+   const it=this.trash.find(t=>t.key===s.key);if(it)it.sucking=false;
+  }
+  this.suction.clear();
+ }
+ beginSuction(item){
+  if(!item||item.sucking||!this.suction||this.suction.has(item.key))return false;
+  const parts=this.objects.filter(o=>o.trashKey===item.key);
+  if(!parts.length)return false;
+  const base=this.ground(item.x,item.z);
+  const p0=parts.map(o=>({o,dx:o.pos[0]-item.x,dy:o.pos[1]-base,dz:o.pos[2]-item.z,p0:[...o.pos],size0:[...o.size]}));
+  const dist=Math.hypot(item.x-this.avatar.x,item.z-this.avatar.z);
+  item.sucking=true;
+  this.suction.set(item.key,{key:item.key,t:0,dur:magnetDuration(dist),from:[item.x,base,item.z],parts:p0,side:((item.x*7+item.z*3)%2<0?-1:1)});
+  return true;
+ }
+ updateSuction(dt){
+  if(!this.suction||!this.suction.size)return;
+  const a=this.avatar,ag=this.ground(a.x,a.z),to=[a.x,ag+.95,a.z];
+  for(const s of [...this.suction.values()]){
+   s.t+=dt;const p=Math.min(1,s.t/s.dur);
+   const m=magnetPoint(s.from,to,p,s.side,TRASH_MAGNET);
+   for(const pt of s.parts){
+    const o=pt.o;
+    o.pos[0]=m.x+pt.dx*m.scale;o.pos[1]=m.y+pt.dy*m.scale;o.pos[2]=m.z+pt.dz*m.scale;
+    o.size[0]=pt.size0[0]*m.scale;o.size[1]=pt.size0[1]*m.scale;o.size[2]=pt.size0[2]*m.scale;
+   }
+   if(p>=1){
+    this.suction.delete(s.key);
+    const item=this.trash.find(t=>t.key===s.key);
+    this.spawnPickBurst(a.x,ag+.72,a.z);
+    if(item)this.pickTrash(s.key);
+   }
+  }
+ }
+ /* 가방에 쏙 들어온 순간의 반짝 링·파티클 */
+ spawnPickBurst(x,y,z){
+  for(let k=0;k<6;k++){const ang=k*1.047+this.now*2;this.addFx('sphere',[x+Math.sin(ang)*.22,y+Math.cos(ang)*.16,z+Math.cos(ang)*.22],[.075,.075,.075],0xd8f7c8,.42+k*.04,{fxKind:'rise'});}
+  this.addFx('cone',[x,y-.42,z],[.95,.32,.95],0xbef0c9,.42,{fxKind:'ring',fxSize0:[.95,.32,.95]});
  }
  /* 화면(main.js)이 기기에 저장해 둔 진행을 엔진에 알려 줄 때 */
  /* 토끼 자동 산책 빠른 걸음(1.0.4): 이 시각까지 걷기 속도를 1.75배로 — 광고 보고 10분 동안 */
@@ -686,6 +744,7 @@ void main(){
   this.respawnTrash();
  }
  respawnTrash(){
+  if(this.suction)this.suction.clear();
   this.trash=[];this.objects=this.objects.filter(o=>!o.trashKey);
   if(this.mode!=='land'||!this.chunks.size)return;
   for(const key of this.chunks.keys()){const [cx,cz]=key.split(',').map(Number);this.addTrashForChunk(cx,cz,key)}
@@ -695,6 +754,7 @@ void main(){
   if(!this.w||!this.h||!this.trash.length)return null;
   let best=null;
   for(const t of this.trash){
+   if(t.sucking)continue;
    const p=this.project([t.x,this.ground(t.x,t.z)+.3,t.z]);
    if(!p)continue;
    const d=Math.hypot(p.x-x,p.y-y);
@@ -710,6 +770,7 @@ void main(){
   this.objects=this.objects.filter(o=>!o.chunkKey||wanted.has(o.chunkKey));
   this.stations=this.stations.filter(st=>st.chunkKey?!wanted.has(st.chunkKey):(st.kind!=='collect'||wanted.has(st.collectKey.split(':').slice(1).join(','))));
   this.trash=(this.trash||[]).filter(t=>wanted.has(t.chunkKey));
+  if(this.suction&&this.suction.size)for(const k of [...this.suction.keys()])if(!this.trash.some(t=>t.key===k))this.suction.delete(k);
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const x=ccx+dx,z=ccz+dz,key=`${x},${z}`;if(!this.chunks.has(key))this.makeChunk(x,z,ccx,ccz)}
  }
  placeFacilities(){
@@ -1029,7 +1090,7 @@ void main(){
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
  sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
-  this.now+=dt;this.updateFx(dt);this.updateButterflies();
+  this.now+=dt;if(this.adPaused)return;this.updateFx(dt);this.updateButterflies();
   for(const o of this.objects)if(o.pulse)o.pos[1]=o.baseY+Math.sin(this.now*1.7+o.pos[0]*.3)*.13;
   // 요정은 천천히 떠다니고, 잡힌 직후에는 잠깐 더 신나게 반짝입니다.
   const cheer=this.faerieCheer&&this.now<this.faerieCheer.until?this.faerieCheer:null;
@@ -1094,8 +1155,14 @@ void main(){
   }
   if(this.avatarShadow){const sh=this.avatarShadow;sh.pos[0]=a.x;sh.pos[1]=this.ground(a.x,a.z)+.05;sh.pos[2]=a.z;sh.spin=a.angle}
   if(this.horizonObj){this.horizonObj.pos[0]=a.x;this.horizonObj.pos[2]=a.z}
-  /* 밟으면 자동으로 주워집니다. */
-  if(this.trash&&this.trash.length){const hit=this.trash.find(t=>Math.hypot(t.x-a.x,t.z-a.z)<1.45);if(hit)this.pickTrash(hit.key)}
+  /* 자동 수확이 켜져 있으면 반경 안 쓰레기가 가방 쪽으로 자석처럼 빨려 들어옵니다(꺼짐이면 이 블록은 건너뜀). */
+  if(this.autoHarvest&&this.trash&&this.trash.length){
+   const magR=this.now<this.magnetBurstUntil?TRASH_MAGNET.burstRadius:TRASH_MAGNET.radius;
+   for(const t of this.trash){if(t.sucking)continue;if(Math.hypot(t.x-a.x,t.z-a.z)<=magR)this.beginSuction(t)}
+  }
+  this.updateSuction(dt);
+  /* 밟으면 자동으로 주워집니다(빨려오는 중인 쓰레기는 도착할 때 한 번만 수거). */
+  if(this.trash&&this.trash.length){const hit=this.trash.find(t=>!t.sucking&&Math.hypot(t.x-a.x,t.z-a.z)<1.45);if(hit)this.pickTrash(hit.key)}
   if(this.earthObj){this.earthObj.pos[0]=a.x+44;
     this.earthObj.pos[1]=this.ground(a.x,a.z)+38;
     this.earthObj.pos[2]=a.z-110;}

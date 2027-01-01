@@ -54,12 +54,14 @@ test('OFF 클릭(그리고 ON 클릭)은 광고 함수를 0회 부른다 — 핸
     runHarvestBoost() { adCalls++; },
     hudAd() { adCalls++; },
   };
+  /* 2027-01-01(1.2.0): 켜면 엔진이 반경 안 쓰레기를 자석처럼 빨아들이도록 engine.setAutoHarvest(켜짐/꺼짐)를 부릅니다. */
+  const engine = { calls: [], setAutoHarvest(v) { this.calls.push(v); } };
   const run = new Function(
-    'autoWalkState', 'writeAutoWalk', 'notify', 'renderAutoWalkUI', 'autoWalkTick',
+    'autoWalkState', 'writeAutoWalk', 'notify', 'renderAutoWalkUI', 'autoWalkTick', 'engine',
     'watchAdAndClaim', 'showRewardedAd', 'runHarvestBoost', 'hudAd',
     src + '\ntoggleAutoWalk();'
   );
-  const callToggle = () => run(state, () => { saved++; }, (m) => notes.push(m), () => { renders++; }, () => { ticks++; }, spies.watchAdAndClaim, spies.showRewardedAd, spies.runHarvestBoost, spies.hudAd);
+  const callToggle = () => run(state, () => { saved++; }, (m) => notes.push(m), () => { renders++; }, () => { ticks++; }, engine, spies.watchAdAndClaim, spies.showRewardedAd, spies.runHarvestBoost, spies.hudAd);
 
   /* ① 켜짐 → 끄기(대표가 지적한 'OFF 해도 광고' 경우) */
   callToggle();
@@ -67,6 +69,7 @@ test('OFF 클릭(그리고 ON 클릭)은 광고 함수를 0회 부른다 — 핸
   assert.equal(adCalls, 0, '끌 때 광고 호출 0회');
   assert.equal(saved, 1, '꺼진 상태를 기기에 저장');
   assert.equal(notes[0], '자동 수확을 껐어요.', '조용히 꺼졌다고만 알려 줍니다');
+  assert.deepEqual(engine.calls, [false], '끄면 엔진의 자석 흡입도 꺼집니다');
   assert.equal(ticks, 1, '자동 산책 타이머를 한 번 확인');
   assert.equal(renders, 1, '버튼·카드 표시를 다시 그림');
 
@@ -74,7 +77,8 @@ test('OFF 클릭(그리고 ON 클릭)은 광고 함수를 0회 부른다 — 핸
   callToggle();
   assert.equal(state.on, true, '다시 누르면 켜져야 합니다');
   assert.equal(adCalls, 0, '켤 때도 광고 호출 0회');
-  assert.equal(notes[1], '⏳ 자동 수확을 켰어요. 토끼가 쓰레기를 주우러 다녀요.');
+  assert.equal(notes[1], '⏳ 자동 수확을 켰어요. 쓰레기가 토끼 가방으로 자석처럼 빨려와요.');
+  assert.deepEqual(engine.calls, [false, true], '켜면 엔진의 자석 흡입이 켜집니다');
 });
 
 test('광고는 사용자가 명시적으로 누른 버튼에서만 불러온다 — 지갑의 자동 수확 카드 하나', () => {

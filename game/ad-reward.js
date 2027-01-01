@@ -3,6 +3,7 @@
    · 포인트를 주는 곳(2027-01-01 흑자 단가 · 1P = 1원): ① 미션 사진 인증 완료(기본 2P, 서버 ecoquest/api/pposong-verify.js)
      ② 보상형 광고 1회 시청(2P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 2P + 3시간, 1시간마다 +1P 자동 적립 = 한 번에 최대 5P)
    · 미션 2배: 인증 후 광고를 보면 +2P 더(총 4P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요(광고 보상 2P).
+   · 쓰레기 줍깅 한 바퀴(10/10) 완주: '광고 보고 +2P 받기' → 광고 시청·종료 뒤 +2P(kind 'trash', 하루 3회).
    · 흑자 단가 근거: 2027-01-01 AdMob 실측 보상형 1회당 약 15~16원(US$0.011) → 광고 1회 지급은 최대 5P(부스트 포함)로 묶어 순이익을 남깁니다.
      광고 1회로 5P를 넘겨 주는 자리는 없습니다(포인트 적립 코드 전수 점검).
    · 전자영수증(내 지갑)에는 우리 포인트를 얹지 않습니다(기술원 10원 제도 그대로).
@@ -38,7 +39,10 @@ export const AD_REWARD = Object.freeze({
      enabled: true 로 바꾸면 켜집니다. 지금은 광고 단위가 없어 꺼져 있고, 빈도 제한은 4시간에 한 번·하루 첫 진입 위주입니다.
      (뽀송별 본앱에는 잠금화면 광고를 넣지 않습니다 — Google Play 정책상 별도 잠금화면 전용 앱이 필요해요.) */
   appOpen: { enabled: false, adUnitId: { android: '', ios: '' }, minIntervalMs: 4 * 60 * 60 * 1000 },
-  trashAdBonus: { afterPicks: 5, finishRound: true }, // 쓰레기 5개 주웠을 때·한 바퀴(10개) 다 주웠을 때 보상형 광고 자리
+  /* 2027-01-01(1.2.0) 사용자 확정: 쓰레기 줍깅 한 바퀴(10/10)를 다 주우면 '광고 보고 +2P 받기' 버튼 →
+     광고를 끝까지 보고 닫힌 뒤에만 서버(kind:'trash')가 +2P 적립. 하루 3회까지(일반 광고 5회 한도와 따로).
+     1P=1원 흑자 단가 — 광고 1회 지급 2P (광고 1회 수익권 안). 서버 pposong-ad-reward.js REWARD.trashRound* 와 같은 값. */
+  trashRoundReward: { points: 2, dailyMax: 3 },
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -101,6 +105,7 @@ function newClaimId() {
 let rewardStatus = {
   known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
+  trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
   boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
 };
 const statusListeners = new Set();
@@ -117,6 +122,17 @@ function applyServer(r, user) {
     dailyLimit: Number(r.dailyLimit) || AD_REWARD.dailyLimit,
     remaining: r.remaining != null ? Math.max(0, Number(r.remaining)) : Math.max(0, AD_REWARD.dailyLimit - todayCount),
     pointsPerAd: Number(r.pointsPerAd) || AD_REWARD.pointsPerAd,
+    /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴 보상(+2P · 하루 3회) 현황 — 서버 peek 응답 */
+    trashRound: (() => {
+      const t = r.trashRound && typeof r.trashRound === 'object' ? r.trashRound : {};
+      const dailyMax = Number(t.dailyMax) || AD_REWARD.trashRoundReward.dailyMax;
+      const todayCount = Math.max(0, Number(t.todayCount) || 0);
+      return {
+        points: Number(t.points) || AD_REWARD.trashRoundReward.points,
+        dailyMax, todayCount,
+        remaining: t.remaining != null ? Math.max(0, Number(t.remaining)) : Math.max(0, dailyMax - todayCount),
+      };
+    })(),
     boost: {
       active: !!b.active, since: Number(b.since) || 0, until: Number(b.until) || 0,
       ticks: Number(b.ticks) || 0, maxTicks: Number(b.maxTicks) || 0,
@@ -325,6 +341,21 @@ export async function showAppOpenAd(deps = {}) {
   }
 }
 
+/* ── 광고가 화면에 떠 있는 동안 표시(2027-01-01 · 1.2.0) ────────────────────
+   사용자 지시: "광고 끝나면 그렇게 보여줘. 광고 돌때 그렇게 하지말고."
+   → 광고 재생 중에는 자동 수확 자석 흡입·수거를 멈추고(뒤에서 미리 빨아들이지 않음),
+     광고가 닫혀 보상이 확정되면(rewarded:true) 화면 쪽이 자석 연출을 시작합니다. */
+let adPlaying = false;
+const adPlayingListeners = new Set();
+export function isAdPlaying() { return adPlaying; }
+export function onAdPlayingChange(fn) { adPlayingListeners.add(fn); return () => adPlayingListeners.delete(fn); }
+function setAdPlaying(on, info) {
+  const next = !!on;
+  if (adPlaying === next) return;
+  adPlaying = next;
+  adPlayingListeners.forEach(fn => { try { fn(next, info || {}); } catch (e) { /* 무시 */ } });
+}
+
 /* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */
 export async function showRewardedAd(deps = {}) {
   if (!adRewardAvailable()) { say(deps, '광고 보상은 뽀송별 앱(안드로이드·아이폰)에서 볼 수 있어요.'); return { ok: false, reason: 'unavailable' }; }
@@ -346,8 +377,14 @@ export async function showRewardedAd(deps = {}) {
           throw e;
         }
       }
-      try { await P.showRewardVideoAd(); shown = true; }
+      try {
+        setAdPlaying(true, { rewarded: false });   /* 광고 시작: 화면 연출(자석 흡입 등) 일시 정지 */
+        await P.showRewardVideoAd();
+        shown = true;
+        setAdPlaying(false, { rewarded: true });   /* 광고가 닫히고 보상 확정 → 이제 화면 연출 시작 */
+      }
       catch (e) {
+        setAdPlaying(false, { rewarded: false });
         const code = String((e && e.code) || ''), msg = String((e && e.message) || '');
         if (code === 'REWARDED_AD_CANCELLED' || /cancel/i.test(code + ' ' + msg)) {
           say(deps, '광고를 끝까지 보면 포인트를 받을 수 있어요.');
@@ -419,7 +456,7 @@ export async function refreshRewardStatus(user, deps = {}) {
   } catch (e) { return null; }
 }
 
-/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' */
+/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' | 'trash' */
 export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
   const ad = await showRewardedAd(deps);
   if (!ad.ok) return ad;

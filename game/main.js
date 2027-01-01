@@ -1,10 +1,10 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow} from './i18n.js?v=49';
+import {initI18n,langRow,getLang} from './i18n.js?v=50';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=28'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=29'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -12,13 +12,13 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=29';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=4';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=4';
+import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=5';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
-import {mountStepsPanel,STEP_REWARD} from './steps-reward.js?v=1';
+import {mountStepsPanel,STEP_REWARD,initHealthAutoSync} from './steps-reward.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
-import {mountGiftExchange} from './gifticon.js?v=2';
+import {mountGiftExchange} from './gifticon.js?v=3';
 /* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,7 +222,21 @@ function trashModeChanged(mode){
  btn.hidden=mode!=='land';
  if(mode!=='land')return;
  engine?.setTrashHunt?.(currentTrashHunt());
+ try{engine?.setAutoHarvest?.(autoWalkState.on)}catch(e){}
  renderTrashHud();
+}
+/* 2027-01-01(1.2.0): 쓰레기를 주우면 수거 칸 위로 '+1' 배지가 톡 튀고, 수거 칸·가방 도크가 함께 부풀어 오릅니다. */
+function pulseTrashPickup(type){
+ const host=el('world')||document.body;
+ const badge=document.createElement('div');
+ badge.className='trash-plus';badge.setAttribute('aria-hidden','true');
+ badge.textContent='+1'+(type&&type.emoji?' '+type.emoji:'');
+ const hud=el('trashHud');
+ if(hud){const r=hud.getBoundingClientRect();badge.style.left=(r.left+r.width/2)+'px';badge.style.top=(r.top-4)+'px'}
+ host.append(badge);
+ setTimeout(()=>badge.remove(),900);
+ const bagDock=document.querySelector('#side .dock[data-panel="bag"]');
+ if(bagDock){bagDock.classList.remove('bump');void bagDock.offsetWidth;bagDock.classList.add('bump');setTimeout(()=>bagDock.classList.remove('bump'),520)}
 }
 function handleTrashPicked(item){
  const {hunt,added,completed,type}=pickFromHunt(currentTrashHunt(),item);
@@ -230,10 +244,10 @@ function handleTrashPicked(item){
  saveCurrentTrashHunt(hunt);
  fireTrashHook('onPickup',item,hunt);
  const btn=el('trashHud');
- if(btn){btn.classList.add('pop');clearTimeout(handleTrashPicked.popTimer);handleTrashPicked.popTimer=setTimeout(()=>btn.classList.remove('pop'),520)}
+ if(btn){btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');clearTimeout(handleTrashPicked.popTimer);handleTrashPicked.popTimer=setTimeout(()=>btn.classList.remove('pop'),720)}
+ pulseTrashPickup(type);
  renderTrashHud();
- /* 2026-12-29: 쓰레기 5개를 주우면 보상형 광고 자리를 한 번 보여 줍니다(같은 바퀴에 한 번). */
- if(!completed&&hunt.count===AD_REWARD.trashAdBonus.afterPicks)offerTrashAd('쓰레기 5개');
+ /* 2027-01-01(1.2.0) 사용자 확정: 광고 보상 버튼은 한 바퀴(10/10)를 다 주웠을 때만 — '광고 보고 +2P 받기'. */
  if(completed){finishTrashRound(hunt);return}
  notify(`${type?type.emoji+' '+withEul(type.name):'쓰레기를'} 주웠어요 · ${hunt.count}/${TRASH_TARGET}`);
 }
@@ -243,8 +257,8 @@ function finishTrashRound(hunt){
  const result={worldId,round:hunt.round,count:hunt.count,total:hunt.total,byType:{...hunt.byType},done:hunt.done+1,at:Date.now()};
  fireTrashHook('onRoundComplete',result);
  try{pingSound()}catch(e){}
- /* 2026-12-29: 한 바퀴(10개)를 다 주웠을 때도 보상형 광고 자리를 한 번 보여 줍니다. */
- if(AD_REWARD.trashAdBonus.finishRound)offerTrashAd('한 바퀴');
+ /* 2027-01-01(1.2.0): 한 바퀴(10/10) 완주 → '광고 보고 +2P 받기' 버튼. 광고를 시청·종료한 뒤에만 +2P 적립. */
+ offerTrashRoundReward();
  notify(`🎉 ${engine?.world?.name||'이 별'}의 쓰레기 ${TRASH_TARGET}개를 다 주웠어요!`);
  const next=nextHunt(hunt);
  saveCurrentTrashHunt(next);
@@ -268,6 +282,9 @@ function writeAutoWalk(v){try{localStorage.setItem(AUTO_WALK_KEY,JSON.stringify(
 let autoWalkState=readAutoWalk(),autoWalkUI=null;
 function autoWalkFastLeft(){return Math.max(0,autoWalkState.fastUntil-Date.now())}
 function syncAutoWalkSpeed(){try{engine?.setFastWalk?.(autoWalkState.fastUntil)}catch(e){}}
+/* 2027-01-01(1.2.0): 광고가 화면에 떠 있는 동안 자동 수확 자석 흡입·수거를 멈춥니다("광고 돌때 그렇게 하지말고").
+   광고가 닫혀 보상이 확정되면(rewarded) 켜져 있던 자동 수확이 주변 쓰레기를 슝슝 빨아들이기 시작합니다. */
+try{onAdPlayingChange((playing,info)=>{try{engine?.setAdPaused?.(!!playing)}catch(e){}if(!playing&&info&&info.rewarded&&autoWalkState.on){try{engine?.setAutoHarvest?.(true);engine?.startMagnetBurst?.()}catch(e){}}})}catch(e){}
 /* 2026-12-27: 자동 산책 켜기/끄기를 미션 패널 안까지 들어가지 않고 바로 누르게 합니다.
    2026-12-29(대표 지시): 바깥 이름을 '🐰 오토'로 줄이고 🪐 우주로 옆(상단 왼쪽)에 두며, 켜짐은 .accent 강조로 보여 줍니다. */
 /* 별 위 왼쪽(#landBar)의 단 하나뿐인 자동 컨트롤 '⏳ 자동 수확'. 켜짐/꺼짐만 보여 줍니다. */
@@ -276,12 +293,14 @@ function updateAutoWalkHud(){
  btn.textContent=autoWalkState.on?'⏳ 자동 수확 중':'⏳ 자동 수확';
  btn.classList.toggle('accent',!!autoWalkState.on);
  btn.setAttribute('aria-pressed',autoWalkState.on?'true':'false');
- btn.title='켜 두면 토끼가 쓰레기를 주워요. 광고 부스트는 지갑의 자동 수확 카드에서 켜요.';
+ btn.title='켜 두면 주변 쓰레기가 토끼 가방으로 자석처럼 빨려와요. 광고 부스트는 지갑의 자동 수확 카드에서 켜요.';
 }
 /* 토글: 광고를 절대 부르지 않습니다(2027-01-01 대표 지시 — 끌 때도, 켤 때도 광고가 뜨면 안 됨). */
 function toggleAutoWalk(){
  autoWalkState.on=!autoWalkState.on;writeAutoWalk(autoWalkState);
- notify(autoWalkState.on?'⏳ 자동 수확을 켰어요. 토끼가 쓰레기를 주우러 다녀요.':'자동 수확을 껐어요.');
+ /* 자동 수확을 켜면 엔진이 반경 안 쓰레기를 토끼 가방으로 자석처럼 빨아들입니다. 끄면 끌려오던 쓰레기는 제자리로 돌아갑니다(광고 호출 없음). */
+ try{engine?.setAutoHarvest?.(autoWalkState.on)}catch(e){}
+ notify(autoWalkState.on?'⏳ 자동 수확을 켰어요. 쓰레기가 토끼 가방으로 자석처럼 빨려와요.':'자동 수확을 껐어요.');
  renderAutoWalkUI();autoWalkTick();
 }
 function renderAutoWalkUI(){
@@ -305,6 +324,8 @@ async function runAutoWalkFast(deps){
   popReward(`+${got}P! 🐰 빠른 산책`, `${AD_REWARD.autoWalkBoost.minutes}분 동안 산책 속도 ${AD_REWARD.autoWalkBoost.speed}배`);
   notify(`토끼가 ${AD_REWARD.autoWalkBoost.minutes}분 동안 빠르게 걸어요!`);
   if(!autoWalkState.on){autoWalkState.on=true;writeAutoWalk(autoWalkState);notify('토끼 자동 산책도 함께 켰어요.')}
+  /* 광고 보상 확정 뒤 화면으로 돌아오면 주변 쓰레기를 자석처럼 빨아들입니다. */
+  try{engine?.setAdPaused?.(false);engine?.setAutoHarvest?.(true);engine?.startMagnetBurst?.()}catch(e){}
  }
  renderAutoWalkUI();
 }
@@ -314,7 +335,7 @@ function mountAutoWalkCard(box){
  if(!box)return;
  const card=makeElement('div','item reward-card auto-card');
  card.append(makeElement('strong','','⏳ 자동 수확'));
- card.append(makeElement('small','',`켜 두면 토끼가 이 별의 쓰레기를 알아서 찾아가 주워요. 앱에서 광고를 보면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요(광고 한 번에 최대 ${AD_REWARD.pointsPerAd+AD_REWARD.boost.hours*AD_REWARD.boost.pointsPerHour}P).`));
+ card.append(makeElement('small','',`켜 두면 토끼가 이 별의 쓰레기를 알아서 찾아가고, 가까이 가면 쓰레기가 토끼 가방으로 자석처럼 빨려와요. 앱에서 광고를 보면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요(광고 한 번에 최대 ${AD_REWARD.pointsPerAd+AD_REWARD.boost.hours*AD_REWARD.boost.pointsPerHour}P).`));
  const meta=makeElement('small','','');meta.className='reward-co2';
  const row=makeElement('div','row');
  const toggle=makeButton('자동 수확 켜기',toggleAutoWalk,{className:'primary'});
@@ -330,14 +351,22 @@ function mountAutoWalkCard(box){
 /* 자동 수확 부스트 — 사용자가 '📺 광고 보고 3시간 부스트 켜기/연장'을 눌렀을 때만 광고를 부릅니다. */
 async function runHarvestBoost(){
  const res=await watchAdAndClaim('boost',rewardDeps);
- if(res&&res.ok){const got=Number((res.result||{}).granted)||AD_REWARD.pointsPerAd;popReward(`+${got}P! ⏳ 자동 수확 시작`,`${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P`);notify(`자동 수확 부스트를 켰어요! ${AD_REWARD.boost.hours}시간 동안 별빛 포인트가 저절로 쌓여요.`)}
+ if(res&&res.ok){
+  const got=Number((res.result||{}).granted)||AD_REWARD.pointsPerAd;
+  popReward(`+${got}P! ⏳ 자동 수확 시작`,`${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P`);
+  notify(`자동 수확 부스트를 켰어요! ${AD_REWARD.boost.hours}시간 동안 별빛 포인트가 저절로 쌓여요.`);
+  /* 광고가 닫혀 보상이 확정된 지금: 자동 수확을 켜고 화면으로 돌아오자마자 주변 쓰레기를 자석처럼 빨아들입니다. */
+  if(!autoWalkState.on){autoWalkState.on=true;writeAutoWalk(autoWalkState)}
+  try{engine?.setAdPaused?.(false);engine?.setAutoHarvest?.(true);engine?.startMagnetBurst?.()}catch(e){}
+ }
  refreshRewardStatus(getSession().user,rewardDeps);renderAutoWalkUI();
 }
 function autoWalkTick(){
+ if(isAdPlaying())return;   /* 광고 재생 중에는 자동 수확(자석 흡입·수거)을 멈춥니다 */
  if(!autoWalkState.on||worldMode!=='land'||!engine||engine.mode!=='land')return;
  if(engine.destination)return;
  const a=engine.avatar;let best=null,bestD=Infinity;
- for(const t of engine.trash||[]){const d=Math.hypot(t.x-a.x,t.z-a.z);if(d<bestD){bestD=d;best=t}}
+ for(const t of engine.trash||[]){if(t.sucking)continue;const d=Math.hypot(t.x-a.x,t.z-a.z);if(d<bestD){bestD=d;best=t}}
  if(best&&bestD<90){engine.destination={x:best.x,z:best.z};if(a.sit||a.seatId!=null){a.sit=false;a.seat=0;a.seatId=null}}
 }
 setInterval(()=>{autoWalkTick();if(autoWalkUI&&panelKind)renderAutoWalkUI()},700);
@@ -1568,7 +1597,7 @@ el('musicBtn').onclick=musicToggle;el('panelClose').onclick=closePanel;
 function openRankPage(){try{closePanel()}catch(e){}openSitePath('/rank')}
 const friendScreens={friends:()=>renderFriends(),intro:renderIntroScreen,share:renderShareScreen,sound:renderSoundScreen,visibility:renderVisibilityScreen,account:openAccountOrLogin};
 if(el('trashHud'))el('trashHud').onclick=openTrashPanel;el('loginBtn').onclick=openAccountOrLogin;
-const rewardDeps={makeElement,makeButton,makeParagraph,notify,getSession,fetchProfile,ensureGuestSession,login};
+const rewardDeps={makeElement,makeButton,makeParagraph,notify,getSession,fetchProfile,ensureGuestSession,login,getLang};
 /* 2027-01-01 1.1.0: 별 위 자동 컨트롤은 '⏳ 자동 수확' 하나뿐입니다(#boostBtn).
    누르면 켜기/끄기만 조용히 바뀌고 광고는 부르지 않아요(끌 때도, 켤 때도 광고 없음).
    광고는 지갑의 자동 수확 카드 안 '📺 광고 보고 3시간 부스트 켜기/연장'을 눌렀을 때만 불러요(runHarvestBoost). */
@@ -1583,15 +1612,42 @@ function updateQuickButtons(){updateAutoWalkHud();renderAutoWalkUI()}
 /* 2026-12-29: 자연스러운 지점(쓰레기 5개·한 바퀴, 걸음 목표)에서 보상형 광고 한 번을 권합니다.
    앱에서만 보이고, 하루 5회 한도는 서버(adClaims)가 셉니다. 45초 뒤 저절로 숨습니다. */
 let adOfferTimer=null,trashAdKey='';
-function showAdOffer(text){const b=el('adOfferBtn');if(!b)return;b.textContent=text;b.hidden=false;clearTimeout(adOfferTimer);adOfferTimer=setTimeout(()=>{b.hidden=true},45000)}
+function showAdOffer(text,ms=45000){const b=el('adOfferBtn');if(!b)return;b.textContent=text;b.hidden=false;clearTimeout(adOfferTimer);adOfferTimer=setTimeout(()=>{b.hidden=true},ms)}
 function hideAdOffer(){const b=el('adOfferBtn');if(b)b.hidden=true;clearTimeout(adOfferTimer)}
-function offerTrashAd(label){
- const h=currentTrashHunt(),key=`${trashWorldId()}:${h.round}:${label}`;
- if(trashAdKey===key)return;trashAdKey=key;
- if(adRewardAvailable())showAdOffer(`📺 광고 보고 +${AD_REWARD.pointsPerAd}P 받기`);
- else notify(`🗑️ ${label} 주웠어요! 앱에서 광고를 보면 +${AD_REWARD.pointsPerAd}P 보너스를 받을 수 있어요.`);
+/* 2027-01-01(1.2.0) 사용자 확정: 쓰레기 줍깅 한 바퀴(10/10) 완주 → '광고 보고 +2P 받기' 버튼(#adOfferBtn).
+   광고를 끝까지 보고 창이 닫힌 뒤에만 서버(kind:'trash')가 +2P를 적립합니다(하루 3회 · 일반 광고 5회 한도와 따로). */
+function trashRoundRemaining(){
+ const st=getRewardStatus(),t=st&&st.trashRound;
+ return t&&typeof t.remaining==='number'?t.remaining:AD_REWARD.trashRoundReward.dailyMax;
 }
-if(el('adOfferBtn'))el('adOfferBtn').onclick=async()=>{hideAdOffer();await hudAd()};
+function offerTrashRoundReward(){
+ const h=currentTrashHunt(),key=`${trashWorldId()}:${h.round}`;
+ if(trashAdKey===key)return;trashAdKey=key;
+ const pts=AD_REWARD.trashRoundReward.points;
+ if(!adRewardAvailable()){
+  notify(`🗑️ 한 바퀴 다 주웠어요! 앱에서 광고를 보면 +${pts}P 보너스를 받을 수 있어요.`);
+  return;
+ }
+ if(trashRoundRemaining()<=0){
+  notify('🗑️ 한 바퀴 다 주웠어요! 오늘 줍깅 광고 보상은 다 받았어요. 내일 다시 받아요.');
+  return;
+ }
+ showAdOffer(`📺 광고 보고 +${pts}P 받기`,90000);
+}
+/* 광고 시청 → 창이 닫힘 → 서버 적립이 끝난 뒤에만 '+2P 받았어요!' 를 띄웁니다. */
+async function runTrashRoundReward(){
+ hideAdOffer();
+ if(isAdPlaying())return;
+ const pts=AD_REWARD.trashRoundReward.points;
+ const res=await watchAdAndClaim('trash',rewardDeps);
+ if(res&&res.ok){
+  const got=Number((res.result||{}).granted)||pts;
+  popReward(`+${got}P! 🗑️ 줍깅 완주`,`한 바퀴 10개 완주 · 추정 ${fmtCo2G(co2FromPoints(got))} 절감`);
+  notify(`+${got}P 받았어요! 한 바퀴 줍깅 완주 보상`);
+  updateQuickButtons();
+ }
+}
+if(el('adOfferBtn'))el('adOfferBtn').onclick=runTrashRoundReward;
 updateQuickButtons();onRewardStatus(()=>{try{refreshRewardStatus(getSession().user,rewardDeps)}catch(e){}updateQuickButtons()});
 
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),steps:()=>renderSteps(),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,rank:()=>openRankPage(),guide:renderGuide,wallet:renderWallet}[b.dataset.panel]||renderGuide)());
@@ -1678,6 +1734,8 @@ function rewardSyncTick(force=false){
 }
 setInterval(()=>rewardSyncTick(),60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rewardSyncTick(true)});
+/* 2027-01-01(1.2.0): 건강 앱 자동 연동을 켜 둔 기기면 앱 진입·포그라운드 복귀 때 오늘 걸음을 자동으로 읽어 반영합니다(steps-health.js). */
+try{initHealthAutoSync(rewardDeps)}catch(e){}
 const _origObserveAdd=observeSession(({user})=>{if(user&&user.uid!==rewardSyncUid){rewardSyncUid=user.uid;refreshRewardStatus(user)}});
 /* 2026-12-31: 앱을 열면 바로 AdMob SDK 초기화 + 보상형 광고 미리 불러오기(버튼을 누르지 않아도 첫 광고 요청이 나감).
    2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 App Open 광고 단위를 만들어 AD_REWARD.appOpen 에 넣기 전까지는 꺼져 있습니다(아무 일도 안 함). */

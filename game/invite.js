@@ -9,7 +9,7 @@
      (2027-01-01 흑자 단가: 친구 초대는 광고 없이 지급되던 50P → 3P 로 낮췄습니다. 1P = 1원.)
    · 이 화면은 초대 코드·링크를 만들고 복사·공유만 합니다. 포인트는 서버만 적립합니다.
    · 숫자는 아래 INVITE 한 곳에서 바꾸고, 서버 api/pposong-verify.js 의 INVITE_POINT·INVITE_DAILY_CAP 과 같아야 합니다. */
-import {getLang} from './i18n.js?v=49';
+import {getLang} from './i18n.js?v=50';
 
 export const INVITE = Object.freeze({
   points: 3,           // 초대 보상 — 초대한 사람·초대받은 친구 각각 +3P (2027-01-01 흑자 단가, 전 50P)

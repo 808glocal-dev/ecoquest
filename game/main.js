@@ -3,7 +3,7 @@ import {renderAppLoginBody} from './app-login.js?v=7';
 import {initI18n,langRow,getLang} from './i18n.js?v=51';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=10';
 import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=29'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
@@ -14,9 +14,15 @@ import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cl
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=4';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=5';
+import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=6';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
-import {mountStepsPanel,STEP_REWARD,initHealthAutoSync} from './steps-reward.js?v=4';
+import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=5';
+/* 1.3.0(2027-01-01) 재미·지식·정보: 오늘의 1줄 퀴즈 + 돈 되는 혜택·분리배출 + 내 별 성장 5단계·요정 감성 대사. */
+import {ensureStar,recordSteps,addTrashRound,addQuizCorrect,addMissionDrop,addTeamRainbow,syncStage} from './star-growth.js?v=1';
+import {noteFaeryEvent,noteFaeryLine,todayFaeryLine} from './faery-lines.js?v=1';
+import {mountMyStarCard} from './my-star-panel.js?v=1';
+import {mountEcoHub} from './eco-hub.js?v=1';
+import {onTeamState,getTeamState,teamHooks} from './team-steps.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
@@ -39,6 +45,49 @@ function storeBag(){
   return false;
  }
 }
+/* ── 1.3.0 내 별 성장(별방울) + 요정 감성 대사 (2027-01-01) ─────────────────────────
+   별방울은 내 별이 자라는 화면용 숫자입니다(현금·아이템 교환 없음). 포인트(1P=1원)는 지금처럼 서버가 따로 쌓아요.
+   기존 기록 흐름(걸음·줍깅 완주·퀴즈 정답·미션 인증·팀 50k 무지개) 옆에 한 줄씩만 답니다. */
+function starSync(next,day){const res=syncStage(next,day||kstDate());bag.star=res.star;return res}
+function handleQuizSolved(info){
+ const day=kstDate();const res=starSync(addQuizCorrect(ensureStar(bag.star)),day);
+ noteFaeryEvent(bag,'quiz',{firstCorrect:!!info.firstCorrect,question:info.quiz?info.quiz.question:''},day);
+ if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,day);
+ storeBag();
+}
+function handleTipDid(tip){
+ const day=kstDate();markDidTip(tip&&tip.id);
+ const line=noteFaeryEvent(bag,'tip:done',null,day);storeBag();
+ notify(line?`🌱 해봤어요! ${line.text}`:'🌱 해봤어요! 오늘 별이 조금 더 반짝여요.');
+ if(panelKind==='hub')renderEcoHub('tips');
+}
+function readDidTips(){try{const v=JSON.parse(localStorage.getItem('pposong.tipsDid')||'{}');return v&&v.day===kstDate()&&Array.isArray(v.ids)?v.ids:[]}catch(e){return[]}}
+function markDidTip(id){if(!id)return;try{const ids=readDidTips();if(!ids.includes(id))ids.push(id);localStorage.setItem('pposong.tipsDid',JSON.stringify({day:kstDate(),ids}))}catch(e){}}
+function kstHourNow(){try{return Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hour12:false}).format(new Date()))}catch(e){return 12}}
+function starFromSteps(s){
+ if(!s)return;const day=s.day||kstDate();const before=ensureStar(bag.star);const prevToday=before.stepsDay===day?before.stepsDayCount:0;
+ const r=recordSteps(before,s.steps,day);const res=syncStage(r.star,day);bag.star=res.star;
+ if(r.delta>0){
+  const now=Number(s.steps)||0,h=kstHourNow();
+  if(prevToday<1000&&now>=1000)noteFaeryEvent(bag,'steps:1000',null,day);
+  if(prevToday<5000&&now>=5000)noteFaeryEvent(bag,'steps:5000',null,day);
+  if(h>=12&&h<15)noteFaeryEvent(bag,'steps:noon',null,day);
+  if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,day);
+  storeBag();
+ }
+}
+function starFromTeam(s){
+ if(!s||!s.team||!s.day)return;if(Number(s.team.steps)<50000)return;
+ const before=ensureStar(bag.star);if(before.lastRainbowDay===s.day)return;
+ const res=starSync(addTeamRainbow(before,s.day),s.day);
+ noteFaeryEvent(bag,'team:rainbow',null,s.day);if(res.stageUp)noteFaeryEvent(bag,'stage:up',null,s.day);
+ storeBag();
+}
+try{onStepsState(starFromSteps);starFromSteps(getStepsState())}catch(e){console.warn('[star] 걸음 별방울 배선 실패',e&&e.message)}
+try{onTeamState(starFromTeam);starFromTeam(getTeamState())}catch(e){console.warn('[star] 팀 무지개 배선 실패',e&&e.message)}
+try{teamHooks.clap=()=>{noteFaeryEvent(bag,'clap',null,kstDate());storeBag()}}catch(e){}
+/* 첫 진입이 밤이면 불끄미 요정 대사 한 줄(하루 한 번). */
+try{const h0=kstHourNow();if(h0>=22||h0<5)noteFaeryEvent(bag,'night:late',null,kstDate());else if(h0>=18)noteFaeryEvent(bag,'night:evening',null,kstDate());storeBag()}catch(e){}
 function syncBag(){const uid=currentBagUid();if(uid!==bagUID){bagUID=uid;bag=loadBag(uid)}
  /* 작은 별상점에서 받은 아이템은 서버(users/{uid}.shopOwned)에 남으므로 이 기기 가방에도 합칩니다. */
  const shopOwned=getSession().profile?.shopOwned;if(Array.isArray(shopOwned)){const add=shopOwned.filter(id=>typeof id==='string'&&!bag.owned.includes(id));if(add.length){bag.owned.push(...add);storeBag()}}

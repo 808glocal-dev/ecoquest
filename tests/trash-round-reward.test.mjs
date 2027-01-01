@@ -144,7 +144,7 @@ test('숫자·문구 배선: 클라이언트·서버 단가가 같고, 10/10 완
   const api = read('../api/pposong-ad-reward.js');
   assert(api.includes('trashRoundPoints: 2'), '서버 +2P');
   assert(api.includes('trashRoundDailyMax: 3'), '서버 하루 3회');
-  assert(api.includes("['ad', 'autowalk', 'boost', 'mission_double', 'trash']"), 'kind trash 허용');
+  assert(api.includes("['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz']"), 'kind trash·quiz 허용(1.3.0에서 quiz 추가)');
   assert(api.includes("source: 'trash_round'") || api.includes("'trash_round'"), '원장 source');
 
   const main = read('../game/main.js');

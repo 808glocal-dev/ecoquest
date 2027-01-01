@@ -122,6 +122,9 @@ export function clearPendingTeamCode(code) {
 let state = { loaded: false, loading: false, day: '', team: null, members: [], recent: null };
 const listeners = new Set();
 export function onTeamState(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+/* 1.3.0: 팀원에게 박수를 보낸 순간을 화면(main.js)이 알 수 있게 두는 작은 훅 — 요정 대사(나눔 요정)에 씁니다. */
+export const teamHooks = { clap: null };
+export function fireTeamHook(name, ...args) { const fn = teamHooks[name]; if (typeof fn !== 'function') return null; try { return fn(...args); } catch (e) { return null; } }
 export function getTeamState() {
   return {
     loaded: state.loaded, loading: state.loading, day: state.day,
@@ -539,6 +542,7 @@ export function mountTeamSection(container, deps = {}) {
       if (!u) { say('지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
       try {
         await clapTeam(u, targetUid);
+        fireTeamHook('clap', targetUid);
         say(`👏 ${(member && member.name) || '팀원'}님에게 박수를 보냈어요!`);
       } catch (e) { say((e && e.message) || '박수를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
     });

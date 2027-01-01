@@ -7,6 +7,7 @@
          { kind: "boost", claimId }                        → 광고 1회 시청: +2P + 3시간 자동 수확 부스트 켜기/연장 (한 번에 최대 5P)
          { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +2P 더(총 4P)
          { kind: "trash", claimId }                       → 쓰레기 줍깅 한 바퀴(10/10) 완주 후 광고 1회 시청: +2P (하루 3회 한도 · 2027-01-01 1.2.0)
+         { kind: "quiz", claimId, quizId, choiceIndex }    → 오늘의 1줄 환경 퀴즈 정답: +1P (하루 1회 · 광고 없음 · 2027-01-01 1.3.0 — 서버가 정답·오늘 문제를 직접 확인)
          { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기
 
    원칙
@@ -36,7 +37,25 @@ const REWARD = {
   /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴(10/10) 완주 → 광고 1회 → +2P. 하루 3회까지(광고 5회 일반 한도와 별도로 셈). */
   trashRoundPoints: 2,     // ad-reward.js AD_REWARD.trashRoundReward.points
   trashRoundDailyMax: 3,   // ad-reward.js AD_REWARD.trashRoundReward.dailyMax
+  /* 2027-01-01(1.3.0): 오늘의 1줄 환경 퀴즈 — 정답 +1P, 하루 1회, 광고 없음(일반 광고 5회 한도와 따로). */
+  quizPoints: 1,           // ad-reward.js AD_REWARD.quiz.points · quizzes.js QUIZ_REWARD.points
+  quizDailyMax: 1,         // ad-reward.js AD_REWARD.quiz.dailyMax
 };
+/* 오늘의 퀴즈 정답 — 서버가 알고 있는 값(0부터 시작하는 choices 인덱스). game/quizzes.js 의 answerIndex 와 같아야 합니다.
+   클라이언트는 choiceIndex 만 보내고, 채점·적립은 여기서만 합니다. */
+const QUIZ_COUNT = 30;
+const QUIZ_ANSWER = {
+  q01: 1, q02: 1, q03: 0, q04: 1, q05: 0, q06: 1, q07: 1, q08: 1, q09: 1, q10: 0,
+  q11: 0, q12: 1, q13: 0, q14: 1, q15: 0, q16: 0, q17: 1, q18: 0, q19: 1, q20: 0,
+  q21: 2, q22: 2, q23: 1, q24: 1, q25: 0, q26: 1, q27: 1, q28: 0, q29: 0, q30: 2,
+};
+/* KST 날짜(YYYY-MM-DD)의 연중 일수 → 오늘의 퀴즈 id (quizzes.js dayQuizIndex 와 같은 식) */
+function todayQuizId(day) {
+  const [y, m, d] = String(day || '').split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const doy = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+  return 'q' + String(((doy - 1) % QUIZ_COUNT) + 1).padStart(2, '0');
+}
 /* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격. */
 const SHOP = {
   'shop-mat': { name: '별빛 돗자리', price: 30 },
@@ -89,13 +108,15 @@ function boostView(b, now) {
   return { since, until, maxTicks, ticks, elapsed, pending, done, active: !done };
 }
 const boostPublic = v => v ? { active: !!v.active, since: v.since, until: v.until, ticks: v.ticks, maxTicks: v.maxTicks, pointsPerHour: REWARD.boostPointsPerHour } : { active: false, segments: null };
-const shape = (balance, count, boost, trashCount = 0) => ({
+const shape = (balance, count, boost, trashCount = 0, quiz = {}) => ({
   ok: true, balance,
   todayCount: count, dailyLimit: REWARD.dailyLimit,
   remaining: Math.max(0, REWARD.dailyLimit - count), pointsPerAd: REWARD.pointsPerAd,
   missionDoubleBonus: REWARD.missionDoubleBonus,
   /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴 보상(광고 1회 +2P) — 하루 3회 한도 현황 */
   trashRound: { points: REWARD.trashRoundPoints, dailyMax: REWARD.trashRoundDailyMax, todayCount: trashCount, remaining: Math.max(0, REWARD.trashRoundDailyMax - trashCount) },
+  /* 2027-01-01(1.3.0): 오늘의 1줄 퀴즈 — 정답 +1P 하루 1회. quizSolved 는 오늘 맞힌 퀴즈 id(없으면 '') */
+  quiz: { points: REWARD.quizPoints, dailyMax: REWARD.quizDailyMax, todayCount: Number(quiz.count) || 0, solved: !!quiz.solved, quizSolved: String(quiz.solved || ''), remaining: Math.max(0, REWARD.quizDailyMax - (Number(quiz.count) || 0)) },
   boost: boostPublic(boost),
 });
 
@@ -141,6 +162,8 @@ export function createAdRewardHandler(deps = {}) {
         const [daily, usr] = await Promise.all([tx.get(dailyRef), tx.get(userRef)]);
         const count = daily.exists ? Number(daily.get('count') || 0) : 0;
         const trashCount0 = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
+        const quizSolved0 = daily.exists ? String(daily.get('quizSolved') || '') : '';
+        const quizCount0 = daily.exists ? Number(daily.get('quizCount') || 0) : 0;
         let balance = Number(usr.get('point') || 0);
         const view = boostView(usr.get('autoBoost'), now);
         let grant = 0, nextBoost = null;
@@ -159,7 +182,7 @@ export function createAdRewardHandler(deps = {}) {
             nextBoost = view;
           }
         }
-        return { ...shape(balance, count, nextBoost, trashCount0), autoGranted: grant };
+        return { ...shape(balance, count, nextBoost, trashCount0, { count: quizCount0, solved: quizSolved0 }), autoGranted: grant };
       });
       return res.status(200).json(out);
     }
@@ -182,16 +205,26 @@ export function createAdRewardHandler(deps = {}) {
       return res.status(200).json(out);
     }
 
-    /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double) ── */
-    const kind = ['ad', 'autowalk', 'boost', 'mission_double', 'trash'].includes(String(body.kind)) ? String(body.kind) : 'ad';
+    /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double·trash) + 오늘의 퀴즈 정답(quiz, 광고 없음) ── */
+    const kind = ['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz'].includes(String(body.kind)) ? String(body.kind) : 'ad';
     const claimId = String(body.claimId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
     if (!claimId) return error(res, 400, 'claimId 가 필요해요');
     const adUnit = String(body.adUnit || '').slice(0, 80);
     const missionId = String(body.missionId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
 
+    /* 2027-01-01(1.3.0): 퀴즈는 서버가 오늘의 문제와 정답을 직접 확인합니다 — 클라이언트 신고(choiceIndex)만 보고 채점. */
+    const quizId = String(body.quizId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 8);
+    if (kind === 'quiz') {
+      if (!quizId || !(quizId in QUIZ_ANSWER)) return error(res, 400, 'quizId 가 필요해요');
+      if (quizId !== todayQuizId(day)) return error(res, 409, '오늘의 퀴즈가 아니에요');
+      if (QUIZ_ANSWER[quizId] !== Number(body.choiceIndex)) return error(res, 409, '아직 정답이 아니에요');
+    }
+
     /* 2027-01-01: 흑자 단가(1P = 1원) — 광고 1회 수익(약 15~16원) 안쪽에서 지급합니다.
-       광고 기본 2P + 부스트 자동 적립 최대 3P = 5P 로, 광고 1회 합계가 5P 를 넘지 않는지 검사합니다. */
-    const perAdTotal = (kind === 'trash' ? REWARD.trashRoundPoints : REWARD.pointsPerAd) + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
+       광고 기본 2P + 부스트 자동 적립 최대 3P = 5P 로, 광고 1회 합계가 5P 를 넘지 않는지 검사합니다.
+       퀴즈 정답은 광고 없는 +1P(≤ 5P 상한) 라 여기서도 상한 안에 듭니다. */
+    const basePoints = kind === 'trash' ? REWARD.trashRoundPoints : kind === 'quiz' ? REWARD.quizPoints : REWARD.pointsPerAd;
+    const perAdTotal = basePoints + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
     if (perAdTotal > AD_POINTS_CAP_PER_AD) return error(res, 500, '광고 보상 단가가 상한을 넘어요');
 
     const out = await db.runTransaction(async tx => {
@@ -205,11 +238,13 @@ export function createAdRewardHandler(deps = {}) {
       const balance0 = Number(usr.get('point') || 0);
       const count = daily.exists ? Number(daily.get('count') || 0) : 0;
       const trashCount = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
+      const quizCount = daily.exists ? Number(daily.get('quizCount') || 0) : 0;
+      const quizSolved = daily.exists ? String(daily.get('quizSolved') || '') : '';
       const ids = daily.exists && Array.isArray(daily.get('claimIds')) ? daily.get('claimIds') : [];
       const dbl = daily.exists && Array.isArray(daily.get('missionDouble')) ? daily.get('missionDouble') : [];
       if (ids.includes(claimId)) {
         const view = boostView(usr.get('autoBoost'), now);
-        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount) };
+        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount, { count: quizCount, solved: quizSolved || (kind === 'quiz' ? quizId : '') }) };
       }
       if (kind === 'mission_double') {
         if (!missionId) throw Object.assign(new Error('missionId 가 필요해요'), { status: 400 });
@@ -219,6 +254,9 @@ export function createAdRewardHandler(deps = {}) {
       if (kind === 'trash') {
         /* 쓰레기 줍깅 한 바퀴 보상은 일반 광고 5회 한도와 따로 하루 3회까지 */
         if (trashCount >= REWARD.trashRoundDailyMax) throw Object.assign(new Error('오늘은 쓰레기 줍깅 보상을 다 받았어요. 내일 다시 만나요.'), { status: 409 });
+      } else if (kind === 'quiz') {
+        /* 오늘의 퀴즈 보상은 일반 광고 한도와 따로 하루 1회 */
+        if (quizSolved || quizCount >= REWARD.quizDailyMax) throw Object.assign(new Error('오늘의 퀴즈 보상은 이미 받았어요'), { status: 409 });
       } else if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
 
       /* 자동 수확 부스트 자동 적립분 정산 */
@@ -227,7 +265,7 @@ export function createAdRewardHandler(deps = {}) {
       let nextBoost = view ? { ...view, ticks: view.ticks + (view.pending > 0 ? view.pending : 0), pending: 0 } : null;
       if (nextBoost && view && view.pending > 0) nextBoost.elapsed = view.elapsed;
 
-      const adPoints = kind === 'trash' ? REWARD.trashRoundPoints : REWARD.pointsPerAd;
+      const adPoints = basePoints;
       const granted = adPoints + boostGrant;
       const updates = {
         point: F.increment(granted),
@@ -258,21 +296,22 @@ export function createAdRewardHandler(deps = {}) {
       }
 
       const dailyUpdate = {
-        count: kind === 'trash' ? count : count + 1,   /* 줍깅 보상은 일반 광고 횟수(count) 를 먹지 않는다 */
-        claimIds: [...ids, claimId].slice(-(REWARD.dailyLimit + REWARD.trashRoundDailyMax + 4)),
+        count: (kind === 'trash' || kind === 'quiz') ? count : count + 1,   /* 줍깅·퀴즈 보상은 일반 광고 횟수(count) 를 먹지 않는다 */
+        claimIds: [...ids, claimId].slice(-(REWARD.dailyLimit + REWARD.trashRoundDailyMax + REWARD.quizDailyMax + 4)),
         updatedAt: F.serverTimestamp(),
       };
       if (kind === 'trash') dailyUpdate.trashCount = trashCount + 1;
+      if (kind === 'quiz') { dailyUpdate.quizCount = quizCount + 1; dailyUpdate.quizSolved = quizId; }
       if (kind === 'mission_double') dailyUpdate.missionDouble = [...dbl, missionId].slice(-40);
       tx.set(dailyRef, dailyUpdate, { merge: true });
 
-      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : kind === 'trash' ? 'trash_round' : 'ad_reward';
+      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : kind === 'trash' ? 'trash_round' : kind === 'quiz' ? 'quiz' : 'ad_reward';
       tx.set(db.collection('pointLedgers').doc(), { uid, amount: adPoints, source, claimId, adUnit, ...(missionId ? { missionId } : {}), day, createdAt: F.serverTimestamp() });
       if (boostGrant > 0) tx.set(db.collection('pointLedgers').doc(), { uid, amount: boostGrant, source: 'auto_boost', day, fromTick: view.ticks, toTick: view.elapsed, createdAt: F.serverTimestamp() });
 
       return {
         duplicate: false, granted, adPoints, boostGrant, kind,
-        ...shape(balance0 + granted, kind === 'trash' ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount),
+        ...shape(balance0 + granted, (kind === 'trash' || kind === 'quiz') ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount, { count: kind === 'quiz' ? quizCount + 1 : quizCount, solved: kind === 'quiz' ? quizId : quizSolved }),
       };
     });
     res.status(200).json(out);

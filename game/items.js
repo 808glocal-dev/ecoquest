@@ -23,8 +23,8 @@ export const DECOR=[
 ];
 function key(uid){return 'pposong-items-v4:'+String(uid||'guest')}
 /* dex(요정 도감)·stars(내 별자리)는 기존 가방에 합친 필드입니다. 예전 저장값에는 없어서 빈 객체로 채웁니다. */
-export function loadBag(uid){try{const raw=JSON.parse(localStorage.getItem(key(uid))||'{}');return {materials:raw.materials||{},collected:Array.isArray(raw.collected)?raw.collected:[],owned:Array.isArray(raw.owned)?raw.owned:[],placed:Array.isArray(raw.placed)?raw.placed:[],awards:Array.isArray(raw.awards)?raw.awards:[],dex:raw.dex&&typeof raw.dex==='object'?raw.dex:{},stars:raw.stars&&typeof raw.stars==='object'?raw.stars:{}}}catch{return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}}
-export function emptyBag(){return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}
+export function loadBag(uid){try{const raw=JSON.parse(localStorage.getItem(key(uid))||'{}');return {materials:raw.materials||{},collected:Array.isArray(raw.collected)?raw.collected:[],owned:Array.isArray(raw.owned)?raw.owned:[],placed:Array.isArray(raw.placed)?raw.placed:[],awards:Array.isArray(raw.awards)?raw.awards:[],dex:raw.dex&&typeof raw.dex==='object'?raw.dex:{},stars:raw.stars&&typeof raw.stars==='object'?raw.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:raw.star&&typeof raw.star==='object'?raw.star:{},faeryLines:raw.faeryLines&&typeof raw.faeryLines==='object'?raw.faeryLines:{},quiz:raw.quiz&&typeof raw.quiz==='object'?raw.quiz:{}}}catch{return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{},star:{},faeryLines:{},quiz:{}}}}
+export function emptyBag(){return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{},star:{},faeryLines:{},quiz:{}}}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
 export function findDecor(id){return DECOR.find(x=>x.id===id)}
 export function canCraft(bag,item){return item.kind==='explore'&&Object.entries(item.cost||{}).every(([k,n])=>(bag.materials[k]||0)>=n)}

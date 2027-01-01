@@ -43,6 +43,10 @@ export const AD_REWARD = Object.freeze({
      광고를 끝까지 보고 닫힌 뒤에만 서버(kind:'trash')가 +2P 적립. 하루 3회까지(일반 광고 5회 한도와 따로).
      1P=1원 흑자 단가 — 광고 1회 지급 2P (광고 1회 수익권 안). 서버 pposong-ad-reward.js REWARD.trashRound* 와 같은 값. */
   trashRoundReward: { points: 2, dailyMax: 3 },
+  /* 2027-01-01(1.3.0): 오늘의 1줄 환경 퀴즈 — 정답이면 +1P, 하루 1회, 광고 없음(일반 광고 한도와 따로).
+     서버(api/pposong-ad-reward.js kind:'quiz')가 오늘의 문제·정답을 직접 확인하고 적립합니다.
+     틀렸을 때의 '광고 보고 힌트·재도전'은 기존 kind:'ad'(2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.quiz* 와 같은 값. */
+  quiz: { points: 1, dailyMax: 1 },
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -106,6 +110,7 @@ let rewardStatus = {
   known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
   trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
+  quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
   boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
 };
 const statusListeners = new Set();
@@ -131,6 +136,19 @@ function applyServer(r, user) {
         points: Number(t.points) || AD_REWARD.trashRoundReward.points,
         dailyMax, todayCount,
         remaining: t.remaining != null ? Math.max(0, Number(t.remaining)) : Math.max(0, dailyMax - todayCount),
+      };
+    })(),
+    /* 2027-01-01(1.3.0): 오늘의 퀴즈(+1P · 하루 1회) 현황 — 서버 peek 응답의 quiz */
+    quiz: (() => {
+      const q = r.quiz && typeof r.quiz === 'object' ? r.quiz : {};
+      const dailyMax = Number(q.dailyMax) || AD_REWARD.quiz.dailyMax;
+      const todayCount = Math.max(0, Number(q.todayCount) || 0);
+      return {
+        points: Number(q.points) || AD_REWARD.quiz.points,
+        dailyMax, todayCount,
+        solved: !!q.solved || !!q.quizSolved,
+        quizSolved: typeof q.quizSolved === 'string' ? q.quizSolved : '',
+        remaining: q.remaining != null ? Math.max(0, Number(q.remaining)) : Math.max(0, dailyMax - todayCount),
       };
     })(),
     boost: {
@@ -466,6 +484,31 @@ export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
   } catch (e) {
     say(deps, (e && e.status === 409 ? e.message : '광고는 봤어요. 포인트 적립이 잠시 밀려서 다음에 다시 확인할게요.'));
     return { ok: false, reason: 'claim', message: e && e.message, user: ad.user };
+  }
+}
+
+/* ── 2027-01-01(1.3.0) 오늘의 1줄 환경 퀴즈: 정답 채점·+1P 적립(광고 없음 · 하루 1회) ────────────────
+   클라이언트는 choiceIndex 만 보내고, 오늘의 문제인지·정답인지·오늘 이미 받았는지는 서버가 확인합니다.
+   돌아올 값: ok:true, result / ok:false, reason:'wrong'|'already'|'not-today'|'login'|'claim' */
+export async function claimQuizAnswer(quizId, choiceIndex, deps = {}) {
+  let u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+  if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
+  try {
+    const r = await postClaim(u, { kind: 'quiz', claimId: newClaimId(), quizId: String(quizId || ''), choiceIndex: Number(choiceIndex) });
+    applyServer(r, u);
+    try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    return { ok: true, user: u, result: r };
+  } catch (e) {
+    const msg = String((e && e.message) || '');
+    const status = e && e.status;
+    if (status === 409) {
+      if (/이미 받았/.test(msg)) return { ok: false, reason: 'already', status, message: msg };
+      if (/오늘의 퀴즈가 아니/.test(msg)) return { ok: false, reason: 'not-today', status, message: msg };
+      return { ok: false, reason: 'wrong', status, message: msg };
+    }
+    say(deps, '지금은 적립을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    return { ok: false, reason: 'claim', status, message: msg };
   }
 }
 

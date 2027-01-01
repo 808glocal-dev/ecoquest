@@ -1,25 +1,32 @@
 /* 뽀송별 걷기·운동 적립 — '걸음 별빛' (2026-12-29) · 웹 game/ 과 앱 www/ 에 같은 파일입니다.
    ─────────────────────────────────────────────────────────────────────────
-   · 걸음 수 읽기(현실적인 세 가지 길)
+   · 걸음 수 읽기(현실적인 네 가지 길)
        ① 기기 모션 센서(DeviceMotionEvent): 이 화면을 켜 둔 동안 휴대폰 움직임으로 걸음을 '근사로' 셉니다.
           iOS 사파리는 사용자가 버튼을 눌러야 권한을 묻습니다(DeviceMotionEvent.requestPermission).
        ② 직접 입력: 휴대폰 건강 앱(애플 건강·삼성 헬스 등)에 보이는 오늘 걸음 수를 넣습니다.
-       ③ 네이티브 걸음 센서(HealthKit·Health Connect): 다음 앱 버전 숙제입니다. 지금 앱에는 플러그인이 없어요.
-          (iOS 웹/웹뷰는 HealthKit 에 접근할 수 없습니다.)
-   · 보상: 오늘 5,000걸음 → +5P · 10,000걸음 → +10P (서버 /api/pposong-steps 가 목표마다 하루 한 번 적립)
-     앱에서 보상형 광고를 보면 달성한 목표의 보상을 2배로 (+5P / +10P 더) — ad-reward.js 의 showRewardedAd 재사용.
+       ③ 건강 앱 자동 연동(2027-01-01 · 1.2.0): steps-health.js 브리지가 iOS Apple HealthKit / Android Health Connect 의
+          오늘 걸음을 읽어 옵니다. 네이티브 플러그인이 실린 앱에서만 동작하고, 웹·구버전 앱은 조용히 ②로 폴백합니다.
+          (권한 요청·플러그인 설치는 NATIVE-SETUP.md · 앱을 다시 빌드해야 활성화됩니다.)
+       ④ 팀 걷기(2027-01-01 · 1.2.0): team-steps.js 가 최대 50명의 오늘 걸음을 합산해 10k·20k·30k·40k·50k 구간마다 +1P를 줍니다.
+          모임 이름은 직접 짓고(2~20자 · 빈 값이면 '우리 걷기 모임'), 방장은 팀 헤더의 '이름 수정'으로 바꿉니다.
+          서버는 같은 api/pposong-steps.js 의 team_* action 입니다(새 api 파일 없음 · Vercel 12함수 유지).
+   · 보상(2027-01-01 흑자 단가): 오늘 5,000걸음 → +1P · 10,000걸음 → +2P (서버 /api/pposong-steps 가 목표마다 하루 한 번 적립)
+     앱에서 보상형 광고를 보면 달성한 목표의 보상을 2배로 (+1P / +2P 더, 광고 1회 지급 상한 5P 안) — ad-reward.js 의 showRewardedAd 재사용.
+     팀 보상은 구간당 +1P, 광고를 보면 구간마다 +1P 더(구간당 하루 한 번).
    · 기존 '토끼 자동 산책'(별 안 쓰레기 줍기 + 광고 시 10분 빠르게)과는 별개이고 겹치지 않습니다.
    · 서버가 진실: 클라이언트는 걸음 수를 신고만 하고, 적립은 서버 트랜잭션에서만 합니다.
      하루 신고 상한 30,000걸음 · 하루 경계는 한국 시간(KST) 자정.
    · 숫자는 client(STEP_REWARD)와 server(api/pposong-steps.js 의 STEP)가 같아야 합니다.
 */
-import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStatus, popReward, fmtNum, fmtCo2G, co2FromPoints } from './ad-reward.js?v=4';
+import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStatus, popReward, fmtNum, fmtCo2G, co2FromPoints } from './ad-reward.js?v=7';
+import { mountTeamSection } from './team-steps.js?v=3';
+import { healthBridgeInfo, healthTodaySteps, requestHealthPermission, setHealthConnected, rememberHealthSteps, lastHealthSteps, healthStatusText } from './steps-health.js?v=1';
 
 export const STEP_REWARD = Object.freeze({
   enabled: true,
   goals: Object.freeze([
-    Object.freeze({ steps: 5000, points: 5 }),   // 5,000걸음 → +5P
-    Object.freeze({ steps: 10000, points: 10 }), // 10,000걸음 → +10P
+    Object.freeze({ steps: 5000, points: 1 }),   // 5,000걸음 → +1P
+    Object.freeze({ steps: 10000, points: 2 }),  // 10,000걸음 → +2P
   ]),
   dailyCap: 30000,
   apiUrl: 'https://eco-quest.kr/api/pposong-steps',
@@ -205,6 +212,11 @@ export function mountStepsPanel(container, deps = {}) {
   container.replaceChildren();
   const wrap = mk('div', 'steps-panel');
 
+  /* ⓪ 팀 걷기(2027-01-01 · 1.2.0): 모임 이름 헤더 · 오늘 함께 걸은 걸음 수 · 팀 보상 바 · 내 팀(최대 50명) */
+  const teamSlot = mk('div', 'team-slot');
+  wrap.append(teamSlot);
+  const teamUI = mountTeamSection(teamSlot, { ...deps, ensureUser: () => ensureUser(deps), showRewardedAd, adRewardAvailable, popReward });
+
   /* ① 오늘 걸음 큰 숫자 + 막대 */
   const hero = mk('div', 'steps-hero');
   hero.append(mk('span', 'steps-tag', '오늘'));
@@ -236,6 +248,68 @@ export function mountStepsPanel(container, deps = {}) {
   });
   wrap.append(goalBox);
 
+  /* ②-2 건강 앱 자동 연동(2027-01-01 · 1.2.0): iOS Apple HealthKit / Android Health Connect 브리지 */
+  const healthCard = mk('div', 'item steps-health');
+  healthCard.append(mk('strong', '', '⌚ 건강 앱 자동 연동'));
+  const healthStatus = mk('small', 'steps-health-status', '');
+  const healthMeta = mk('small', 'steps-meta steps-health-meta', '');
+  const healthRow = mk('div', 'row steps-health-row');
+  const healthBtn = mkBtn('건강 앱 연동하기', () => connectHealth(), { className: 'primary' });
+  healthRow.append(healthBtn);
+  healthCard.append(healthStatus, healthMeta, healthRow);
+  wrap.append(healthCard);
+
+  let healthBusy = false;
+  let healthNote = '';
+  function renderHealth() {
+    const info = healthBridgeInfo();
+    healthStatus.textContent = healthStatusText(info, { lastSteps: lastHealthSteps() });
+    healthMeta.textContent = info.native && info.plugin && info.connected ? healthNote : '';
+    healthRow.hidden = !(info.native && info.plugin);
+    healthBtn.textContent = info.connected ? '지금 불러오기' : '건강 앱 연동하기';
+    healthBtn.disabled = busy || healthBusy;
+    healthBtn.style.opacity = healthBtn.disabled ? '0.55' : '';
+  }
+  async function pullHealth(manual) {
+    if (healthBusy) return null;
+    const info = healthBridgeInfo();
+    if (!info.plugin) return null;
+    healthBusy = true; renderHealth();
+    try {
+      const res = await healthTodaySteps();
+      if (res && res.ok) {
+        rememberHealthSteps(res.steps);
+        healthNote = res.steps > 0 ? '' : '오늘 아직 걸음 기록이 없어요. 휴대폰을 들고 걸어 보세요.';
+        if (res.steps > 0) { setLocalSteps(res.steps); await doSync(); }
+        if (manual) say(deps, res.steps > 0 ? `건강 앱에서 오늘 ${fmtNum(res.steps)}걸음을 불러왔어요.` : '건강 앱에 오늘 걸음 기록이 아직 없어요.');
+      } else if (manual) {
+        say(deps, '건강 앱에서 걸음을 불러오지 못했어요. 권한을 허용했는지 확인해 주세요.');
+      }
+      return res;
+    } finally { healthBusy = false; renderHealth(); update(); }
+  }
+  async function connectHealth() {
+    if (healthBusy) return;
+    const info = healthBridgeInfo();
+    if (!info.plugin) { say(deps, '이 앱 버전에서는 건강 앱 연동을 아직 준비 중이에요.'); return; }
+    if (!info.connected) {
+      healthBusy = true; renderHealth();
+      let perm;
+      try { perm = await requestHealthPermission(); } finally { healthBusy = false; }
+      if (!perm || !perm.ok) {
+        renderHealth();
+        say(deps, '건강 앱 권한을 허용해야 걸음을 불러올 수 있어요. 휴대폰 설정에서 뽀송별의 건강 접근을 켜 주세요.');
+        return;
+      }
+      setHealthConnected(true);
+      renderHealth();
+    }
+    await pullHealth(true);
+    try { if (teamUI && teamUI.refresh) await teamUI.refresh(); } catch (e) { /* 무시 */ }
+  }
+  const onHealthVisible = () => { if (document.visibilityState === 'visible') { const info = healthBridgeInfo(); if (info.plugin && info.connected) pullHealth(false); } };
+  document.addEventListener('visibilitychange', onHealthVisible);
+
   /* ③ 센서로 세기 */
   const sensorCard = mk('div', 'item steps-sensor');
   sensorCard.append(mk('strong', '', '📱 걸음 세기'));
@@ -266,7 +340,7 @@ export function mountStepsPanel(container, deps = {}) {
   wrap.append(manualCard);
 
   /* ⑤ 안내 */
-  wrap.append(mkP('보상은 하루 한 번, 5,000걸음 +5P · 10,000걸음 +10P예요. 앱에서 광고를 보면 각각 2배로 받을 수 있어요. 포인트는 현금으로 바꿀 수 없고 앱 안 아이템에만 써요. 걸음 수는 기기가 신고한 값으로 적립돼요.', 'note'));
+  wrap.append(mkP('보상은 하루 한 번, 5,000걸음 +1P · 10,000걸음 +2P예요. 앱에서 광고를 보면 각각 2배로 받을 수 있어요. 포인트는 현금으로 바꿀 수 없고 앱 안 아이템에만 써요. 걸음 수는 기기가 신고한 값으로 적립돼요.', 'note'));
   container.append(wrap);
 
   let busy = false, syncBusy = false, lastSync = 0, lastAutoTry = 0;
@@ -309,6 +383,7 @@ export function mountStepsPanel(container, deps = {}) {
     sensorBtn.textContent = motionSession ? '걸음 세기 그만두기' : '걸음 세기 시작';
     sensorBtn.className = motionSession ? 'item' : 'primary';
     saveBtn.disabled = busy || syncBusy; saveBtn.style.opacity = saveBtn.disabled ? '0.55' : '';
+    renderHealth();
     autoCheck(s);
   }
 
@@ -327,7 +402,7 @@ export function mountStepsPanel(container, deps = {}) {
     const u = await ensureUser(deps);
     if (!u) { update(); return null; }
     syncBusy = true; update();
-    try { const r = await syncSteps(u, deps); lastSync = Date.now(); return r; }
+    try { const r = await syncSteps(u, deps); lastSync = Date.now(); if (r) { try { if (teamUI && teamUI.refresh) teamUI.refresh(); } catch (e) { /* 무시 */ } } return r; }
     finally { syncBusy = false; update(); }
   }
 
@@ -369,10 +444,47 @@ export function mountStepsPanel(container, deps = {}) {
   }
 
   const offState = onStepsState(update);
-  const dispose = () => { try { offState(); } catch (e) { /* 무시 */ } if (activeDispose === dispose) activeDispose = null; };
+  const dispose = () => {
+    try { offState(); } catch (e) { /* 무시 */ }
+    try { document.removeEventListener('visibilitychange', onHealthVisible); } catch (e) { /* 무시 */ }
+    try { if (teamUI && teamUI.dispose) teamUI.dispose(); } catch (e) { /* 무시 */ }
+    if (activeDispose === dispose) activeDispose = null;
+  };
   activeDispose = dispose;
 
   update();
   doSync(); // 열면 오늘 걸음을 서버에 맞춰 신고합니다(손님 세션도 포함).
-  return { redraw: update, dispose };
+  /* 건강 앱 연동을 켜 둔 기기면 화면을 열 때 오늘 걸음을 한 번 더 읽어 옵니다(권한 팝업 없이). */
+  const bootInfo = healthBridgeInfo();
+  if (bootInfo.plugin && bootInfo.connected) setTimeout(() => pullHealth(false), 700);
+  return { redraw: update, dispose, refreshTeam: () => teamUI && teamUI.refresh && teamUI.refresh() };
+}
+
+/* ── 앱 진입·포그라운드 복귀 때 건강 앱 오늘 걸음 자동 반영(2027-01-01 · 1.2.0) ──
+   앱을 열 때와 다른 앱에 갔다 돌아올 때(document visibilitychange) 건강 앱에서 오늘 걸음을 읽어
+   로컬 기록을 올리고 서버에 신고합니다. 한 번도 '건강 앱 연동하기'를 누르지 않았으면 아무 일도 하지 않습니다(권한 팝업 없음).
+   main.js 가 앱 시작 때 한 번 부릅니다. */
+export function initHealthAutoSync(deps = {}) {
+  let running = false;
+  async function tick() {
+    if (running) return;
+    const info = healthBridgeInfo();
+    if (!info.plugin || !info.connected) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    const user = signedInUser(deps);
+    if (!user) return;
+    running = true;
+    try {
+      const res = await healthTodaySteps();
+      if (!res || !res.ok) return;
+      rememberHealthSteps(res.steps);
+      if (res.steps > 0) { setLocalSteps(res.steps); await syncSteps(user, deps); }
+    } catch (e) { /* 무시 */ }
+    finally { running = false; }
+  }
+  try {
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); });
+    tick();
+  } catch (e) { /* 무시 */ }
+  return { tick };
 }

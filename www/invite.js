@@ -5,13 +5,14 @@
    · 초대받은 친구가 ?ref=코드로 들어오면 그 코드를 이 기기에 저장해 두었다가,
      로그인(익명 포함) 뒤 내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다.
    · 첫 미션 인증 때 서버(api/pposong-verify.js)가 초대한 사람과 초대받은 친구에게
-     각각 +50P 를 트랜잭션으로 지급합니다. 하루 초대 보상 3명까지 · 자기 자신 초대 불가 · 계정당 1회만.
+     각각 +3P 를 트랜잭션으로 지급합니다. 하루 초대 보상 3명까지 · 자기 자신 초대 불가 · 계정당 1회만.
+     (2027-01-01 흑자 단가: 친구 초대는 광고 없이 지급되던 50P → 3P 로 낮췄습니다. 1P = 1원.)
    · 이 화면은 초대 코드·링크를 만들고 복사·공유만 합니다. 포인트는 서버만 적립합니다.
    · 숫자는 아래 INVITE 한 곳에서 바꾸고, 서버 api/pposong-verify.js 의 INVITE_POINT·INVITE_DAILY_CAP 과 같아야 합니다. */
-import {getLang} from './i18n.js?v=49';
+import {getLang} from './i18n.js?v=51';
 
 export const INVITE = Object.freeze({
-  points: 50,          // 초대 보상 — 초대한 사람·초대받은 친구 각각 +50P
+  points: 3,           // 초대 보상 — 초대한 사람·초대받은 친구 각각 +3P (2027-01-01 흑자 단가, 전 50P)
   dailyCap: 3,         // 초대한 사람이 하루에 보상받는 친구 수 상한
   codeLength: 8,
   codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // 헷갈리는 0·O·1·I 는 뺍니다

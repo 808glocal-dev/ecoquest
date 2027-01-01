@@ -1,8 +1,11 @@
 /* 뽀송별 보상형 광고·오토 포인트 (1.0.4 · 2026-12-27 / 앱 시작 시 SDK 초기화·미리 불러오기 2026-12-31) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
    ──────────────────────────────────────────────────────────────────────
-   · 포인트를 주는 곳: ① 미션 사진 인증 완료(기본 5P, 서버 ecoquest/api/pposong-verify.js)
-     ② 보상형 광고 1회 시청(5P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 4시간, 1시간마다 +1P 자동 적립)
-   · 미션 2배: 인증 후 광고를 보면 +5P 더(총 10P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요.
+   · 포인트를 주는 곳(2027-01-01 흑자 단가 · 1P = 1원): ① 미션 사진 인증 완료(기본 2P, 서버 ecoquest/api/pposong-verify.js)
+     ② 보상형 광고 1회 시청(2P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 2P + 3시간, 1시간마다 +1P 자동 적립 = 한 번에 최대 5P)
+   · 미션 2배: 인증 후 광고를 보면 +2P 더(총 4P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요(광고 보상 2P).
+   · 쓰레기 줍깅 한 바퀴(10/10) 완주: '광고 보고 +2P 받기' → 광고 시청·종료 뒤 +2P(kind 'trash', 하루 3회).
+   · 흑자 단가 근거: 2027-01-01 AdMob 실측 보상형 1회당 약 15~16원(US$0.011) → 광고 1회 지급은 최대 5P(부스트 포함)로 묶어 순이익을 남깁니다.
+     광고 1회로 5P를 넘겨 주는 자리는 없습니다(포인트 적립 코드 전수 점검).
    · 전자영수증(내 지갑)에는 우리 포인트를 얹지 않습니다(기술원 10원 제도 그대로).
    · 클라이언트는 포인트를 직접 쓰지 않습니다. 서버(/api/pposong-ad-reward)가 트랜잭션으로 적립·차감합니다.
    · 웹 브라우저에서는 AdMob 광고를 띄울 수 없으므로(adRewardAvailable() === false) 광고 버튼을 숨기고
@@ -26,17 +29,27 @@ export const AD_REWARD = Object.freeze({
   /* 아동 대상 정책(2026-12-27 확정) — 만 14세 미만 이용 앱. 맞춤 광고·IDFA/ATT 추적 미사용. */
   tagForChildDirectedTreatment: true,
   nonPersonalizedAds: true,
-  pointsPerAd: 5,        // 광고 1회 시청 보상(확정) — 하루 5회 한도 → 하루 최대 25P
+  pointsPerAd: 2,        // 2027-01-01 흑자 단가: 광고 1회 시청 보상 2P — 하루 5회 한도 → 광고로 하루 최대 10P(부스트 포함 25P)
   dailyLimit: 5,
-  missionBasePoints: 5,  // 미션 인증 기본 5P
-  missionDoubleBonus: 5, // 미션 2배(광고) 추가분 → 총 10P
-  boost: { hours: 4, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 4시간 동안 1시간마다 +1P
+  missionBasePoints: 2,  // 미션 인증 기본 2P (광고 없음)
+  missionDoubleBonus: 2, // 미션 2배(광고 1회) 추가분 +2P → 총 4P — 광고 1회 지급 상한 5P 안
+  boost: { hours: 3, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 2P + 3시간 동안 1시간마다 +1P = 한 번에 최대 5P
   autoWalkBoost: { minutes: 10, speed: 1.75 },        // 토끼 자동 산책: 광고 1회 → 10분 동안 산책 속도 1.75배
   /* 2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 App Open 광고 단위를 만들어 아래 adUnitId 를 넣고
      enabled: true 로 바꾸면 켜집니다. 지금은 광고 단위가 없어 꺼져 있고, 빈도 제한은 4시간에 한 번·하루 첫 진입 위주입니다.
      (뽀송별 본앱에는 잠금화면 광고를 넣지 않습니다 — Google Play 정책상 별도 잠금화면 전용 앱이 필요해요.) */
   appOpen: { enabled: false, adUnitId: { android: '', ios: '' }, minIntervalMs: 4 * 60 * 60 * 1000 },
-  trashAdBonus: { afterPicks: 5, finishRound: true }, // 쓰레기 5개 주웠을 때·한 바퀴(10개) 다 주웠을 때 보상형 광고 자리
+  /* 2027-01-01(1.2.0) 사용자 확정: 쓰레기 줍깅 한 바퀴(10/10)를 다 주우면 '광고 보고 +2P 받기' 버튼 →
+     광고를 끝까지 보고 닫힌 뒤에만 서버(kind:'trash')가 +2P 적립. 하루 3회까지(일반 광고 5회 한도와 따로).
+     1P=1원 흑자 단가 — 광고 1회 지급 2P (광고 1회 수익권 안). 서버 pposong-ad-reward.js REWARD.trashRound* 와 같은 값. */
+  trashRoundReward: { points: 2, dailyMax: 3 },
+  /* 2027-01-01(1.3.0): 오늘의 1줄 환경 퀴즈 — 정답이면 +1P, 하루 1회, 광고 없음(일반 광고 한도와 따로).
+     서버(api/pposong-ad-reward.js kind:'quiz')가 오늘의 문제·정답을 직접 확인하고 적립합니다.
+     틀렸을 때의 '광고 보고 힌트·재도전'은 기존 kind:'ad'(2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.quiz* 와 같은 값. */
+  quiz: { points: 1, dailyMax: 1 },
+  /* 2027-01-02(1.4.0): 매일 출석체크 — 7일 스트릭. 1~6일차 +1P, 7일차 +3P, 하루 1회(KST), 광고 없음.
+     앱의 '광고 보고 2배' 보너스는 기존 kind:'ad'(+2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.checkin* 와 같은 값. */
+  checkin: { points: 1, day7Points: 3, cycleDays: 7, dailyMax: 1 },
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -99,6 +112,9 @@ function newClaimId() {
 let rewardStatus = {
   known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
+  trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
+  quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
+  checkin: { pointsPerDay: AD_REWARD.checkin.points, day7Points: AD_REWARD.checkin.day7Points, cycleDays: AD_REWARD.checkin.cycleDays, done: false, day: 1, streak: 0, reward: AD_REWARD.checkin.points, nextDay: 1, nextReward: AD_REWARD.checkin.points },
   boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
 };
 const statusListeners = new Set();
@@ -115,6 +131,47 @@ function applyServer(r, user) {
     dailyLimit: Number(r.dailyLimit) || AD_REWARD.dailyLimit,
     remaining: r.remaining != null ? Math.max(0, Number(r.remaining)) : Math.max(0, AD_REWARD.dailyLimit - todayCount),
     pointsPerAd: Number(r.pointsPerAd) || AD_REWARD.pointsPerAd,
+    /* 2027-01-01(1.2.0): 쓰레기 줍깅 한 바퀴 보상(+2P · 하루 3회) 현황 — 서버 peek 응답 */
+    trashRound: (() => {
+      const t = r.trashRound && typeof r.trashRound === 'object' ? r.trashRound : {};
+      const dailyMax = Number(t.dailyMax) || AD_REWARD.trashRoundReward.dailyMax;
+      const todayCount = Math.max(0, Number(t.todayCount) || 0);
+      return {
+        points: Number(t.points) || AD_REWARD.trashRoundReward.points,
+        dailyMax, todayCount,
+        remaining: t.remaining != null ? Math.max(0, Number(t.remaining)) : Math.max(0, dailyMax - todayCount),
+      };
+    })(),
+    /* 2027-01-01(1.3.0): 오늘의 퀴즈(+1P · 하루 1회) 현황 — 서버 peek 응답의 quiz */
+    quiz: (() => {
+      const q = r.quiz && typeof r.quiz === 'object' ? r.quiz : {};
+      const dailyMax = Number(q.dailyMax) || AD_REWARD.quiz.dailyMax;
+      const todayCount = Math.max(0, Number(q.todayCount) || 0);
+      return {
+        points: Number(q.points) || AD_REWARD.quiz.points,
+        dailyMax, todayCount,
+        solved: !!q.solved || !!q.quizSolved,
+        quizSolved: typeof q.quizSolved === 'string' ? q.quizSolved : '',
+        remaining: q.remaining != null ? Math.max(0, Number(q.remaining)) : Math.max(0, dailyMax - todayCount),
+      };
+    })(),
+    /* 2027-01-02(1.4.0): 매일 출석체크(7일 스트릭) 현황 — 서버 peek 응답의 checkin */
+    checkin: (() => {
+      const c = r.checkin && typeof r.checkin === 'object' ? r.checkin : {};
+      const day = Math.min(AD_REWARD.checkin.cycleDays, Math.max(1, Math.floor(Number(c.day) || 1)));
+      const nextDay = Math.min(AD_REWARD.checkin.cycleDays, Math.max(1, Math.floor(Number(c.nextDay) || 1)));
+      return {
+        pointsPerDay: Number(c.pointsPerDay) || AD_REWARD.checkin.points,
+        day7Points: Number(c.day7Points) || AD_REWARD.checkin.day7Points,
+        cycleDays: AD_REWARD.checkin.cycleDays,
+        done: !!c.done,
+        day,
+        streak: Math.max(0, Math.floor(Number(c.streak) || 0)),
+        reward: Number(c.reward) || (day === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
+        nextDay,
+        nextReward: Number(c.nextReward) || (nextDay === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
+      };
+    })(),
     boost: {
       active: !!b.active, since: Number(b.since) || 0, until: Number(b.until) || 0,
       ticks: Number(b.ticks) || 0, maxTicks: Number(b.maxTicks) || 0,
@@ -323,6 +380,21 @@ export async function showAppOpenAd(deps = {}) {
   }
 }
 
+/* ── 광고가 화면에 떠 있는 동안 표시(2027-01-01 · 1.2.0) ────────────────────
+   사용자 지시: "광고 끝나면 그렇게 보여줘. 광고 돌때 그렇게 하지말고."
+   → 광고 재생 중에는 자동 수확 자석 흡입·수거를 멈추고(뒤에서 미리 빨아들이지 않음),
+     광고가 닫혀 보상이 확정되면(rewarded:true) 화면 쪽이 자석 연출을 시작합니다. */
+let adPlaying = false;
+const adPlayingListeners = new Set();
+export function isAdPlaying() { return adPlaying; }
+export function onAdPlayingChange(fn) { adPlayingListeners.add(fn); return () => adPlayingListeners.delete(fn); }
+function setAdPlaying(on, info) {
+  const next = !!on;
+  if (adPlaying === next) return;
+  adPlaying = next;
+  adPlayingListeners.forEach(fn => { try { fn(next, info || {}); } catch (e) { /* 무시 */ } });
+}
+
 /* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */
 export async function showRewardedAd(deps = {}) {
   if (!adRewardAvailable()) { say(deps, '광고 보상은 뽀송별 앱(안드로이드·아이폰)에서 볼 수 있어요.'); return { ok: false, reason: 'unavailable' }; }
@@ -344,8 +416,14 @@ export async function showRewardedAd(deps = {}) {
           throw e;
         }
       }
-      try { await P.showRewardVideoAd(); shown = true; }
+      try {
+        setAdPlaying(true, { rewarded: false });   /* 광고 시작: 화면 연출(자석 흡입 등) 일시 정지 */
+        await P.showRewardVideoAd();
+        shown = true;
+        setAdPlaying(false, { rewarded: true });   /* 광고가 닫히고 보상 확정 → 이제 화면 연출 시작 */
+      }
       catch (e) {
+        setAdPlaying(false, { rewarded: false });
         const code = String((e && e.code) || ''), msg = String((e && e.message) || '');
         if (code === 'REWARDED_AD_CANCELLED' || /cancel/i.test(code + ' ' + msg)) {
           say(deps, '광고를 끝까지 보면 포인트를 받을 수 있어요.');
@@ -417,7 +495,7 @@ export async function refreshRewardStatus(user, deps = {}) {
   } catch (e) { return null; }
 }
 
-/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' */
+/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' | 'trash' */
 export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
   const ad = await showRewardedAd(deps);
   if (!ad.ok) return ad;
@@ -427,6 +505,56 @@ export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
   } catch (e) {
     say(deps, (e && e.status === 409 ? e.message : '광고는 봤어요. 포인트 적립이 잠시 밀려서 다음에 다시 확인할게요.'));
     return { ok: false, reason: 'claim', message: e && e.message, user: ad.user };
+  }
+}
+
+/* ── 2027-01-01(1.3.0) 오늘의 1줄 환경 퀴즈: 정답 채점·+1P 적립(광고 없음 · 하루 1회) ────────────────
+   클라이언트는 choiceIndex 만 보내고, 오늘의 문제인지·정답인지·오늘 이미 받았는지는 서버가 확인합니다.
+   돌아올 값: ok:true, result / ok:false, reason:'wrong'|'already'|'not-today'|'login'|'claim' */
+export async function claimQuizAnswer(quizId, choiceIndex, deps = {}) {
+  let u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+  if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
+  try {
+    const r = await postClaim(u, { kind: 'quiz', claimId: newClaimId(), quizId: String(quizId || ''), choiceIndex: Number(choiceIndex) });
+    applyServer(r, u);
+    try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    return { ok: true, user: u, result: r };
+  } catch (e) {
+    const msg = String((e && e.message) || '');
+    const status = e && e.status;
+    if (status === 409) {
+      if (/이미 받았/.test(msg)) return { ok: false, reason: 'already', status, message: msg };
+      if (/오늘의 퀴즈가 아니/.test(msg)) return { ok: false, reason: 'not-today', status, message: msg };
+      return { ok: false, reason: 'wrong', status, message: msg };
+    }
+    say(deps, '지금은 적립을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    return { ok: false, reason: 'claim', status, message: msg };
+  }
+}
+
+/* ── 2027-01-02(1.4.0) 매일 출석체크: 하루 1회(KST) · 1~6일차 +1P / 7일차 +3P ─────────────────────
+   서버(api/pposong-ad-reward.js kind:'checkin')가 오늘 날짜와 연속 출석(checkinLastDay·checkinStreak)을 보고 적립합니다.
+   클라이언트는 claimId 만 보냅니다. 돌아올 값: ok:true, result / ok:false, reason:'already'|'login'|'claim'
+   앱의 '광고 보고 2배' 보너스는 이 함수가 아니라 기존 watchAdAndClaim('ad', …)(+2P · 하루 5회)를 씁니다. */
+export async function claimCheckin(deps = {}) {
+  let u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+  if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
+  try {
+    const r = await postClaim(u, { kind: 'checkin', claimId: newClaimId() });
+    applyServer(r, u);
+    try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    return { ok: true, user: u, result: r };
+  } catch (e) {
+    const msg = String((e && e.message) || '');
+    const status = e && e.status;
+    if (status === 409) {
+      if (/이미 받았|이미 출석/.test(msg)) return { ok: false, reason: 'already', status, message: msg };
+      return { ok: false, reason: 'claim', status, message: msg };
+    }
+    say(deps, '지금은 적립을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    return { ok: false, reason: 'claim', status, message: msg };
   }
 }
 
@@ -499,67 +627,20 @@ export function mountRewardPanel(container, deps = {}) {
     renderAd();
   }
 
-  /* ② 자동 수확 부스트(오토 ①) — 웹에서는 안내만 */
-  {
-    const card = mk('div', 'item reward-card auto-card');
-    card.append(mk('strong', '', '⏳ 자동 수확 부스트'));
-    card.append(mk('small', '', `광고 한 번이면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요.`));
-    const meta = mk('small', '', '');
-    const btn = mkBtn(`광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`, () => runBoost(), { className: 'primary' });
-    card.append(meta);
-    if (canAd) card.append(btn);
-    else card.append(mk('small', 'note', '📱 앱(안드로이드·아이폰)에서 광고를 보면 자동 수확 부스트를 켤 수 있어요.'));
-    wrap.append(card);
-    refs.boostMeta = meta; refs.boostBtn = btn;
-    let busy = false;
-    function renderBoost() {
-      const u = signedInUser(deps);
-      const st = rewardStatus.known && u && rewardStatus.uid === u.uid ? rewardStatus : null;
-      const b = st ? st.boost : null;
-      if (b && b.active) {
-        const rem = boostRemainingMs(rewardStatus);
-        const nextIn = b.ticks < b.maxTicks ? Math.max(0, (b.since + (b.ticks + 1) * 3600000) - Date.now()) : 0;
-        meta.textContent = `켜져 있어요 · 남은 ${fmtDuration(rem)} · 지금까지 +${b.ticks}P 자동 적립` + (nextIn > 0 ? ` · 다음 +${AD_REWARD.boost.pointsPerHour}P까지 ${fmtDuration(nextIn)}` : '');
-        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 더 연장`;
-      } else {
-        meta.textContent = '지금은 꺼져 있어요. 켜 두면 앱을 다시 열 때마다 그동안 쌓인 별빛 포인트가 들어와요.';
-        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`;
-      }
-      if (btn) { btn.disabled = busy || !!(st && st.remaining <= 0 && !(b && b.active)); btn.style.opacity = btn.disabled ? '0.55' : ''; }
-    }
-    async function runBoost() {
-      if (busy) return;
-      let u = signedInUser(deps);
-      if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
-      if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-      const st = rewardStatus.known && rewardStatus.uid === u.uid ? rewardStatus : null;
-      if (st && st.remaining <= 0 && !(st.boost && st.boost.active)) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderBoost(); return; }
-      busy = true; renderBoost();
-      const res = await watchAdAndClaim('boost', deps);
-      busy = false;
-      if (res.ok) {
-        const r = res.result || {};
-        const got = Number(r.granted) || AD_REWARD.pointsPerAd;
-        popReward(`+${got}P! ⏳ 자동 수확 시작`, `${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P`);
-        say(deps, `자동 수확 부스트를 켰어요! ${AD_REWARD.boost.hours}시간 동안 별빛 포인트가 저절로 쌓여요.`);
-      }
-      renderBoost();
-      refreshRewardStatus(signedInUser(deps), deps);
-    }
-    refs.renderBoost = renderBoost;
-    renderBoost();
-  }
+  /* ② 자동 수확 — 2027-01-01 1.1.0: 자동 산책(토끼 쓰레기 줍기)과 자동 수확 부스트를 하나로 합친 카드는
+     main.js 의 mountAutoWalkCard 가 지갑 화면에 그립니다(토글은 광고를 부르지 않고, 광고는 이 카드 안의
+     '광고 보고 3시간 부스트 켜기/연장' 버튼을 눌렀을 때만 불러요). 여기서는 광고 보고 포인트 받기 카드만 그립니다. */
 
   /* 추정 CO₂ 안내 */
   wrap.append(mkP(`추정 CO₂ 감축량은 활동별 추정치예요. 포인트 환산값(1P ≈ ${AD_REWARD.co2PerPointG}g CO₂e)은 전자영수증 1건 기준(한국환경공단 공개 기준)을 참고한 값이며 공식 기준이 아니에요.`, 'note'));
 
   container.append(wrap);
-  const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} try { refs.renderBoost && refs.renderBoost(); } catch (e) {} };
+  const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} };
   const off = onRewardStatus(redraw);
   return { redraw, dispose: off };
 }
 
-/* ── 미션 인증 결과 화면: 광고 보고 2배(+5P) 버튼 / 웹 안내 ─────────────── */
+/* ── 미션 인증 결과 화면: 광고 보고 2배 버튼(+2P 더) / 웹 안내 ─────────────── */
 export function mountMissionDouble(container, deps = {}, { missionId, co2Kg = 0, basePoints = AD_REWARD.missionBasePoints } = {}) {
   if (!container) return null;
   const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });

@@ -22,9 +22,16 @@ export const DECOR=[
  {id:'shop-chair',name:'구름 의자',emoji:'☁️',kind:'shop',pointCost:80,desc:'작은 별상점에서 포인트로 받는 의자'},
 ];
 function key(uid){return 'pposong-items-v4:'+String(uid||'guest')}
-/* dex(요정 도감)·stars(내 별자리)는 기존 가방에 합친 필드입니다. 예전 저장값에는 없어서 빈 객체로 채웁니다. */
-export function loadBag(uid){try{const raw=JSON.parse(localStorage.getItem(key(uid))||'{}');return {materials:raw.materials||{},collected:Array.isArray(raw.collected)?raw.collected:[],owned:Array.isArray(raw.owned)?raw.owned:[],placed:Array.isArray(raw.placed)?raw.placed:[],awards:Array.isArray(raw.awards)?raw.awards:[],dex:raw.dex&&typeof raw.dex==='object'?raw.dex:{},stars:raw.stars&&typeof raw.stars==='object'?raw.stars:{}}}catch{return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}}
-export function emptyBag(){return {materials:{},collected:[],owned:[],placed:[],awards:[],dex:{},stars:{}}}
+/* 1.4.0: 미니 펫 입양(pets·equippedPet) · 옷장(wardrobe·equipped) · 출석 표시(checkin) — 기존 가방에 합치는 필드.
+   입양·구매 여부의 기준은 서버(users/{uid}.shopOwned)이고, 여기는 화면 표시용 보관입니다. */
+export const WEAR_SLOTS=Object.freeze(['shoes','hat','cape','bag']);
+export function emptyEquipped(){return {shoes:'',hat:'',cape:'',bag:''}}
+function normEquipped(v){const e=v&&typeof v==='object'?v:{};const out=emptyEquipped();for(const s of WEAR_SLOTS)if(typeof e[s]==='string')out[s]=e[s];return out}
+function normStrings(v){return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}
+function normCheckin(v){const c=v&&typeof v==='object'?v:{};return {lastDay:typeof c.lastDay==='string'?c.lastDay:'',streak:Math.max(0,Math.floor(Number(c.streak)||0)),doubledDay:typeof c.doubledDay==='string'?c.doubledDay:''}}
+function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin)}}
+export function loadBag(uid){try{return normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{return normBag({})}}
+export function emptyBag(){return normBag({})}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
 export function findDecor(id){return DECOR.find(x=>x.id===id)}
 export function canCraft(bag,item){return item.kind==='explore'&&Object.entries(item.cost||{}).every(([k,n])=>(bag.materials[k]||0)>=n)}

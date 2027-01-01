@@ -6,8 +6,10 @@
      만들고, WebGL이 없는 기기(2D 대체 화면)에서는 parts의 색으로 구분합니다.
    · '밟으면 주워지고, 눌러도 주워지는' 판정과 진행 기록은 엔진(engine.js)과
      화면(main.js)이 이 파일의 순수 함수만 불러서 씁니다. Firebase는 쓰지 않습니다.
-   · 이 놀이는 기존 포인트·CO₂·요정 도감·미션 수치를 바꾸지 않습니다. 기존
-     보상 체계로 넘길 자리는 파일 끝의 trashRewardHooks에 비워 두었습니다. */
+   · CO₂·요정 도감·미션 수치는 바꾸지 않습니다. 포인트는 2027-01-01(1.2.0) 사용자 확정으로
+     '한 바퀴(10/10) 완주 → 광고 보고 +2P 받기' 한 곳에서만 생깁니다(광고를 끝까지 보고 닫힌 뒤 서버
+     api/pposong-ad-reward.js kind:'trash' 가 +2P 적립 · 하루 3회 한도 · 1P=1원 흑자 단가).
+     그 밖의 보상 자리는 파일 끝 trashRewardHooks 에 그대로 열어 둡니다. */
 
 export const TRASH_STORE_KEY='pposong_trash_v1';
 export const TRASH_TARGET=10;      /* 한 바퀴에 주울 개수 */
@@ -169,4 +171,42 @@ export function fireTrashHook(name,...args){
   const fn=trashRewardHooks[name];
   if(typeof fn!=='function')return null;
   try{return fn(...args)}catch(e){console.warn('[trash] 훅 실행 오류',name,e&&e.message);return null}
+}
+
+/* ── 자동 수확 자석 흡입 (2027-01-01 · 1.2.0) ───────────────────────────────
+   자동 수확이 켜져 있으면(engine.setAutoHarvest(true)) 반경 안의 쓰레기가 토끼·가방 쪽으로
+   자석처럼 휘어 들어옵니다. 도착(진행률 1)하면 엔진이 바로 pickTrash → 가방/수거 칸(+1)까지 이어집니다.
+   꺼져 있으면 engine 은 이 값을 아예 보지 않아 아무 일도 일어나지 않습니다(광고 호출 0회).
+   수치는 여기 한 곳: 반경 7.5( 토끼 몸 크기 ≈ 1 기준으로 화면에서 3~4칸 거리), 도착까지 0.34~0.72초. */
+export const TRASH_MAGNET=Object.freeze({
+  radius:7.5,        /* 끌려오기 시작하는 거리 */
+  burstRadius:16,    /* 광고를 보고 돌아온 직후 '슝슝' 몰려오는 순간 반경(2.6초) */
+  minDur:.34,        /* 가장 가까울 때 도착까지(초) */
+  maxDur:.72,        /* 가장 멀 때 도착까지(초) */
+  durPerUnit:.045,   /* 거리 1당 더해지는 초 */
+  lift:.75,          /* 끌려오며 살짝 떠오르는 높이(호) */
+  arc:.9,            /* 직선에서 옆으로 휘는 최대 폭 — 자석에 빨려드는 곡선 */
+  minScale:.16,      /* 가방에 다다랐을 때 크기 비율 */
+});
+/* 거리에 따른 흡입 시간(초) */
+export function magnetDuration(dist){
+  const d=Math.max(0,Number(dist)||0);
+  return Math.max(TRASH_MAGNET.minDur,Math.min(TRASH_MAGNET.maxDur,TRASH_MAGNET.minDur+d*TRASH_MAGNET.durPerUnit));
+}
+/* 진행률 p(0=출발 · 1=가방 도착)에서의 위치·높이·크기 비율.
+   ease=p² → 처음엔 천천히, 가까울수록 빠르게(가속 흡입). side(±1)로 호가 휘는 방향을 정합니다. */
+export function magnetPoint(from,to,p,side=1,cfg=TRASH_MAGNET){
+  const t=Math.max(0,Math.min(1,Number(p)||0));
+  const ease=t*t;
+  const dx=to[0]-from[0],dz=to[2]-from[2];
+  const len=Math.hypot(dx,dz)||1;
+  const nx=-dz/len*(side<0?-1:1),nz=dx/len*(side<0?-1:1);
+  const bend=Math.sin(Math.PI*t)*Math.min(cfg.arc,len*.22);
+  const lift=Math.sin(Math.PI*t)*cfg.lift*(1-t*.35);
+  return {
+    x:from[0]+dx*ease+nx*bend,
+    y:from[1]+(to[1]-from[1])*t+lift,
+    z:from[2]+dz*ease+nz*bend,
+    scale:1-(1-cfg.minScale)*t,
+  };
 }

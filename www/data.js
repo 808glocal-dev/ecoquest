@@ -1,7 +1,7 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
-import {getLang} from './i18n.js?v=49';
+import {getLang} from './i18n.js?v=51';
 import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=1';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
@@ -10,7 +10,7 @@ export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});re
 /* ── 친구 초대 링크(?ref=코드) (2026-12-31) ──────────────────────────────────
    초대 링크로 들어오면 코드를 이 기기에 저장해 두었다가, 로그인(익명 포함) 뒤
    내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 포인트 지급은 서버가 합니다
-   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +50P). */
+   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +3P (1.1.0 흑자 단가)). */
 function readStoredInviteRef(){try{return normalizeInviteCode(typeof localStorage!=='undefined'?localStorage.getItem(INVITE.storageKey)||'':'')}catch(e){return ''}}
 function storeInviteRef(code){try{if(typeof localStorage==='undefined')return;if(code)localStorage.setItem(INVITE.storageKey,code);else localStorage.removeItem(INVITE.storageKey)}catch(e){}}
 function captureInviteRefFromLocation(){

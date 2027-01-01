@@ -38,7 +38,8 @@
 // 2027-01-01: 뽀송별 1.2.0 — 팀 걷기 정원 5명 → 50명 + 모임 이름 직접 짓기(만들 때 2~20자·빈 값이면 '우리 걷기 모임')·방장 이름 수정(team_rename) + 팀원 걸음 수 내림차순 정렬·목록 스크롤 — main.js v75, style.css v35, i18n.js v51, steps-reward.js v4, team-steps.js v2, CACHE v77.
 // 2027-01-01: 기프티콘 교환 버그 수정 — Chrome 자동 번역 차단(notranslate) + 언어 판정을 앱 언어 우선으로 + gifticon.js?v=4(목록 하드 데드라인·서버 degraded 대응·외부조회 대기 2.5초) — main.js v76, gifticon.js v4, CACHE v78.;
 // 2027-01-01: 뽀송별 1.3.0 — 📚 오늘의 퀴즈·팁(오늘의 1줄 환경 퀴즈 +1P 하루 1회·서버 kind:'quiz', 돈 되는 혜택 10선·헷갈리는 분리배출 20선, 내 별 성장 5단계·요정 감성 대사 20개) — main.js v77, style.css v36, items.js v10, ad-reward.js v6, steps-reward.js v5, team-steps.js v3, eco-hub.js·quiz.js·quizzes.js·tips-panel.js·eco-tips.js·my-star-panel.js·star-growth.js·faery-lines.js v1, CACHE v79.
-const CACHE = 'pposong-live-v79-20270101-20270101';
+// 2027-01-02: 뽀송별 1.4.0 — 🛍️ 출석 · 펫 · 옷장(7일 스트릭 출석 +1P/+3P·서버 kind:'checkin', 미니 펫 6종, 신발·모자·망토·가방 12종) + 📜 내 탄소 인증서(비매매·증명 전용, SHA-256, RWA 빈 슬롯) — main.js v78, style.css v37, engine.js v30, items.js v11, ad-reward.js v7, steps-reward.js v6, eco-hub.js v2, quiz.js v2, my-star-panel.js v2, shop-pet-hub.js·checkin.js·pets.js·wardrobe.js·carbon-cert.js v1, CACHE v80.
+const CACHE = 'pposong-live-v80-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

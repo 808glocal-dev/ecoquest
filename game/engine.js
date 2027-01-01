@@ -412,7 +412,7 @@ const openWorldIndices=()=>OPEN_WORLD_IDS.map(id=>WORLDS.findIndex(w=>w.id===id)
 const isWorldOpen=i=>OPEN_WORLD_IDS.includes(WORLDS[i]?.id);
 export {WORLDS,OPEN_WORLD_IDS};
 export class WorldEngine {
- constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.init();}
+ constructor(canvas,callbacks={}){this.canvas=canvas;this.cb=callbacks;this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -533,7 +533,7 @@ void main(){
   this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;if(this.suction)this.suction.clear();this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
   this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
   const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
-  this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);
+  this.streamChunks(true);this.placeFacilities();this.buildAvatar();this.setHomeDecor(this.homeDecor);this.applyLook();
   /* 원거리 능선과(바다 별은) 잔잔한 수면 */
   if(this.gl){
    this.horizonGeo=this.makeGeo(horizonGeo(this.world));
@@ -866,6 +866,173 @@ void main(){
   /* 땅에 드리우는 부드러운 그림자 */
   this.avatarShadow=this.add('disc',[0,0,0],[.46,.02,.40],0x0b1a15,{alpha:.3,shadow:true,avatarShadow:true});
  }
+ /* ── 1.4.0(2027-01-02) 옷장·미니 펫: 토끼에게 신발·모자·망토·가방을 입히고, 미니 펫이 뒤옆을 따라다닙니다 ──
+    옷장 부품은 buildAvatar 의 P() 와 같은 좌표 변환(머리 묶음 1.12배·몸 0.88배·전체 0.56배)을 씁니다.
+    미니 펫은 petParts 로 따로 두고 update() 에서 토끼의 뒤옆 위치를 부드럽게 따라가게 합니다. */
+ avatarPut(role,shape,offset,size,color,extra={},head=false){
+  const R=this.rabbitScale||.56,k=head?1.12:.88,py=head?1.60:0,pz=head?.02:0;
+  const off=[offset[0]*k,py+(offset[1]-py)*k,pz+(offset[2]-pz)*k],sz=[size[0]*k,size[1]*k,size[2]*k];
+  const o=this.add(shape,[0,0,0],[sz[0]*R,sz[1]*R,sz[2]*R],color,{rabbitOffset:[off[0]*R,off[1]*R,off[2]*R],...extra});
+  o.partRole=role;o.bagPart=true;o.wardrobePart=true;o.baseRot=extra.rot||null;
+  if(!Array.isArray(this.rabbit))this.rabbit=[];if(!Array.isArray(this.wardrobeParts))this.wardrobeParts=[];
+  this.rabbit.push(o);this.wardrobeParts.push(o);return o;
+ }
+ clearWardrobe(){
+  const parts=this.wardrobeParts||[];this.wardrobeParts=[];
+  if(!parts.length)return;
+  const set=new Set(parts);
+  this.objects=this.objects.filter(o=>!set.has(o));
+  this.rabbit=(this.rabbit||[]).filter(o=>!set.has(o));
+ }
+ setWardrobe(equipped={}){
+  const e=equipped&&typeof equipped==='object'?equipped:{};
+  this.equippedWardrobe={shoes:String(e.shoes||''),hat:String(e.hat||''),cape:String(e.cape||''),bag:String(e.bag||'')};
+  this.clearWardrobe();
+  if(this.mode!=='land'||!Array.isArray(this.rabbit))return;
+  const E=this.equippedWardrobe;
+  if(E.shoes)this.buildShoe(E.shoes);
+  if(E.hat)this.buildHat(E.hat);
+  if(E.cape)this.buildCape(E.cape);
+  if(E.bag)this.buildBag(E.bag);
+ }
+ buildShoe(id){
+  const defs={'wear-sprout-sneakers':{c:0xbfe3b4,a:0x6ea877,leaf:1},'wear-cloud-runners':{c:0xfdfbf5,a:0xa9c9ee,puff:1},'wear-starlight-sneakers':{c:0x3a4a7a,a:0xffe58a,star:1}}[id];
+  if(!defs)return;
+  for(const sx of [-1,1]){
+   this.avatarPut('shoes','sphere',[sx*.24,.16,.17],[.25,.17,.34],defs.c,{gloss:.25});
+   this.avatarPut('shoes','sphere',[sx*.24,.15,.34],[.22,.14,.14],defs.a,{gloss:.3});
+   if(defs.leaf)this.avatarPut('shoes','sphere',[sx*.24,.29,.10],[.055,.035,.09],0x7fc47f,{gloss:.2,rot:[-.25,sx*.35]});
+   if(defs.puff)this.avatarPut('shoes','sphere',[sx*.24,.29,.10],[.09,.06,.10],0xffffff,{gloss:.1,emis:.12});
+   if(defs.star)this.avatarPut('shoes','sphere',[sx*.24,.29,.12],[.06,.05,.06],0xfff2b0,{gloss:.6,emis:.65});
+  }
+ }
+ buildHat(id){
+  const P=(shape,off,size,color,extra={})=>this.avatarPut('hat',shape,off,size,color,extra,true);
+  if(id==='wear-daisy-pin'){
+   P('sphere',[-.36,2.08,.28],[.10,.06,.10],0xffffff,{gloss:.3});
+   P('sphere',[-.36,2.11,.32],[.045,.045,.045],0xffd65e,{gloss:.5,emis:.25});
+   return;
+  }
+  if(id==='wear-mushroom-hat'){
+   P('sphere',[0,1.98,.02],[.34,.09,.34],0xfbf1e4,{gloss:.2});
+   P('sphere',[0,2.12,.02],[.62,.26,.62],0xe0604f,{gloss:.35});
+   P('sphere',[-.22,2.30,.30],[.085,.055,.085],0xfff6ea,{gloss:.2});
+   P('sphere',[.22,2.28,.24],[.075,.05,.075],0xfff6ea,{gloss:.2});
+   P('sphere',[0,2.32,-.24],[.09,.055,.09],0xfff6ea,{gloss:.2});
+   return;
+  }
+  if(id==='wear-moon-crown'){
+   P('cylinder',[0,2.16,.02],[.44,.09,.44],0xf2d27a,{gloss:.7,emis:.15});
+   P('sphere',[0,2.29,.32],[.065,.075,.05],0xfff4c2,{gloss:.6,emis:.6});
+   P('sphere',[-.19,2.26,.25],[.05,.055,.04],0xfff4c2,{gloss:.6,emis:.5});
+   P('sphere',[.19,2.26,.25],[.05,.055,.04],0xfff4c2,{gloss:.6,emis:.5});
+  }
+ }
+ buildCape(id){
+  const defs={
+   'wear-moss-cape':{c:0xa9c9a0,collar:0xcfe3c4},
+   'wear-forest-cape':{c:0x3f7f5f,collar:0x8fc9a8,leaf:1},
+   'wear-aurora-cape':{c:0x9f8fe0,collar:0x8fe0c8,aurora:1,emis:.12},
+  }[id];
+  if(!defs)return;
+  const P=(shape,off,size,color,extra={})=>this.avatarPut('cape',shape,off,size,color,extra,false);
+  P('rbox',[0,1.00,-.48],[.98,.86,.16],defs.c,{gloss:.2,emis:defs.emis||0});
+  P('sphere',[0,1.34,-.18],[.74,.16,.44],defs.collar,{gloss:.25});
+  if(defs.leaf){P('sphere',[-.40,1.16,-.40],[.09,.05,.12],0x8fc9a0,{gloss:.2,rot:[-.3,.4]});P('sphere',[.40,1.16,-.40],[.09,.05,.12],0x8fc9a0,{gloss:.2,rot:[-.3,-.4]});}
+  if(defs.aurora){P('sphere',[-.34,1.02,-.50],[.12,.10,.05],0xf2a8c8,{gloss:.35,emis:.35});P('sphere',[.34,1.02,-.50],[.12,.10,.05],0x9fe3c8,{gloss:.35,emis:.35});}
+ }
+ buildBag(id){
+  const defs={
+   'wear-clover-pouch':{c:0xa6d3a0,f:0xcfe8c8,b:0x6f9f7a},
+   'wear-star-backpack':{c:0x5a6aa8,f:0x8f9fdc,b:0xffe58a},
+   'wear-rainbow-satchel':{c:0xf2b6c8,f:0xf7d8a8,b:0x9fd8c8,rainbow:1},
+  }[id];
+  if(!defs)return;
+  const P=(shape,off,size,color,extra={})=>this.avatarPut('bag',shape,off,size,color,extra,false);
+  P('rbox',[.34,.90,.30],[.34,.32,.18],defs.c,{gloss:.25});
+  P('rbox',[.34,1.02,.31],[.36,.10,.20],defs.f,{gloss:.25});
+  P('sphere',[.34,.93,.40],[.05,.05,.03],defs.b,{gloss:.7,shine:70,emis:defs.rainbow?.3:.45});
+  if(defs.rainbow)P('sphere',[.34,.80,.40],[.10,.04,.03],0xa8c8f0,{gloss:.4,emis:.25});
+ }
+ addPetPart(shape,off,size,color,extra={}){
+  const o=this.add(shape,[0,0,0],size,color,{petPart:true,petOffset:off,...extra});
+  if(!Array.isArray(this.petParts))this.petParts=[];
+  this.petParts.push(o);return o;
+ }
+ clearPet(){
+  const parts=this.petParts||[];this.petParts=[];this.pet=null;
+  if(!parts.length)return;
+  const set=new Set(parts);
+  this.objects=this.objects.filter(o=>!set.has(o));
+ }
+ /* 미니 펫 6종 — 토끼(전체 높이 약 2)보다 작은 0.7 안팎의 동물 조각들. 통통한 몸·머리·귀·꼬리로 이어집니다. */
+ setPet(id){
+  this.equippedPet=String(id||'');
+  this.clearPet();
+  if(this.mode!=='land')return;
+  const pet=this.equippedPet;if(!pet)return;
+  const A=(shape,off,size,color,extra={})=>this.addPetPart(shape,off,size,color,extra);
+  const eye=(x,y,z,c=0x34303d)=>A('sphere',[x,y,z],[.024,.03,.02],c,{gloss:1,shine:80});
+  A('disc',[0,.045,0],[.26,.02,.24],0x0a1a14,{alpha:.26,shadow:true});
+  if(pet==='pet-cloud-baby'){
+   A('sphere',[0,.32,0],[.25,.21,.25],0xfdfaf4,{gloss:.15,emis:.12});
+   A('sphere',[0,.50,.10],[.20,.18,.18],0xfdfbf6,{gloss:.18,emis:.1});
+   eye(-.075,.55,.255);eye(.075,.55,.255);
+   A('sphere',[-.11,.48,.24],[.045,.035,.03],0xf6c6d4,{gloss:.1});
+   A('sphere',[.11,.48,.24],[.045,.035,.03],0xf6c6d4,{gloss:.1});
+   A('sphere',[0,.40,-.24],[.10,.10,.09],0xffffff,{gloss:.1,emis:.1});
+   A('sphere',[-.16,.36,-.02],[.10,.09,.10],0xffffff,{gloss:.1});
+   A('sphere',[.16,.36,-.02],[.10,.09,.10],0xffffff,{gloss:.1});
+  }else if(pet==='pet-moss-cat'){
+   A('sphere',[0,.30,0],[.21,.19,.24],0x9cc79a,{gloss:.25});
+   A('sphere',[0,.50,.12],[.19,.17,.17],0xa6cfa0,{gloss:.25});
+   A('sphere',[-.11,.66,.10],[.06,.09,.05],0x7fae84,{gloss:.2});
+   A('sphere',[.11,.66,.10],[.06,.09,.05],0x7fae84,{gloss:.2});
+   eye(-.075,.53,.275);eye(.075,.53,.275);
+   A('sphere',[0,.36,-.27],[.06,.07,.20],0x86b78a,{gloss:.2});
+  }else if(pet==='pet-pine-squirrel'){
+   A('sphere',[0,.28,0],[.19,.18,.20],0xc8975f,{gloss:.2});
+   A('sphere',[0,.46,.11],[.17,.15,.15],0xd3a46c,{gloss:.2});
+   A('sphere',[-.09,.60,.08],[.05,.07,.04],0xa9784a,{gloss:.2});
+   A('sphere',[.09,.60,.08],[.05,.07,.04],0xa9784a,{gloss:.2});
+   eye(-.065,.49,.25);eye(.065,.49,.25);
+   A('sphere',[0,.28,.16],[.12,.12,.08],0xf1dcc0,{gloss:.15});
+   A('sphere',[0,.52,-.24],[.14,.20,.12],0xc08a52,{gloss:.2});
+   A('sphere',[0,.70,-.26],[.09,.10,.08],0xd9a870,{gloss:.2});
+  }else if(pet==='pet-starlight-pup'){
+   A('sphere',[0,.30,0],[.20,.18,.22],0xf3e3c8,{gloss:.25});
+   A('sphere',[0,.50,.12],[.18,.16,.16],0xf7ead2,{gloss:.25});
+   A('sphere',[-.17,.50,.10],[.055,.11,.05],0xd9b98c,{gloss:.2});
+   A('sphere',[.17,.50,.10],[.055,.11,.05],0xd9b98c,{gloss:.2});
+   eye(-.07,.53,.265);eye(.07,.53,.265);
+   A('sphere',[0,.44,-.24],[.06,.06,.10],0xfff0b0,{gloss:.4,emis:.5});
+   A('sphere',[0,.68,.10],[.055,.055,.05],0xfff2b0,{gloss:.6,emis:.8});
+  }else if(pet==='pet-moon-whale'){
+   A('sphere',[0,.36,0],[.26,.20,.30],0xa5bfe8,{gloss:.3});
+   A('sphere',[0,.29,.08],[.22,.14,.26],0xe8f0ff,{gloss:.2});
+   eye(-.17,.42,.20);eye(.17,.42,.20);
+   A('sphere',[-.24,.32,.02],[.07,.05,.09],0x93b0e2,{gloss:.25});
+   A('sphere',[.24,.32,.02],[.07,.05,.09],0x93b0e2,{gloss:.25});
+   A('sphere',[-.09,.42,-.34],[.08,.05,.10],0x8faee0,{gloss:.25});
+   A('sphere',[.09,.42,-.34],[.08,.05,.10],0x8faee0,{gloss:.25});
+   A('sphere',[0,.60,.02],[.05,.06,.05],0xdfe9ff,{gloss:.5,emis:.6});
+  }else if(pet==='pet-rainbow-fox'){
+   A('sphere',[0,.30,0],[.20,.18,.22],0xf0a35e,{gloss:.25});
+   A('sphere',[0,.50,.12],[.18,.16,.16],0xf6b173,{gloss:.25});
+   A('sphere',[-.10,.66,.08],[.055,.09,.05],0xe58e4a,{gloss:.2});
+   A('sphere',[.10,.66,.08],[.055,.09,.05],0xe58e4a,{gloss:.2});
+   eye(-.07,.53,.265);eye(.07,.53,.265);
+   A('sphere',[0,.40,-.26],[.10,.11,.20],0xf6b173,{gloss:.2});
+   A('sphere',[0,.50,-.40],[.08,.08,.07],0xffffff,{gloss:.15});
+   A('sphere',[.07,.44,-.30],[.04,.04,.04],0x9fe3c8,{gloss:.4,emis:.3});
+   A('sphere',[-.07,.44,-.30],[.04,.04,.04],0xf2a8c8,{gloss:.4,emis:.3});
+  }else{
+   A('sphere',[0,.34,0],[.20,.18,.20],0xfdfaf4,{gloss:.2});
+   eye(-.07,.44,.18);eye(.07,.44,.18);
+  }
+  this.pet={id:pet,x:this.avatar?this.avatar.x:0,z:this.avatar?this.avatar.z:0,init:false};
+ }
+ applyLook(){this.setWardrobe(this.equippedWardrobe||{});this.setPet(this.equippedPet||'')}
  collectNearby(key){
   const s=this.stations.find(x=>x.kind==='collect'&&x.collectKey===key);
   if(!s)return false;
@@ -1154,6 +1321,21 @@ void main(){
    }
   }
   if(this.avatarShadow){const sh=this.avatarShadow;sh.pos[0]=a.x;sh.pos[1]=this.ground(a.x,a.z)+.05;sh.pos[2]=a.z;sh.spin=a.angle}
+  /* 1.4.0 미니 펫: 토끼 뒤옆을 쫄랑쫄랑 따라다닙니다. 걷는 동안에는 통통 튀고, 쉴 때는 제자리에서 살랑여요. */
+  if(this.petParts&&this.petParts.length&&this.pet){
+   const p=this.pet;
+   const tx=a.x-Math.sin(a.angle)*1.25+Math.cos(a.angle)*.62,tz=a.z-Math.cos(a.angle)*1.25-Math.sin(a.angle)*.62;
+   if(!p.init){p.x=tx;p.z=tz;p.init=true;}
+   const follow=1-Math.exp(-dt*(moving?3.6:2.4));
+   p.x+=(tx-p.x)*follow;p.z+=(tz-p.z)*follow;
+   const hop=moving?Math.abs(Math.sin(this.now*6.4))*.14:Math.sin(this.now*1.7)*.025;
+   const ca=Math.cos(a.angle),sa=Math.sin(a.angle),gy=this.ground(p.x,p.z);
+   for(const m of this.petParts){const q=m.petOffset;
+    m.pos[0]=p.x+q[0]*ca+q[2]*sa;
+    m.pos[1]=m.shadow?gy+q[1]:gy+q[1]+hop;
+    m.pos[2]=p.z-q[0]*sa+q[2]*ca;
+    m.spin=a.angle;}
+  }
   if(this.horizonObj){this.horizonObj.pos[0]=a.x;this.horizonObj.pos[2]=a.z}
   /* 자동 수확이 켜져 있으면 반경 안 쓰레기가 가방 쪽으로 자석처럼 빨려 들어옵니다(꺼짐이면 이 블록은 건너뜀). */
   if(this.autoHarvest&&this.trash&&this.trash.length){

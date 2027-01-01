@@ -158,7 +158,7 @@ test("단가·정답 배선: 클라이언트와 서버가 같은 값 · 서버 Q
   const api = read('../api/pposong-ad-reward.js');
   assert(api.includes('quizPoints: 1'), '서버 +1P');
   assert(api.includes('quizDailyMax: 1'), '서버 하루 1회');
-  assert(api.includes("['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz']"), "kind 'quiz' 허용");
+  assert(api.includes("['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz', 'checkin']"), "kind 'quiz' 허용");
   assert(api.includes("'quiz'"), '원장 source quiz');
   assert(api.includes('QUIZ_ANSWER'), '서버가 정답을 안다');
   /* 서버 QUIZ_ANSWER 표를 읽어 30문제 정답이 quizzes.js 와 모두 같은지 */

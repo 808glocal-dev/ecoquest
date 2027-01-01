@@ -8,7 +8,8 @@
          { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +2P 더(총 4P)
          { kind: "trash", claimId }                       → 쓰레기 줍깅 한 바퀴(10/10) 완주 후 광고 1회 시청: +2P (하루 3회 한도 · 2027-01-01 1.2.0)
          { kind: "quiz", claimId, quizId, choiceIndex }    → 오늘의 1줄 환경 퀴즈 정답: +1P (하루 1회 · 광고 없음 · 2027-01-01 1.3.0 — 서버가 정답·오늘 문제를 직접 확인)
-         { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기
+         { kind: "checkin", claimId }                      → 매일 출석체크: 1~6일차 +1P · 7일차 +3P (7일 스트릭 · 하루 1회 · KST · 광고 없음 · 2027-01-02 1.4.0 — 서버가 연속 출석을 직접 셈)
+         { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템·미니 펫·옷장 아이템 받기
 
    원칙
    - 클라이언트는 포인트를 직접 쓰지 않는다. 적립·차감·하루 한도는 여기서 트랜잭션으로만 한다.
@@ -40,6 +41,10 @@ const REWARD = {
   /* 2027-01-01(1.3.0): 오늘의 1줄 환경 퀴즈 — 정답 +1P, 하루 1회, 광고 없음(일반 광고 5회 한도와 따로). */
   quizPoints: 1,           // ad-reward.js AD_REWARD.quiz.points · quizzes.js QUIZ_REWARD.points
   quizDailyMax: 1,         // ad-reward.js AD_REWARD.quiz.dailyMax
+  /* 2027-01-02(1.4.0): 매일 출석체크 — 7일 스트릭, 하루 1회(KST). 1~6일차 +1P · 7일차 +3P(광고 1회 상한 5P 안). */
+  checkinPoints: 1,        // ad-reward.js AD_REWARD.checkin.points
+  checkinDay7Points: 3,    // ad-reward.js AD_REWARD.checkin.day7Points
+  checkinDailyMax: 1,      // ad-reward.js AD_REWARD.checkin.dailyMax
 };
 /* 오늘의 퀴즈 정답 — 서버가 알고 있는 값(0부터 시작하는 choices 인덱스). game/quizzes.js 의 answerIndex 와 같아야 합니다.
    클라이언트는 choiceIndex 만 보내고, 채점·적립은 여기서만 합니다. */
@@ -56,11 +61,57 @@ function todayQuizId(day) {
   const doy = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
   return 'q' + String(((doy - 1) % QUIZ_COUNT) + 1).padStart(2, '0');
 }
-/* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격. */
+/* KST 날짜(YYYY-MM-DD)의 전날 — 연속 출석을 이어 세는 데 씁니다. */
+function prevDayStr(day) {
+  const [y, m, d] = String(day || '').split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const t = new Date(Date.UTC(y, m - 1, d)); t.setUTCDate(t.getUTCDate() - 1);
+  return t.toISOString().slice(0, 10);
+}
+const checkinRewardFor = (idx) => (idx === 7 ? REWARD.checkinDay7Points : REWARD.checkinPoints);
+/* 출석 상태(읽기 전용) — 사용자 문서의 checkinLastDay·checkinStreak 와 오늘(KST)로 계산.
+   done: 오늘 이미 받음 · day: 오늘의 칸(1~7, 받기 전엔 오늘 받을 칸) · streak: 연속 일수(받기 전엔 어제까지)
+   · reward: 오늘의 보상 · nextDay/nextReward: 다음에 도장 찍을 칸 · 하루 건너뛰면 1일차로 리셋. */
+function checkinView(lastDay, streak, day) {
+  const s = Math.max(0, Math.floor(Number(streak) || 0));
+  const ld = String(lastDay || '');
+  if (ld === day && s > 0) {
+    const idx = ((s - 1) % 7) + 1;
+    const next = (idx % 7) + 1;
+    return { done: true, day: idx, streak: s, reward: checkinRewardFor(idx), nextDay: next, nextReward: checkinRewardFor(next) };
+  }
+  if (s > 0 && ld === prevDayStr(day)) {
+    const idx = (s % 7) + 1;
+    return { done: false, day: idx, streak: s, reward: checkinRewardFor(idx), nextDay: idx, nextReward: checkinRewardFor(idx) };
+  }
+  return { done: false, day: 1, streak: 0, reward: checkinRewardFor(1), nextDay: 1, nextReward: checkinRewardFor(1) };
+}
+/* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격.
+   2027-01-02(1.4.0): 미니 펫(pet-*)·옷장(wear-*) 아이템 추가 — game/pets.js · game/wardrobe.js 목록과 같은 값이어야 합니다. */
 const SHOP = {
   'shop-mat': { name: '별빛 돗자리', price: 30 },
   'shop-lamp': { name: '달빛 조명', price: 50 },
   'shop-chair': { name: '구름 의자', price: 80 },
+  /* 미니 펫 6종 */
+  'pet-cloud-baby': { name: '아기 구름이', price: 150 },
+  'pet-moss-cat': { name: '이끼 고양이', price: 300 },
+  'pet-pine-squirrel': { name: '솔방울 다람쥐', price: 500 },
+  'pet-starlight-pup': { name: '별빛 강아지', price: 800 },
+  'pet-moon-whale': { name: '달빛 아기 고래', price: 1400 },
+  'pet-rainbow-fox': { name: '무지개 여우', price: 2000 },
+  /* 신발·모자·망토·가방 12종 (기본 / 레어 / 한정) */
+  'wear-daisy-pin': { name: '데이지 머리핀', price: 50 },
+  'wear-sprout-sneakers': { name: '새싹 스니커즈', price: 100 },
+  'wear-clover-pouch': { name: '클로버 크로스백', price: 150 },
+  'wear-moss-cape': { name: '이끼 망토', price: 250 },
+  'wear-cloud-runners': { name: '구름 러닝화', price: 600 },
+  'wear-mushroom-hat': { name: '버섯 포인트 모자', price: 700 },
+  'wear-star-backpack': { name: '별가루 배낭', price: 1100 },
+  'wear-forest-cape': { name: '숲요정 망토', price: 1500 },
+  'wear-moon-crown': { name: '달빛 왕관', price: 1800 },
+  'wear-aurora-cape': { name: '오로라 망토', price: 2000 },
+  'wear-starlight-sneakers': { name: '별빛 에디션 스니커즈', price: 2500 },
+  'wear-rainbow-satchel': { name: '무지개 별빛 가방', price: 3000 },
 };
 
 function loadServiceAccount() {
@@ -108,7 +159,7 @@ function boostView(b, now) {
   return { since, until, maxTicks, ticks, elapsed, pending, done, active: !done };
 }
 const boostPublic = v => v ? { active: !!v.active, since: v.since, until: v.until, ticks: v.ticks, maxTicks: v.maxTicks, pointsPerHour: REWARD.boostPointsPerHour } : { active: false, segments: null };
-const shape = (balance, count, boost, trashCount = 0, quiz = {}) => ({
+const shape = (balance, count, boost, trashCount = 0, quiz = {}, checkin = {}) => ({
   ok: true, balance,
   todayCount: count, dailyLimit: REWARD.dailyLimit,
   remaining: Math.max(0, REWARD.dailyLimit - count), pointsPerAd: REWARD.pointsPerAd,
@@ -117,6 +168,13 @@ const shape = (balance, count, boost, trashCount = 0, quiz = {}) => ({
   trashRound: { points: REWARD.trashRoundPoints, dailyMax: REWARD.trashRoundDailyMax, todayCount: trashCount, remaining: Math.max(0, REWARD.trashRoundDailyMax - trashCount) },
   /* 2027-01-01(1.3.0): 오늘의 1줄 퀴즈 — 정답 +1P 하루 1회. quizSolved 는 오늘 맞힌 퀴즈 id(없으면 '') */
   quiz: { points: REWARD.quizPoints, dailyMax: REWARD.quizDailyMax, todayCount: Number(quiz.count) || 0, solved: !!quiz.solved, quizSolved: String(quiz.solved || ''), remaining: Math.max(0, REWARD.quizDailyMax - (Number(quiz.count) || 0)) },
+  /* 2027-01-02(1.4.0): 매일 출석체크 — 7일 스트릭 현황 */
+  checkin: {
+    pointsPerDay: REWARD.checkinPoints, day7Points: REWARD.checkinDay7Points, cycleDays: 7,
+    done: !!checkin.done, day: Number(checkin.day) || 1, streak: Number(checkin.streak) || 0,
+    reward: Number(checkin.reward) || REWARD.checkinPoints,
+    nextDay: Number(checkin.nextDay) || 1, nextReward: Number(checkin.nextReward) || REWARD.checkinPoints,
+  },
   boost: boostPublic(boost),
 });
 
@@ -164,6 +222,7 @@ export function createAdRewardHandler(deps = {}) {
         const trashCount0 = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
         const quizSolved0 = daily.exists ? String(daily.get('quizSolved') || '') : '';
         const quizCount0 = daily.exists ? Number(daily.get('quizCount') || 0) : 0;
+        const checkin0 = checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day);
         let balance = Number(usr.get('point') || 0);
         const view = boostView(usr.get('autoBoost'), now);
         let grant = 0, nextBoost = null;
@@ -182,7 +241,7 @@ export function createAdRewardHandler(deps = {}) {
             nextBoost = view;
           }
         }
-        return { ...shape(balance, count, nextBoost, trashCount0, { count: quizCount0, solved: quizSolved0 }), autoGranted: grant };
+        return { ...shape(balance, count, nextBoost, trashCount0, { count: quizCount0, solved: quizSolved0 }, checkin0), autoGranted: grant };
       });
       return res.status(200).json(out);
     }
@@ -205,8 +264,8 @@ export function createAdRewardHandler(deps = {}) {
       return res.status(200).json(out);
     }
 
-    /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double·trash) + 오늘의 퀴즈 정답(quiz, 광고 없음) ── */
-    const kind = ['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz'].includes(String(body.kind)) ? String(body.kind) : 'ad';
+    /* ── ③ 광고 1회 시청 적립(ad·autowalk·boost·mission_double·trash) + 오늘의 퀴즈 정답(quiz, 광고 없음) + 매일 출석체크(checkin, 광고 없음) ── */
+    const kind = ['ad', 'autowalk', 'boost', 'mission_double', 'trash', 'quiz', 'checkin'].includes(String(body.kind)) ? String(body.kind) : 'ad';
     const claimId = String(body.claimId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
     if (!claimId) return error(res, 400, 'claimId 가 필요해요');
     const adUnit = String(body.adUnit || '').slice(0, 80);
@@ -223,7 +282,7 @@ export function createAdRewardHandler(deps = {}) {
     /* 2027-01-01: 흑자 단가(1P = 1원) — 광고 1회 수익(약 15~16원) 안쪽에서 지급합니다.
        광고 기본 2P + 부스트 자동 적립 최대 3P = 5P 로, 광고 1회 합계가 5P 를 넘지 않는지 검사합니다.
        퀴즈 정답은 광고 없는 +1P(≤ 5P 상한) 라 여기서도 상한 안에 듭니다. */
-    const basePoints = kind === 'trash' ? REWARD.trashRoundPoints : kind === 'quiz' ? REWARD.quizPoints : REWARD.pointsPerAd;
+    let basePoints = kind === 'trash' ? REWARD.trashRoundPoints : kind === 'quiz' ? REWARD.quizPoints : kind === 'checkin' ? REWARD.checkinPoints : REWARD.pointsPerAd;
     const perAdTotal = basePoints + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
     if (perAdTotal > AD_POINTS_CAP_PER_AD) return error(res, 500, '광고 보상 단가가 상한을 넘어요');
 
@@ -240,11 +299,13 @@ export function createAdRewardHandler(deps = {}) {
       const trashCount = daily.exists ? Number(daily.get('trashCount') || 0) : 0;
       const quizCount = daily.exists ? Number(daily.get('quizCount') || 0) : 0;
       const quizSolved = daily.exists ? String(daily.get('quizSolved') || '') : '';
+      const checkinCount = daily.exists ? Number(daily.get('checkinCount') || 0) : 0;
+      let checkinStreakNext = 0;   /* kind 'checkin' 일 때만 채워집니다 */
       const ids = daily.exists && Array.isArray(daily.get('claimIds')) ? daily.get('claimIds') : [];
       const dbl = daily.exists && Array.isArray(daily.get('missionDouble')) ? daily.get('missionDouble') : [];
       if (ids.includes(claimId)) {
         const view = boostView(usr.get('autoBoost'), now);
-        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount, { count: quizCount, solved: quizSolved || (kind === 'quiz' ? quizId : '') }) };
+        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount, { count: quizCount, solved: quizSolved || (kind === 'quiz' ? quizId : '') }, checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day)) };
       }
       if (kind === 'mission_double') {
         if (!missionId) throw Object.assign(new Error('missionId 가 필요해요'), { status: 400 });
@@ -257,6 +318,13 @@ export function createAdRewardHandler(deps = {}) {
       } else if (kind === 'quiz') {
         /* 오늘의 퀴즈 보상은 일반 광고 한도와 따로 하루 1회 */
         if (quizSolved || quizCount >= REWARD.quizDailyMax) throw Object.assign(new Error('오늘의 퀴즈 보상은 이미 받았어요'), { status: 409 });
+      } else if (kind === 'checkin') {
+        /* 매일 출석체크 — 일반 광고 한도와 따로 한국 시간 하루 1회. 연속 출석은 서버(사용자 문서)가 직접 셈. */
+        if (checkinCount >= REWARD.checkinDailyMax || usr.get('checkinLastDay') === day) throw Object.assign(new Error('오늘 출석은 이미 받았어요. 내일 다시 만나요.'), { status: 409 });
+        checkinStreakNext = (usr.get('checkinLastDay') === prevDayStr(day)) ? (Math.max(0, Number(usr.get('checkinStreak') || 0)) + 1) : 1;
+        /* 1~6일차 +1P · 7일차 +3P — 광고 1회 지급 상한(5P) 안 */
+        basePoints = checkinRewardFor(((checkinStreakNext - 1) % 7) + 1);
+        if (basePoints > AD_POINTS_CAP_PER_AD) throw Object.assign(new Error('출석 보상이 상한을 넘어요'), { status: 500 });
       } else if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
 
       /* 자동 수확 부스트 자동 적립분 정산 */
@@ -267,11 +335,9 @@ export function createAdRewardHandler(deps = {}) {
 
       const adPoints = basePoints;
       const granted = adPoints + boostGrant;
-      const updates = {
-        point: F.increment(granted),
-        lastAdRewardAt: F.serverTimestamp(),
-        lastAdRewardDate: day,
-      };
+      const updates = kind === 'checkin'
+        ? { point: F.increment(granted), checkinLastDay: day, checkinStreak: checkinStreakNext }
+        : { point: F.increment(granted), lastAdRewardAt: F.serverTimestamp(), lastAdRewardDate: day };
 
       if (kind === 'boost') {
         if (view && view.active) {
@@ -296,22 +362,26 @@ export function createAdRewardHandler(deps = {}) {
       }
 
       const dailyUpdate = {
-        count: (kind === 'trash' || kind === 'quiz') ? count : count + 1,   /* 줍깅·퀴즈 보상은 일반 광고 횟수(count) 를 먹지 않는다 */
-        claimIds: [...ids, claimId].slice(-(REWARD.dailyLimit + REWARD.trashRoundDailyMax + REWARD.quizDailyMax + 4)),
+        count: (kind === 'trash' || kind === 'quiz' || kind === 'checkin') ? count : count + 1,   /* 줍깅·퀴즈·출석 보상은 일반 광고 횟수(count) 를 먹지 않는다 */
+        claimIds: [...ids, claimId].slice(-(REWARD.dailyLimit + REWARD.trashRoundDailyMax + REWARD.quizDailyMax + REWARD.checkinDailyMax + 4)),
         updatedAt: F.serverTimestamp(),
       };
       if (kind === 'trash') dailyUpdate.trashCount = trashCount + 1;
       if (kind === 'quiz') { dailyUpdate.quizCount = quizCount + 1; dailyUpdate.quizSolved = quizId; }
+      if (kind === 'checkin') { dailyUpdate.checkinCount = 1; dailyUpdate.checkinDay = ((checkinStreakNext - 1) % 7) + 1; }
       if (kind === 'mission_double') dailyUpdate.missionDouble = [...dbl, missionId].slice(-40);
       tx.set(dailyRef, dailyUpdate, { merge: true });
 
-      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : kind === 'trash' ? 'trash_round' : kind === 'quiz' ? 'quiz' : 'ad_reward';
+      const source = kind === 'mission_double' ? 'mission_double' : kind === 'boost' ? 'auto_boost_start' : kind === 'autowalk' ? 'auto_walk' : kind === 'trash' ? 'trash_round' : kind === 'quiz' ? 'quiz' : kind === 'checkin' ? 'checkin' : 'ad_reward';
       tx.set(db.collection('pointLedgers').doc(), { uid, amount: adPoints, source, claimId, adUnit, ...(missionId ? { missionId } : {}), day, createdAt: F.serverTimestamp() });
       if (boostGrant > 0) tx.set(db.collection('pointLedgers').doc(), { uid, amount: boostGrant, source: 'auto_boost', day, fromTick: view.ticks, toTick: view.elapsed, createdAt: F.serverTimestamp() });
 
+      const checkinAfter = kind === 'checkin'
+        ? checkinView(day, checkinStreakNext, day)
+        : checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day);
       return {
         duplicate: false, granted, adPoints, boostGrant, kind,
-        ...shape(balance0 + granted, (kind === 'trash' || kind === 'quiz') ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount, { count: kind === 'quiz' ? quizCount + 1 : quizCount, solved: kind === 'quiz' ? quizId : quizSolved }),
+        ...shape(balance0 + granted, (kind === 'trash' || kind === 'quiz' || kind === 'checkin') ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount, { count: kind === 'quiz' ? quizCount + 1 : quizCount, solved: kind === 'quiz' ? quizId : quizSolved }, checkinAfter),
       };
     });
     res.status(200).json(out);

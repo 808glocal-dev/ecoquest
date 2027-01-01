@@ -894,3 +894,102 @@ html,body{background:#eef5f0}
 .mystar-stage.on{background:var(--a-forest);color:#fff}
 #panel .item.hub-entry{background:linear-gradient(180deg,#f1f9f4,#ffffff);border-color:rgba(27,77,62,.16)}
 @media(prefers-reduced-motion:reduce){.mystar-fill{transition:none}.mystar-twinkle{animation:none}.mystar-flower{animation:none}}
+
+/* 1.4.0 — 🛍️ 출석 · 펫 · 옷장 + 📜 내 탄소 인증서 (2027-01-02) */
+.shop-hub .shop-tabs{position:sticky;top:-4px;z-index:2;background:linear-gradient(180deg,rgba(250,252,250,.98),rgba(250,252,250,.9));padding:4px 0 6px;margin-bottom:2px}
+.checkin-wrap,.pets-wrap,.wear-wrap,.cert-wrap{display:grid;gap:10px}
+.checkin-hero{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(180deg,#f1f9f4,#ffffff);border:1px solid rgba(27,77,62,.14);border-radius:20px;padding:13px 15px}
+.checkin-streak strong{display:block;font-size:15px;color:var(--a-ink)}
+.checkin-streak small{display:block;font-size:11px;color:var(--a-mute);margin-top:2px}
+.checkin-reward{text-align:right}
+.checkin-reward strong{display:block;font-size:20px;color:var(--a-forest)}
+.checkin-reward small{display:block;font-size:10.5px;color:var(--a-mute);margin-top:2px}
+.checkin-card{background:#fff;border:1px solid var(--a-line);border-radius:20px;padding:14px;display:grid;gap:12px;box-shadow:0 6px 18px rgba(23,53,44,.06)}
+.checkin-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.checkin-card-head strong{font-size:13.5px;color:var(--a-ink)}
+.checkin-card-head small{font-size:10.5px;color:var(--a-mute)}
+.checkin-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.checkin-day{display:grid;justify-items:center;gap:4px;padding:7px 1px 6px;border-radius:14px;border:1px dashed rgba(23,53,44,.16);background:#f7faf8}
+.checkin-day-num{font-size:9.5px;font-weight:700;color:var(--a-mute);white-space:nowrap}
+.checkin-stamp{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:#fff;border:1.5px solid rgba(23,53,44,.14);color:var(--a-mute)}
+.checkin-day-pt{font-size:9.5px;font-weight:800;color:var(--a-mute);white-space:nowrap}
+.checkin-day.today{border:1.5px solid var(--a-forest);background:#eff8f2}
+.checkin-day.today .checkin-stamp{background:var(--a-forest);border-color:var(--a-forest);color:#fff}
+.checkin-day.today .checkin-day-num,.checkin-day.today .checkin-day-pt{color:var(--a-forest)}
+.checkin-day.done{border-style:solid;border-color:#bfe0cd;background:#e9f6ee}
+.checkin-day.done .checkin-stamp{background:#2f8f68;border-color:#2f8f68;color:#fff}
+.checkin-day.done .checkin-day-pt{color:#1c6b4b}
+.checkin-day.bonus .checkin-day-pt{color:#a86e1f}
+.checkin-day.bonus.done .checkin-day-pt{color:#1c6b4b}
+.checkin-go{margin-top:2px}
+.checkin-done{border-radius:14px;background:#e7f6ec;color:#145239;padding:11px 13px;display:grid;gap:2px}
+.checkin-done strong{font-size:13px}
+.checkin-done small{font-size:11px;opacity:.85}
+.checkin-ad-btn{background:#fff;border:1px solid rgba(23,53,44,.14);color:var(--a-forest);border-radius:14px;padding:11px 13px;font-size:12.5px;font-weight:800;min-height:42px}
+.checkin-ad-done{border-radius:14px;background:#f1f7f4;color:#2c5847;padding:10px 13px;font-size:12px;font-weight:700}
+.checkin-ad-note{margin:0;font-size:11.5px;color:var(--a-mute);line-height:1.55}
+.checkin-msg{margin:0;font-size:12px;color:#8a2f24;background:#fdf0ef;border-radius:12px;padding:9px 11px}
+.pets-head strong,.wear-head strong{display:block;font-size:14px;color:var(--a-ink)}
+.pets-head small,.wear-head small{display:block;font-size:11px;color:var(--a-mute);margin-top:2px;line-height:1.5}
+.pets-list,.wear-list{display:grid;gap:8px}
+#panel .item.pet-card,#panel .item.wear-card{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.pet-art,.wear-art{flex:0 0 auto;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:23px;background:linear-gradient(160deg,#eef7f1,#ffffff);border:1px solid var(--a-line)}
+.pet-art{background:radial-gradient(circle at 35% 30%,#fff,var(--pc,#d9ece1))}
+.pet-body,.wear-body{flex:1;min-width:0;display:grid;gap:2px}
+#panel .pet-body strong,#panel .wear-body strong{font-size:13.5px}
+.pet-body small,.wear-body small{font-size:11px;line-height:1.5}
+.pet-badge,.wear-badge{font-size:10.5px;font-weight:800;color:var(--a-mute)}
+.pet-badge.on,.wear-badge.on{color:#1c6b4b}
+.pet-price,.wear-price{font-size:12px;font-weight:800;color:var(--a-forest)}
+#panel .pet-card .pet-btn,#panel .wear-card .wear-btn{flex:0 0 auto;font-size:11.5px;padding:9px 10px;min-height:36px;border-radius:12px;max-width:112px;white-space:normal;line-height:1.3}
+#panel .pet-card .pet-btn.pill,#panel .wear-card .wear-btn.pill{max-width:96px}
+.pet-card.equipped,.wear-card.equipped{border-color:#8fcfa9;box-shadow:inset 0 0 0 1px #8fcfa9,0 6px 16px rgba(23,53,44,.06)}
+.wear-now{display:flex;gap:6px;flex-wrap:wrap}
+.wear-now-chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:5px 9px;background:#eef4f0;color:var(--a-mute)}
+.wear-now-chip.on{background:#d9f0e3;color:var(--a-forest)}
+.wear-filters{margin-bottom:0}
+.wear-title-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wear-tier{font-size:9.5px;font-weight:800;border-radius:999px;padding:2px 7px}
+.wear-tier.tier-basic{background:#eef4f0;color:#4a6b5e}
+.wear-tier.tier-rare{background:#dfeafc;color:#2a5ea8}
+.wear-tier.tier-limited{background:#fbe6f1;color:#a2367a}
+.wear-slot-tag{font-size:9.5px;color:var(--a-mute);font-weight:700}
+#panel .wear-card.tier-rare{border-color:rgba(42,94,168,.22);background:linear-gradient(180deg,#f5f9ff,#fff)}
+#panel .wear-card.tier-limited{border-color:rgba(162,54,122,.24);background:linear-gradient(180deg,#fdf6fb,#fff)}
+.pets-msg,.wear-msg{margin:0}
+.mystar-pet{color:#2c7a5e!important;font-weight:700}
+/* 📜 내 탄소 인증서 — A안 숲녹색, 비매매 · 증명 전용 */
+#panel .cert-entry{background:linear-gradient(160deg,#1b4d3e,#2a6b55);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:14px 15px;color:#eaf6ee;box-shadow:0 10px 24px rgba(23,53,44,.18);display:grid;gap:9px}
+.cert-entry-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#panel .cert-entry-head strong{color:#fff;font-size:14px}
+.cert-badge{font-size:10px;font-weight:800;border-radius:999px;padding:4px 9px;background:rgba(255,255,255,.16);color:#eaf6ee;border:1px solid rgba(255,255,255,.28);white-space:nowrap}
+.cert-entry-body{display:grid;gap:6px}
+.cert-line{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cert-line small{font-size:10.5px;color:#bfe0cf}
+#panel .cert-entry .cert-line strong{color:#fff;font-size:12.5px;font-weight:800}
+.cert-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+#panel .cert-entry .cert-open{background:#f2fbf5;color:var(--a-forest);border-radius:14px}
+.cert-sheet{background:linear-gradient(180deg,#f4faf6,#ffffff);border:1.5px solid #9ccbb2;border-radius:22px;padding:16px 15px;display:grid;gap:12px;box-shadow:0 10px 26px rgba(23,53,44,.1);position:relative;overflow:hidden}
+.cert-sheet::after{content:"";position:absolute;inset:6px;border:1px dashed rgba(27,77,62,.22);border-radius:16px;pointer-events:none}
+.cert-top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.cert-emblem{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#e2f3e9;border:1px solid #9ccbb2}
+.cert-titles{flex:1;min-width:0}
+.cert-titles strong{display:block;font-size:14.5px;color:var(--a-forest);letter-spacing:-.02em}
+.cert-titles small{display:block;font-size:10.5px;color:var(--a-mute)}
+.cert-sheet .cert-badge{background:#e2f3e9;color:var(--a-forest);border-color:#9ccbb2}
+.cert-subject{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--a-line);padding-top:10px;position:relative;z-index:1}
+.cert-subject strong{font-size:14px;color:var(--a-ink)}
+.cert-subject small{font-size:10.5px;color:var(--a-mute)}
+.cert-reduction{background:linear-gradient(140deg,#1b4d3e,#2f7f62);border-radius:16px;padding:13px 14px;color:#eaf6ee;display:grid;gap:2px;position:relative;z-index:1}
+.cert-reduction small{font-size:10.5px;color:#b9dccb}
+.cert-reduction strong{font-size:25px;color:#fff;letter-spacing:-.02em}
+.cert-reduction em{font-style:normal;font-size:13px;font-weight:800;color:#cdeedd}
+.cert-rows{display:grid;gap:7px;position:relative;z-index:1}
+.cert-row{display:grid;gap:1px}
+.cert-row small{font-size:10px;font-weight:700;color:var(--a-mute)}
+.cert-row strong{font-size:12.5px;color:var(--a-ink);line-height:1.5;word-break:break-word}
+.cert-seal{border-radius:14px;background:#e9f6ee;border:1px solid #b7dcc8;padding:9px 12px;display:grid;gap:2px;position:relative;z-index:1}
+.cert-seal strong{font-size:12px;color:#145239}
+.cert-seal small{font-size:10.5px;color:#3d6e5c}
+.cert-loading,.cert-error{font-size:12.5px;color:var(--a-mute);padding:12px;margin:0}
+.cert-note{margin:0}

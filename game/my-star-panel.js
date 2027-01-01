@@ -8,6 +8,7 @@ import { STAR_STAGES, STAR_DROPS, STAGE_LINE, STAGE_LINE_EN, stageOf, ensureStar
 import { todayFaeryLine, faerieOfLine, lineText } from './faery-lines.js?v=1';
 import { kstDayString } from './quizzes.js?v=1';
 import { getLang } from './i18n.js?v=51';
+import { findPet, equippedPetOf } from './pets.js?v=1';   /* 1.4.0: 내 별 카드에 함께 다니는 미니 펫 */
 
 const NS = 'http://www.w3.org/2000/svg';
 function sv(tag, attrs = {}) {
@@ -68,6 +69,8 @@ export function starModel(bag, day, lang = 'ko') {
   const f = faerieOfLine(line);
   const nextName = info.next ? (lang === 'en' ? info.next.nameEn : info.next.name) : '';
   const stageName = lang === 'en' ? info.nameEn : info.name;
+  const petId = bag ? equippedPetOf(bag) : '';
+  const pet = petId ? findPet(petId) : null;
   let remainingLabel;
   if (info.rainbowGateOpen) remainingLabel = lang === 'en' ? 'Rainbow gate is open — cross 50,000 team steps to finish the rainbow star' : '무지개 문이 열렸어요 — 팀과 50,000걸음을 넘기면 무지개 별이 완성돼요';
   else if (!info.next) remainingLabel = lang === 'en' ? 'Your star is a rainbow star' : '내 별이 무지개 별이 되었어요';
@@ -79,6 +82,8 @@ export function starModel(bag, day, lang = 'ko') {
     stageLine: lang === 'en' ? STAGE_LINE_EN[info.stage] : STAGE_LINE[info.stage],
     remainingLabel, gauge: STAR_STAGES.map(s => s.stage <= info.stage),
     line: line ? { id: line.id, text: lineText(line, lang), faeryId: line.faeryId, faeryName: f ? f.name : '', faerySymbol: f ? f.symbol : '✧', faeryColor: f ? f.color : '#bcd4f2' } : null,
+    /* 1.4.0: 입양해 함께 다니는 미니 펫(없으면 null) */
+    pet: pet ? { id: pet.id, emoji: pet.emoji, name: lang === 'en' ? pet.nameEn : pet.name } : null,
     walked: star.walked, stepsCarry: star.stepsCarry, trashRounds: star.trashRounds, quizCorrect: star.quizCorrect, teamRainbowCount: star.teamRainbow,
   };
 }
@@ -106,6 +111,12 @@ export function mountMyStarCard(container, deps = {}) {
   fill.style.width = `${Math.round((m.stage === 4 ? 1 : m.progress) * 100)}%`;
   bar.append(fill);
   body.append(title, sub, bar);
+  if (m.pet) {
+    const petLine = document.createElement('small');
+    petLine.className = 'mystar-pet';
+    petLine.textContent = lang === 'en' ? `🐾 with ${m.pet.emoji} ${m.pet.name}` : `🐾 ${m.pet.emoji} ${m.pet.name}와 함께`;
+    body.append(petLine);
+  }
   if (m.line) {
     const line = document.createElement('small'); line.className = 'mystar-line';
     line.textContent = `${m.line.faerySymbol} ${m.line.text}`;
@@ -145,6 +156,12 @@ export function mountMyStarPanel(container, deps = {}) {
   bar.append(fill);
   const next = document.createElement('small'); next.className = 'mystar-next'; next.textContent = m.remainingLabel;
   info.append(badge, drops, gauge, bar, next);
+  if (m.pet) {
+    const petTag = document.createElement('small');
+    petTag.className = 'mystar-pet';
+    petTag.textContent = lang === 'en' ? `🐾 with ${m.pet.emoji} ${m.pet.name}` : `🐾 ${m.pet.emoji} ${m.pet.name}와 함께`;
+    info.append(petTag);
+  }
   hero.append(art, info);
   wrap.append(hero);
 

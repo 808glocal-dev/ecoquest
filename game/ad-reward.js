@@ -47,6 +47,9 @@ export const AD_REWARD = Object.freeze({
      서버(api/pposong-ad-reward.js kind:'quiz')가 오늘의 문제·정답을 직접 확인하고 적립합니다.
      틀렸을 때의 '광고 보고 힌트·재도전'은 기존 kind:'ad'(2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.quiz* 와 같은 값. */
   quiz: { points: 1, dailyMax: 1 },
+  /* 2027-01-02(1.4.0): 매일 출석체크 — 7일 스트릭. 1~6일차 +1P, 7일차 +3P, 하루 1회(KST), 광고 없음.
+     앱의 '광고 보고 2배' 보너스는 기존 kind:'ad'(+2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.checkin* 와 같은 값. */
+  checkin: { points: 1, day7Points: 3, cycleDays: 7, dailyMax: 1 },
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -111,6 +114,7 @@ let rewardStatus = {
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
   trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
   quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
+  checkin: { pointsPerDay: AD_REWARD.checkin.points, day7Points: AD_REWARD.checkin.day7Points, cycleDays: AD_REWARD.checkin.cycleDays, done: false, day: 1, streak: 0, reward: AD_REWARD.checkin.points, nextDay: 1, nextReward: AD_REWARD.checkin.points },
   boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
 };
 const statusListeners = new Set();
@@ -149,6 +153,23 @@ function applyServer(r, user) {
         solved: !!q.solved || !!q.quizSolved,
         quizSolved: typeof q.quizSolved === 'string' ? q.quizSolved : '',
         remaining: q.remaining != null ? Math.max(0, Number(q.remaining)) : Math.max(0, dailyMax - todayCount),
+      };
+    })(),
+    /* 2027-01-02(1.4.0): 매일 출석체크(7일 스트릭) 현황 — 서버 peek 응답의 checkin */
+    checkin: (() => {
+      const c = r.checkin && typeof r.checkin === 'object' ? r.checkin : {};
+      const day = Math.min(AD_REWARD.checkin.cycleDays, Math.max(1, Math.floor(Number(c.day) || 1)));
+      const nextDay = Math.min(AD_REWARD.checkin.cycleDays, Math.max(1, Math.floor(Number(c.nextDay) || 1)));
+      return {
+        pointsPerDay: Number(c.pointsPerDay) || AD_REWARD.checkin.points,
+        day7Points: Number(c.day7Points) || AD_REWARD.checkin.day7Points,
+        cycleDays: AD_REWARD.checkin.cycleDays,
+        done: !!c.done,
+        day,
+        streak: Math.max(0, Math.floor(Number(c.streak) || 0)),
+        reward: Number(c.reward) || (day === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
+        nextDay,
+        nextReward: Number(c.nextReward) || (nextDay === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
       };
     })(),
     boost: {
@@ -506,6 +527,31 @@ export async function claimQuizAnswer(quizId, choiceIndex, deps = {}) {
       if (/이미 받았/.test(msg)) return { ok: false, reason: 'already', status, message: msg };
       if (/오늘의 퀴즈가 아니/.test(msg)) return { ok: false, reason: 'not-today', status, message: msg };
       return { ok: false, reason: 'wrong', status, message: msg };
+    }
+    say(deps, '지금은 적립을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    return { ok: false, reason: 'claim', status, message: msg };
+  }
+}
+
+/* ── 2027-01-02(1.4.0) 매일 출석체크: 하루 1회(KST) · 1~6일차 +1P / 7일차 +3P ─────────────────────
+   서버(api/pposong-ad-reward.js kind:'checkin')가 오늘 날짜와 연속 출석(checkinLastDay·checkinStreak)을 보고 적립합니다.
+   클라이언트는 claimId 만 보냅니다. 돌아올 값: ok:true, result / ok:false, reason:'already'|'login'|'claim'
+   앱의 '광고 보고 2배' 보너스는 이 함수가 아니라 기존 watchAdAndClaim('ad', …)(+2P · 하루 5회)를 씁니다. */
+export async function claimCheckin(deps = {}) {
+  let u = signedInUser(deps);
+  if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
+  if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
+  try {
+    const r = await postClaim(u, { kind: 'checkin', claimId: newClaimId() });
+    applyServer(r, u);
+    try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
+    return { ok: true, user: u, result: r };
+  } catch (e) {
+    const msg = String((e && e.message) || '');
+    const status = e && e.status;
+    if (status === 409) {
+      if (/이미 받았|이미 출석/.test(msg)) return { ok: false, reason: 'already', status, message: msg };
+      return { ok: false, reason: 'claim', status, message: msg };
     }
     say(deps, '지금은 적립을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     return { ok: false, reason: 'claim', status, message: msg };

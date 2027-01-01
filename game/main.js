@@ -3,8 +3,8 @@ import {renderAppLoginBody} from './app-login.js?v=7';
 import {initI18n,langRow,getLang} from './i18n.js?v=51';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=10';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=29'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=11';
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS} from './engine.js?v=30'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -14,14 +14,17 @@ import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cl
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,TRASH_MAGNET} from './trash.js?v=4';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
-import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=6';
+import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=7';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
-import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=5';
+import {mountStepsPanel,STEP_REWARD,initHealthAutoSync,onStepsState,getStepsState} from './steps-reward.js?v=6';
 /* 1.3.0(2027-01-01) 재미·지식·정보: 오늘의 1줄 퀴즈 + 돈 되는 혜택·분리배출 + 내 별 성장 5단계·요정 감성 대사. */
 import {ensureStar,recordSteps,addTrashRound,addQuizCorrect,addMissionDrop,addTeamRainbow,syncStage} from './star-growth.js?v=1';
 import {noteFaeryEvent,noteFaeryLine,todayFaeryLine} from './faery-lines.js?v=1';
-import {mountMyStarCard} from './my-star-panel.js?v=1';
-import {mountEcoHub} from './eco-hub.js?v=1';
+import {mountMyStarCard} from './my-star-panel.js?v=2';
+import {mountEcoHub} from './eco-hub.js?v=2';
+/* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 허브 + 📜 내 탄소 인증서(비매매 · 증명 전용). 새 api 함수 없음(Vercel 12함수 유지). */
+import {mountShopPetHub} from './shop-pet-hub.js?v=1';
+import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=1';
 import {onTeamState,getTeamState,teamHooks} from './team-steps.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=4';
@@ -89,9 +92,24 @@ try{teamHooks.clap=()=>{noteFaeryEvent(bag,'clap',null,kstDate());storeBag()}}ca
 /* 첫 진입이 밤이면 불끄미 요정 대사 한 줄(하루 한 번). */
 try{const h0=kstHourNow();if(h0>=22||h0<5)noteFaeryEvent(bag,'night:late',null,kstDate());else if(h0>=18)noteFaeryEvent(bag,'night:evening',null,kstDate());storeBag()}catch(e){}
 function syncBag(){const uid=currentBagUid();if(uid!==bagUID){bagUID=uid;bag=loadBag(uid)}
- /* 작은 별상점에서 받은 아이템은 서버(users/{uid}.shopOwned)에 남으므로 이 기기 가방에도 합칩니다. */
- const shopOwned=getSession().profile?.shopOwned;if(Array.isArray(shopOwned)){const add=shopOwned.filter(id=>typeof id==='string'&&!bag.owned.includes(id));if(add.length){bag.owned.push(...add);storeBag()}}
- if(engine){engine.setCollectedKeys(bag.collected);engine.setHomeDecor(bag.placed)}}
+ /* 작은 별상점에서 받은 아이템은 서버(users/{uid}.shopOwned)에 남으므로 이 기기 가방에도 합칩니다.
+    1.4.0: 미니 펫(pet-*)·옷장(wear-*) 도 같은 서버 목록에서 이 기기 가방(bag.pets·bag.wardrobe)으로 합쳐요. */
+ const shopOwned=getSession().profile?.shopOwned;
+ if(Array.isArray(shopOwned)){
+  let changed=false;
+  for(const id of shopOwned){
+   if(typeof id!=='string')continue;
+   if(!bag.owned.includes(id)){bag.owned.push(id);changed=true}
+   if(id.startsWith('pet-')){if(!Array.isArray(bag.pets))bag.pets=[];if(!bag.pets.includes(id)){bag.pets.push(id);changed=true}}
+   else if(id.startsWith('wear-')){if(!Array.isArray(bag.wardrobe))bag.wardrobe=[];if(!bag.wardrobe.includes(id)){bag.wardrobe.push(id);changed=true}}
+  }
+  if(changed)storeBag();
+ }
+ if(engine){engine.setCollectedKeys(bag.collected);engine.setHomeDecor(bag.placed)}
+ applyEngineLook();
+}
+/* 1.4.0: 가방의 착용 옷(bag.equipped)·함께 다니는 펫(bag.equippedPet)을 3D 토끼에게 즉시 반영 */
+function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}}
 let activeMission=null,nearStation=null,pendingWalk=null,share=false,publishStats=false,worldMode='orbit',panelKind='',toastTimer=null,audio=null,recordCache=[],travelers=[];
 /* ── 같은 별의 여행자 만나기 ─────────────────────────────────────────────
    별에 착륙하면 그 별의 여행자에게 자동으로 보입니다(공개가 기본).
@@ -625,6 +643,8 @@ function loadGlobalCo2(){if(globalCo2Busy||Date.now()-globalCo2At<30000)return;g
 function stats(){const d=getSession().profile||{};el('missionNumber').textContent=`🌱 ${number(d.missionCount)}회`;el('co2Number').textContent=`약 ${Number(d.co2||0).toFixed(2)}kg CO₂`;loadGlobalCo2();const count=Number(d.missionCount||0);if(engine)engine.setHealing(count);document.documentElement.style.setProperty('--earth-heal',Math.min(1,count/150).toFixed(2));}
 function renderBag(){
  syncBag();showPanel('bag','나의 작은 가방','산책하며 발견한 것들');const b=el('panelBody');
+ /* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 — 매일 출석(7일 스트릭) · 미니 펫 입양 · 레어 신발·옷 상점 진입 카드 */
+ {const entry=document.createElement('button');entry.type='button';entry.className='item hub-entry shoppet-entry';const head=makeElement('strong','','🛍️ 출석 · 펫 · 옷장'),sub=makeElement('small','',`📅 매일 출석 +1P(7일차 +3P) · 🐾 미니 펫 입양 · 👟 신발·옷 12종`);entry.append(head,sub);entry.addEventListener('click',()=>renderShopPetHub('checkin'));b.append(entry)}
  /* 1.3.0(2027-01-01): 내 별 성장 5단계 카드(별방울 게이지 + 오늘의 요정 한마디) — 누르면 내 별 상세로. */
  {const slot=makeElement('div','mystar-slot');mountMyStarCard(slot,{bag,day:kstDate(),onOpen:()=>renderEcoHub('star')});b.append(slot)}
  b.append(makeParagraph('✨ 반짝이는 물건 가까이에 가서 ‘줍기’를 눌러보세요. 별마다 다른 수집품이 있어요.'));
@@ -786,6 +806,21 @@ function renderEcoHub(tab='quiz'){
  showPanel('hub','오늘의 퀴즈 · 팁','매일 하나씩, 작게 아는 환경');
  mountEcoHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderEcoHub(t),onSolved:handleQuizSolved,onDidIt:handleTipDid,day:kstDate(),didTips:readDidTips()});
 }
+/* ── 1.4.0 🛍️ 출석 · 펫 · 옷장 허브 (2027-01-02) ─────────────────────────────────
+   하단 탭바는 5개 그대로 — 가방 패널 맨 위 '🛍️ 출석 · 펫 · 옷장' 카드로 들어옵니다.
+   탭: 📅 출석체크(checkin.js) · 🐾 펫 입양(pets.js) · 👟 신발·옷장(wardrobe.js). */
+function renderShopPetHub(tab='checkin'){
+ showPanel('shoppet','출석 · 펫 · 옷장','매일 출석 · 미니 펫 · 레어 신발·옷');
+ mountShopPetHub(el('panelBody'),{...rewardDeps,bag,storeBag,tab,openTab:(t)=>renderShopPetHub(t),day:kstDate(),
+  onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}},
+  onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}}});
+}
+/* ── 1.4.0 📜 내 탄소 인증서 (2027-01-02) — 비매매 · 증명 전용(외부 지갑·코인·토큰 기능 0개) ──
+   활동 기록(미션·걸음·줍깅·퀴즈)을 SHA-256 지문으로 묶은 증명. RWA 앵커는 빈 슬롯(planned)만 있어요. */
+function renderCarbonCert(){
+ showPanel('cert','내 탄소 인증서','비매매 · 증명 전용');
+ mountCarbonCertPanel(el('panelBody'),{...rewardDeps,bag,day:kstDate()});
+}
 /* 내 지갑 — 전자영수증 화면 (2026-12-26 추가, 카드·VAN 연동 전 '예시 화면') */
 const WALLET_DEMO=[
  {emoji:'☕',name:'○○카페 삼성점',meta:'12.26 14:12 · 승인 04512831',amt:6500,pt:10},
@@ -835,6 +870,8 @@ function renderWallet(){
   }});
   b.append(invite);
  }
+ /* 📜 내 탄소 인증서 보기(1.4.0 · 2027-01-02): 비매매 · 증명 전용 — 인증 ID · 예상 감축량 · SHA-256 앞 16자리 */
+ {const certSlot=makeElement('div','cert-slot');b.append(certSlot);mountCarbonCertCard(certSlot,{...rewardDeps,bag,day:kstDate(),onOpen:()=>renderCarbonCert()})}
  const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
  const hero=makeElement('div','wal-hero');
  hero.append(makeElement('span','wal-tag','예시 화면'));

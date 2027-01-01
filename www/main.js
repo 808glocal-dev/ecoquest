@@ -697,6 +697,9 @@ function walletBurst(host){
 function renderWallet(){
  showPanel('wallet','내 지갑','카드로 결제하면 영수증이 저절로 쌓여요');
  const b=el('panelBody');
+ /* 📺 광고 보고 +5P 받기(1.0.9 복구): 1.0.5 에서 마운트가 빠졌던 직접 광고 보상 카드를
+    앱(광고를 띄울 수 있는 기기)에서 지갑 맨 위에 다시 둡니다. 웹에서는 넣지 않아 지금 화면 그대로예요. */
+ if(adRewardAvailable())mountRewardPanel(b,rewardDeps);
  /* 🎁 포인트로 기프티콘 교환(2026-12-29): 모은 포인트로 실제 기프티콘(PIN)을 받는 화면으로 가는 입구 */
  {
   const point=Number(getSession().profile?.point)||0;

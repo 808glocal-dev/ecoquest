@@ -7,7 +7,8 @@
        ③ 건강 앱 자동 연동(2027-01-01 · 1.2.0): steps-health.js 브리지가 iOS Apple HealthKit / Android Health Connect 의
           오늘 걸음을 읽어 옵니다. 네이티브 플러그인이 실린 앱에서만 동작하고, 웹·구버전 앱은 조용히 ②로 폴백합니다.
           (권한 요청·플러그인 설치는 NATIVE-SETUP.md · 앱을 다시 빌드해야 활성화됩니다.)
-       ④ 팀 걷기(2027-01-01 · 1.2.0): team-steps.js 가 최대 5명의 오늘 걸음을 합산해 10k·20k·30k·40k·50k 구간마다 +1P를 줍니다.
+       ④ 팀 걷기(2027-01-01 · 1.2.0): team-steps.js 가 최대 50명의 오늘 걸음을 합산해 10k·20k·30k·40k·50k 구간마다 +1P를 줍니다.
+          모임 이름은 직접 짓고(2~20자 · 빈 값이면 '우리 걷기 모임'), 방장은 팀 헤더의 '이름 수정'으로 바꿉니다.
           서버는 같은 api/pposong-steps.js 의 team_* action 입니다(새 api 파일 없음 · Vercel 12함수 유지).
    · 보상(2027-01-01 흑자 단가): 오늘 5,000걸음 → +1P · 10,000걸음 → +2P (서버 /api/pposong-steps 가 목표마다 하루 한 번 적립)
      앱에서 보상형 광고를 보면 달성한 목표의 보상을 2배로 (+1P / +2P 더, 광고 1회 지급 상한 5P 안) — ad-reward.js 의 showRewardedAd 재사용.
@@ -18,7 +19,7 @@
    · 숫자는 client(STEP_REWARD)와 server(api/pposong-steps.js 의 STEP)가 같아야 합니다.
 */
 import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStatus, popReward, fmtNum, fmtCo2G, co2FromPoints } from './ad-reward.js?v=5';
-import { mountTeamSection } from './team-steps.js?v=1';
+import { mountTeamSection } from './team-steps.js?v=2';
 import { healthBridgeInfo, healthTodaySteps, requestHealthPermission, setHealthConnected, rememberHealthSteps, lastHealthSteps, healthStatusText } from './steps-health.js?v=1';
 
 export const STEP_REWARD = Object.freeze({
@@ -211,7 +212,7 @@ export function mountStepsPanel(container, deps = {}) {
   container.replaceChildren();
   const wrap = mk('div', 'steps-panel');
 
-  /* ⓪ 팀 걷기(2027-01-01 · 1.2.0): 오늘 함께 걸은 걸음 수 · 팀 보상 바 · 내 팀(최대 5명) */
+  /* ⓪ 팀 걷기(2027-01-01 · 1.2.0): 모임 이름 헤더 · 오늘 함께 걸은 걸음 수 · 팀 보상 바 · 내 팀(최대 50명) */
   const teamSlot = mk('div', 'team-slot');
   wrap.append(teamSlot);
   const teamUI = mountTeamSection(teamSlot, { ...deps, ensureUser: () => ensureUser(deps), showRewardedAd, adRewardAvailable, popReward });

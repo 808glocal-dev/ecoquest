@@ -50,7 +50,7 @@ test('클라이언트와 서버의 걸음 목표 숫자가 같다', () => {
 
 test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
   const main=read('../game/main.js');
-  assert(main.includes("from './steps-reward.js?v=3'"),'main.js 가 steps-reward.js 를 버전 쿼리와 함께 불러야 합니다');
+  assert(main.includes("from './steps-reward.js?v=4'"),'main.js 가 steps-reward.js 를 버전 쿼리와 함께 불러야 합니다');
   assert(main.includes('initHealthAutoSync'),'main.js 가 앱 진입·복귀 때 건강 앱 자동 연동을 부릅니다');
   assert(main.includes('function renderSteps()'),'renderSteps 화면');
   /* 2026-12-29 사용자 지시: ☰ 메뉴의 걸음 타일은 뺐습니다(미션 목록 안의 '🚶 걸음 적립' 타일만 남김). */

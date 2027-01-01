@@ -1,13 +1,15 @@
 /* 뽀송별 팀 걷기(1.2.0) 점검 (2027-01-01)
-   - api/pposong-steps.js 한 함수 안 action(team_create·team_join·team_leave·team_status·team_clap·team_claim)을
-     가짜 Firestore 로 실제 트랜잭션처럼 돌려 본다: 정원 5명 · 1일 1회 박수 · 중복 수령 방지 · KST 일자 · 광고 2배.
+   - api/pposong-steps.js 한 함수 안 action(team_create·team_rename·team_join·team_leave·team_status·team_clap·team_claim)을
+     가짜 Firestore 로 실제 트랜잭션처럼 돌려 본다: 정원 50명 · 모임 이름 짓기/바꾸기 · 걸음 수 내림차순 정렬 ·
+     1일 1회 박수 · 중복 수령 방지 · KST 일자 · 광고 2배.
    - 클라이언트 game/team-steps.js 의 TEAM_REWARD 숫자와 서버 TEAM 이 같다.
    - Vercel Hobby 함수 상한(12개): api/ 아래 파일이 12개를 넘지 않는다. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createStepsHandler, TEAM, normalizeTeamCode, generateTeamCode } from '../api/pposong-steps.js';
-import { TEAM_REWARD, normalizeTeamCode as clientNormalize, teamInviteLink, readTeamCode, sumTeamProgress } from '../game/team-steps.js';
+import { createStepsHandler, TEAM, normalizeTeamCode, generateTeamCode, cleanTeamName as serverCleanName } from '../api/pposong-steps.js';
+import { TEAM_REWARD, normalizeTeamCode as clientNormalize, teamInviteLink, readTeamCode, sumTeamProgress, cleanTeamName as clientCleanName, validTeamName, sortTeamMembers } from '../game/team-steps.js';
+import { english } from '../game/i18n.js';
 
 /* ── 가짜 Firestore(문서 경로 Map · increment/serverTimestamp · merge) ─────── */
 function createFakeDb(seed = {}) {
@@ -65,7 +67,7 @@ const NOW0 = Date.parse('2027-01-01T05:00:00Z');   /* KST 2027-01-01 14:00 */
 const ledgers = (db) => [...db.store.entries()].filter(([k]) => k.startsWith('pointLedgers/')).map(([, v]) => v);
 const user = (db, uid) => db.store.get(`users/${uid}`);
 
-function setup() {
+function setup(extraSeed = {}) {
   const db = createFakeDb({
     'users/u1': { nickname: '현지', point: 0 },
     'users/u2': { nickname: '하루만보', point: 0 },
@@ -73,6 +75,7 @@ function setup() {
     'users/u4': { nickname: '콩이언니', point: 0 },
     'users/u5': { nickname: '준혁', point: 0 },
     'users/u6': { nickname: '여섯째', point: 0 },
+    ...extraSeed,
   });
   const clock = { now: NOW0, day: '2027-01-01' };
   const handler = createStepsHandler({
@@ -103,7 +106,9 @@ test('팀 만들기: 6자리 코드가 생기고 내 회원 문서에 teamId 가
   assert.ok(res.body.team);
   assert.match(res.body.team.code, /^[A-Z0-9]{6}$/);
   assert.equal(res.body.team.members, 1);
-  assert.equal(res.body.team.maxMembers, 5);
+  assert.equal(res.body.team.maxMembers, 50);
+  assert.equal(res.body.team.name, '우리 걷기 모임', '이름을 안 주면 기본 모임 이름');
+  assert.equal(res.body.team.isOwner, true, '만든 사람이 방장');
   assert.equal(res.body.members[0].isMe, true);
   assert.equal(res.body.team.milestones.length, 5);
   assert.deepEqual(res.body.team.milestones.map(m => m.steps), [10000, 20000, 30000, 40000, 50000]);
@@ -115,7 +120,7 @@ test('팀 만들기: 6자리 코드가 생기고 내 회원 문서에 teamId 가
   assert.equal(again.code, 409);
 });
 
-test('팀 합류: 코드로 합류, 정원은 5명, 잘못된 코드·다른 팀은 거절', async () => {
+test('팀 합류: 코드로 합류, 정원은 50명, 잘못된 코드·다른 팀은 거절', async () => {
   const { db, call } = setup();
   const created = await call('u1', { action: 'team_create' });
   const code = created.body.team.code;
@@ -123,24 +128,140 @@ test('팀 합류: 코드로 합류, 정원은 5명, 잘못된 코드·다른 팀
   const bad = await call('u2', { action: 'team_join', code: 'ZZZZZZ' });
   assert.equal(bad.code, 404);
 
-  /* 소문자·공백이 섞여도 코드만 읽는다 */
+  /* 소문자·공백이 섞여도 코드만 읽는다 · 정원 5명은 더 이상 막지 않는다 */
   for (const uid of ['u2', 'u3', 'u4', 'u5']) {
     const r = await call(uid, { action: 'team_join', code: ` ${code.toLowerCase()} ` });
     assert.equal(r.code, 200, uid);
   }
-  const full = await call('u6', { action: 'team_join', code });
-  assert.equal(full.code, 409);
-  assert.match(full.body.error, /정원/);
+  const sixth = await call('u6', { action: 'team_join', code });
+  assert.equal(sixth.code, 200, '6번째 팀원도 합류한다');
+  assert.equal(sixth.body.team.members, 6);
+  assert.equal(sixth.body.team.maxMembers, 50);
 
   const status = await call('u1', { action: 'team_status' });
-  assert.equal(status.body.members.length, 5);
-  assert.equal(status.body.team.members, 5);
+  assert.equal(status.body.members.length, 6);
+  assert.equal(status.body.team.members, 6);
   assert.equal(status.body.members.find(m => m.uid === 'u2').name, '하루만보');
 
   /* 이미 팀이 있는 사람은 다른 코드로 합류할 수 없다 */
   const other = await call('u3', { action: 'team_create' });
   assert.equal(other.code, 409);
   assert.equal(user(db, 'u3').teamId, created.body.team.id);
+});
+
+test('정원 50명: 50명까지 합류하고 51번째는 거절, 팀원 목록은 걸음 수 내림차순·본인 표시', async () => {
+  const seed = {};
+  for (let i = 7; i <= 52; i++) seed[`users/u${i}`] = { nickname: `걷는사람${i}`, point: 0 };
+  const { call } = setup(seed);
+  const created = await call('u1', { action: 'team_create', name: '50명 걷기' });
+  assert.equal(created.code, 200);
+  const code = created.body.team.code;
+
+  for (let i = 2; i <= 50; i++) {
+    const r = await call(`u${i}`, { action: 'team_join', code });
+    assert.equal(r.code, 200, `u${i} 합류`);
+  }
+  const full = await call('u51', { action: 'team_join', code });
+  assert.equal(full.code, 409);
+  assert.match(full.body.error, /정원\(50명\)/);
+  assert.equal((await call('u52', { action: 'team_join', code })).code, 409, '52번째도 거절');
+
+  /* 걸음 수가 제각각인 팀원들로 정렬을 확인 */
+  await call('u1', { action: 'sync', steps: 30000 });
+  await call('u25', { action: 'sync', steps: 21000 });
+  await call('u50', { action: 'sync', steps: 12000 });
+  await call('u2', { action: 'sync', steps: 5000 });
+
+  const status = await call('u25', { action: 'team_status' });
+  assert.equal(status.code, 200);
+  assert.equal(status.body.team.members, 50);
+  assert.equal(status.body.team.maxMembers, 50);
+  assert.equal(status.body.members.length, 50);
+  assert.deepEqual(status.body.members.slice(0, 4).map(m => [m.uid, m.steps]), [['u1', 30000], ['u25', 21000], ['u50', 12000], ['u2', 5000]]);
+  for (let i = 1; i < status.body.members.length; i++) {
+    assert.ok(status.body.members[i - 1].steps >= status.body.members[i].steps, '걸음 수 내림차순');
+  }
+  assert.equal(status.body.members.find(m => m.uid === 'u25').isMe, true);
+  assert.equal(status.body.members.filter(m => m.isMe).length, 1, '본인은 한 명만 (나) 표시');
+  assert.equal(status.body.team.isOwner, false, 'u25 는 방장이 아니다');
+
+  const owner = await call('u1', { action: 'team_status' });
+  assert.equal(owner.body.team.isOwner, true);
+});
+
+test('모임 이름: 만들 때 2~20자·공백 정리·HTML/제어문자 제거, 빈 값은 기본 이름, 1자는 거절', async () => {
+  assert.equal(serverCleanName('  서울 <b>산책</b>\t모임  '), '서울 산책 모임');
+  assert.equal(serverCleanName('<script>alert(1)</script>'), 'alert(1)');
+  assert.equal(serverCleanName('a\u0000b\u001fc<>d'), 'abcd');
+  assert.equal(clientCleanName('  서울 <b>산책</b>\t모임  '), '서울 산책 모임');
+  assert.equal(clientCleanName('<script>alert(1)</script>'), 'alert(1)');
+  assert.equal(clientCleanName('a\u0000b\u001fc<>d'), 'abcd');
+  assert.equal(validTeamName('산책'), '산책');
+  assert.equal(validTeamName(' 가 '), '', '1자(공백 정리 뒤)는 이름이 아니다');
+  assert.equal(validTeamName(''), '');
+  assert.equal([...validTeamName('가'.repeat(30))].length, 20, '20자까지 자름');
+
+  const { db, call } = setup();
+  const custom = await call('u1', { action: 'team_create', name: '  서울 <b>산책</b>\t모임  ' });
+  assert.equal(custom.code, 200);
+  assert.equal(custom.body.team.name, '서울 산책 모임');
+  assert.equal(db.store.get(`teams/${custom.body.team.id}`).name, '서울 산책 모임');
+
+  /* 1자는 거절 */
+  const oneChar = await call('u2', { action: 'team_create', name: '가' });
+  assert.equal(oneChar.code, 400);
+  assert.match(oneChar.body.error, /2~20자/);
+  assert.equal(user(db, 'u2').teamId, undefined, '이름이 틀리면 팀을 만들지 않는다');
+
+  /* 21자 이상은 20자까지만 */
+  const longName = await call('u2', { action: 'team_create', name: '가'.repeat(25) });
+  assert.equal(longName.code, 200);
+  assert.equal(longName.body.team.name, '가'.repeat(20));
+
+  /* 태그·제어문자만 보내면 빈 이름 → 기본 이름 */
+  const empty = await call('u3', { action: 'team_create', name: ' <i> </i>\u0001 ' });
+  assert.equal(empty.code, 200);
+  assert.equal(empty.body.team.name, '우리 걷기 모임');
+});
+
+test('모임 이름 바꾸기: 방장만(팀원·팀 없음 거절), 같은 2~20자 규칙, 포인트 없음', async () => {
+  const { db, call } = setup();
+  const created = await call('u1', { action: 'team_create', name: '아침 걷기' });
+  const code = created.body.team.code;
+  const teamId = created.body.team.id;
+  await call('u2', { action: 'team_join', code });
+
+  /* 팀원은 바꿀 수 없다 */
+  const memberTry = await call('u2', { action: 'team_rename', name: '저녁 걷기' });
+  assert.equal(memberTry.code, 403);
+  assert.match(memberTry.body.error, /방장만/);
+  assert.equal(db.store.get(`teams/${teamId}`).name, '아침 걷기');
+
+  /* 팀이 없는 사람은 409 */
+  const noTeam = await call('u3', { action: 'team_rename', name: '혼자 걷기' });
+  assert.equal(noTeam.code, 409);
+
+  /* 방장이 바꾸면 모두의 팀 상태에 새 이름이 보인다 */
+  const renamed = await call('u1', { action: 'team_rename', name: '  저녁 <b>한강</b>  산책 모임  ' });
+  assert.equal(renamed.code, 200);
+  assert.equal(renamed.body.renamed, true);
+  assert.equal(renamed.body.team.name, '저녁 한강 산책 모임');
+  assert.equal(renamed.body.team.isOwner, true);
+  assert.equal(db.store.get(`teams/${teamId}`).name, '저녁 한강 산책 모임');
+  const seenByMember = await call('u2', { action: 'team_status' });
+  assert.equal(seenByMember.body.team.name, '저녁 한강 산책 모임');
+  assert.equal(seenByMember.body.team.isOwner, false);
+
+  /* 규칙: 1자·빈 값은 400, 21자 이상은 20자로 */
+  assert.equal((await call('u1', { action: 'team_rename', name: '가' })).code, 400);
+  assert.equal((await call('u1', { action: 'team_rename', name: '   ' })).code, 400);
+  const tooLong = await call('u1', { action: 'team_rename', name: '나'.repeat(24) });
+  assert.equal(tooLong.code, 200);
+  assert.equal(tooLong.body.team.name, '나'.repeat(20));
+
+  /* 이름 바꾸기는 포인트·원장을 만들지 않는다 */
+  assert.equal(ledgers(db).length, 0);
+  assert.equal(user(db, 'u1').point, 0);
 });
 
 test('팀 합산 걸음·보상: 10k/20k/30k/40k/50k 5구간 각 +1P, 광고 1회당 +1P 더, 중복 수령 방지', async () => {
@@ -341,7 +462,13 @@ test('초대 코드 만들기·정규화: 헷갈리는 0·O·1·I 를 쓰지 않
 
 test('클라이언트 TEAM_REWARD 가 서버 TEAM 숫자와 같다', () => {
   assert.equal(TEAM_REWARD.maxMembers, TEAM.maxMembers);
-  assert.equal(TEAM_REWARD.maxMembers, 5);
+  assert.equal(TEAM_REWARD.maxMembers, 50);
+  assert.equal(TEAM_REWARD.nameMin, TEAM.nameMin);
+  assert.equal(TEAM_REWARD.nameMax, TEAM.nameMax);
+  assert.equal(TEAM_REWARD.nameMin, 2);
+  assert.equal(TEAM_REWARD.nameMax, 20);
+  assert.equal(TEAM_REWARD.nameDefault, TEAM.nameDefault);
+  assert.equal(TEAM.nameDefault, '우리 걷기 모임');
   assert.equal(TEAM_REWARD.codeLength, TEAM.codeLength);
   assert.equal(TEAM_REWARD.adBonus, TEAM.adBonus);
   assert.equal(TEAM_REWARD.adBonus, 1);
@@ -371,15 +498,48 @@ test('클라이언트 합산 진행 계산: 5구간 도달·수령·광고 2배 
   assert.equal(q.earnedPoints, 0);
 });
 
+test('클라이언트: 팀원 정렬·이름 규칙·화면 문구·English 번역', () => {
+  const sorted = sortTeamMembers([
+    { uid: 'a', name: '가', steps: 0, isMe: false },
+    { uid: 'b', name: '나', steps: 0, isMe: true },
+    { uid: 'c', name: '다', steps: 9000, isMe: false },
+    { uid: 'd', name: '라', steps: 0, isMe: false },
+  ]);
+  assert.deepEqual(sorted.map(m => m.uid), ['c', 'b', 'a', 'd'], '걸음 수 내림차순 · 동점이면 나 먼저 · 그다음 이름순');
+  assert.deepEqual(sortTeamMembers(null), []);
+
+  const client = fs.readFileSync(new URL('../game/team-steps.js', import.meta.url), 'utf8');
+  assert(client.includes('maxMembers: 50'), '클라이언트 정원 50명');
+  assert(client.includes("action: 'team_rename'"), 'team_rename 호출');
+  assert(client.includes('이름 수정'), '이름 수정 버튼');
+  assert(client.includes('예: 서울 산책 모임'), '모임 이름 입력칸 placeholder');
+  assert(client.includes('team-name-input') && client.includes('team-rename-input'), '이름 입력칸');
+  assert(client.includes('team-member-list'), '팀원 목록');
+  assert(!client.includes('최대 5명'), '안내 문구에 5명 잔존 없음');
+
+  assert.equal(english('최대 50명이 오늘 걸음을 합쳐 10k·20k·30k·40k·50k 구간마다 +1P를 받아요.'),
+    'Up to 50 people add their steps together and earn +1P at each 10k · 20k · 30k · 40k · 50k team tier.');
+  assert.equal(english('예: 서울 산책 모임'), 'e.g. Seoul walking club');
+  assert.equal(english('이름 수정'), 'Edit name');
+  assert.equal(english('저장'), 'Save');
+  assert.equal(english('모임 이름은 2~20자로 지어 주세요.'), 'Team names must be 2–20 characters.');
+  assert.equal(english('모임 이름을 바꿨어요.'), 'Team name changed.');
+  assert.equal(english('서울 산책 모임 · 12/50명'), '서울 산책 모임 · 12/50 members');
+  assert.equal(english('팀 코드 PST7K2'), 'Team code PST7K2');
+  assert.equal(english('팀 정원(50명)이 가득 찼어요'), 'The team is full (up to 50 members).');
+});
+
 test('서버 소스에 팀 action·원장·Vercel 함수 12개 유지가 들어 있다', () => {
   const api = fs.readFileSync(new URL('../api/pposong-steps.js', import.meta.url), 'utf8');
-  for (const action of ['team_status', 'team_create', 'team_join', 'team_leave', 'team_clap', 'team_claim']) {
+  for (const action of ['team_status', 'team_create', 'team_rename', 'team_join', 'team_leave', 'team_clap', 'team_claim']) {
     assert(api.includes(`action === '${action}'`), '서버 action ' + action);
   }
   assert(api.includes("source: claimId ? 'team_steps_ad' : 'team_steps_goal'"), '팀 보상 원장');
   assert(api.includes("collection('teams')") && api.includes("collection('teamCodes')"), '팀·코드 문서');
-  assert(api.includes('maxMembers: 5'), '정원 5명');
+  assert(api.includes('maxMembers: 50'), '정원 50명');
+  assert(!api.includes('정원(5명)'), '예전 정원 5명 문구 없음');
   const apiDir = new URL('../api/', import.meta.url);
   const files = fs.readdirSync(apiDir).filter(f => f.endsWith('.js'));
   assert.ok(files.length <= 12, `Vercel Hobby 함수 상한 12개 이하 (현재 ${files.length}개: ${files.join(', ')})`);
+  assert.equal(files.length, 12, `api/ 파일은 12개 유지 (현재 ${files.length}개: ${files.join(', ')})`);
 });

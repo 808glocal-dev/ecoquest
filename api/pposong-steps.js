@@ -7,10 +7,11 @@
          { action: "sync", steps: 6231 }                      → 오늘 걸음 신고(하루 최댓값 유지).
                                                                 5,000걸음 달성 → +1P, 10,000걸음 달성 → +2P (목표마다 하루 한 번 자동 적립)
          { action: "double", goal: 5000, claimId }            → 보상형 광고 1회 시청: 달성한 목표 보상 2배(+1P / +2P) — 목표마다 하루 한 번
-         ── 팀 걷기(최대 5명 합산) ──
-         { action: "team_status" }                            → 내 팀·팀원·오늘 합산 걸음·팀 보상 상태(읽기만)
-         { action: "team_create", name? }                     → 팀 만들기(6자리 초대 코드 발급)
-         { action: "team_join", code }                        → 초대 코드로 합류(정원 5명)
+         ── 팀 걷기(최대 50명 합산) ──
+         { action: "team_status" }                            → 내 팀·팀원·오늘 합산 걸음·팀 보상 상태(읽기만 · 팀원은 걸음 수 내림차순)
+         { action: "team_create", name? }                     → 팀 만들기(6자리 초대 코드 발급 · 모임 이름 2~20자, 빈 값이면 '우리 걷기 모임')
+         { action: "team_rename", name }                      → 모임 이름 바꾸기(방장만 · 2~20자)
+         { action: "team_join", code }                        → 초대 코드로 합류(정원 50명)
          { action: "team_leave" }                             → 팀 나가기(마지막 팀원이 나가면 팀·코드 삭제)
          { action: "team_clap", targetUid }                   → 같은 팀원에게 박수(👏) — 1일 1회·상대 1명당 1번, 포인트 없음
          { action: "team_claim", milestone?, claimId? }       → 팀 보상 받기.
@@ -40,13 +41,16 @@ const STEP = {
 };
 
 /* 팀 걷기(2027-01-01 · 1.2.0)
-   - 정원 5명 · 오늘 팀원 걸음 합이 10k/20k/30k/40k/50k 구간에 닿으면 팀원 각자 구간당 +1P (하루 최대 +5P)
+   - 정원 50명 · 오늘 팀원 걸음 합이 10k/20k/30k/40k/50k 구간에 닿으면 팀원 각자 구간당 +1P (하루 최대 +5P)
+   - 모임 이름은 2~20자(공백 정리 · HTML/제어문자 제거). 만들 때 빈 값이면 '우리 걷기 모임', 방장만 team_rename 으로 바꿀 수 있습니다.
    - 앱에서 보상형 광고를 보면 구간마다 +1P 더 (구간당 하루 한 번) — 광고 1회당 1P 지급이라 eCPM 대비 흑자
    - 박수(👏)는 1일 1회·상대 1명당 1번, 포인트 없음
    - 숫자는 game/team-steps.js 의 TEAM_REWARD 와 같아야 합니다. */
 export const TEAM = Object.freeze({
-  maxMembers: 5,
+  maxMembers: 50,
+  nameMin: 2,
   nameMax: 20,
+  nameDefault: '우리 걷기 모임',
   codeLength: 6,
   codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   milestones: Object.freeze([
@@ -91,9 +95,25 @@ const toList = v => (Array.isArray(v) ? v.map(Number).filter(Number.isFinite) : 
 const fmtSteps = n => Number(n || 0).toLocaleString('ko-KR');
 
 /* 팀 이름·초대 코드·닉네임 정리 */
-function cleanTeamName(v) {
-  const s = String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, TEAM.nameMax);
-  return s || '우리 팀';
+export function cleanTeamName(v) {
+  const s = [...String(v == null ? '' : v)
+    .replace(/<[^>]*>/g, '')                 // HTML 태그는 통째로 버림
+    .replace(/\s+/g, ' ')                     // 탭·줄바꿈·여러 공백은 한 칸으로
+    .replace(/[\u0000-\u001f\u007f<>]/g, '')  // 남은 꺾쇠·제어문자 제거
+    .trim()]
+    .slice(0, TEAM.nameMax).join('').trim();
+  return s;
+}
+/* 모임 이름 검사: 2~20자. 만들 때 빈 값이면 기본 이름, 바꿀 때 빈 값·1자는 거절합니다. */
+function teamNameOrThrow(v, { allowDefault = false } = {}) {
+  const s = cleanTeamName(v);
+  const msg = `모임 이름은 ${TEAM.nameMin}~${TEAM.nameMax}자로 지어 주세요`;
+  if (!s) {
+    if (allowDefault) return TEAM.nameDefault;
+    throw fail(400, msg);
+  }
+  if ([...s].length < TEAM.nameMin) throw fail(400, msg);
+  return s;
 }
 function cleanNickname(v) {
   const s = String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
@@ -169,6 +189,8 @@ async function loadTeamView(db, uid, day, nowMs) {
     for (let j = 0; j < memberUids.length; j++) if (j !== i && clapsSets[j].has(muid)) clapsReceived++;
     return { uid: muid, name, steps, isMe: muid === uid, clapped: myClaps.has(muid), clapsReceived };
   });
+  /* 최대 50명 목록: 걸음 수 내림차순(같으면 나 먼저, 그다음 이름순) */
+  members.sort((a, b) => (b.steps - a.steps) || (Number(b.isMe) - Number(a.isMe)) || a.name.localeCompare(b.name, 'ko'));
 
   const myDaily = myIdx >= 0 ? dayDocs[myIdx] : null;
   const claimed = toList(myDaily && myDaily.exists ? myDaily.get('teamClaimed') : []);
@@ -181,8 +203,9 @@ async function loadTeamView(db, uid, day, nowMs) {
   }));
   const claimedPoints = milestones.reduce((a, m) => a + (m.claimed ? m.points : 0) + (m.doubled ? TEAM.adBonus : 0), 0);
   const team = {
-    id: teamSnap.id, code: String(teamSnap.get('code') || ''), name: String(teamSnap.get('name') || '우리 팀'),
+    id: teamSnap.id, code: String(teamSnap.get('code') || ''), name: String(teamSnap.get('name') || TEAM.nameDefault),
     steps: total, members: memberUids.length, maxMembers: TEAM.maxMembers,
+    isOwner: String(teamSnap.get('ownerUid') || '') === uid,
     milestones, claimedPoints,
   };
   return { ok: true, day, team, members, recent };
@@ -307,9 +330,9 @@ export function createStepsHandler(deps = {}) {
         return res.status(200).json(view);
       }
 
-      /* ── ⑤ team_create: 팀 만들기(6자리 초대 코드) ── */
+      /* ── ⑤ team_create: 팀 만들기(6자리 초대 코드 · 모임 이름 2~20자, 빈 값이면 기본 이름) ── */
       if (action === 'team_create') {
-        const name = cleanTeamName(body.name);
+        const name = teamNameOrThrow(body.name, { allowDefault: true });
         let teamId = '';
         for (let attempt = 0; attempt < 5 && !teamId; attempt++) {
           const code = generateTeamCode(rand);
@@ -336,6 +359,25 @@ export function createStepsHandler(deps = {}) {
         return res.status(200).json(view);
       }
 
+      /* ── ⑤-2 team_rename: 모임 이름 바꾸기(방장만 · 2~20자) ── */
+      if (action === 'team_rename') {
+        const name = teamNameOrThrow(body.name);
+        await db.runTransaction(async tx => {
+          const u = await tx.get(userRef);
+          if (!u.exists) throw fail(403, '회원 문서를 찾을 수 없어요');
+          const teamId = String(u.get('teamId') || '');
+          if (!teamId) throw fail(409, '먼저 팀을 만들어 주세요');
+          const teamRef = db.collection('teams').doc(teamId);
+          const teamSnap = await tx.get(teamRef);
+          if (!teamSnap.exists) throw fail(404, '팀을 찾을 수 없어요');
+          if (String(teamSnap.get('ownerUid') || '') !== uid) throw fail(403, '방장만 모임 이름을 바꿀 수 있어요');
+          tx.update(teamRef, { name, updatedAt: F.serverTimestamp() });
+          return { name };
+        });
+        const view = await loadTeamView(db, uid, day, now());
+        return res.status(200).json({ ...view, renamed: true });
+      }
+
       /* ── ⑥ team_join: 초대 코드로 합류 ── */
       if (action === 'team_join') {
         const code = normalizeTeamCode(body.code);
@@ -355,7 +397,7 @@ export function createStepsHandler(deps = {}) {
             return { already: true };
           }
           if (cur) throw fail(409, '이미 다른 팀에 속해 있어요. 먼저 팀을 나간 뒤 다시 시도해 주세요');
-          if (members.length >= TEAM.maxMembers) throw fail(409, '팀 정원(5명)이 가득 찼어요');
+          if (members.length >= TEAM.maxMembers) throw fail(409, `팀 정원(${TEAM.maxMembers}명)이 가득 찼어요`);
           tx.update(teamRef, { memberUids: [...members, uid], updatedAt: F.serverTimestamp() });
           tx.update(userRef, { teamId });
           return { already: false };

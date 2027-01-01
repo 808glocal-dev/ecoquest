@@ -1,6 +1,6 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=50';
+import {initI18n,langRow,getLang} from './i18n.js?v=51';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -16,7 +16,7 @@ import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as lo
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
 import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=5';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
-import {mountStepsPanel,STEP_REWARD,initHealthAutoSync} from './steps-reward.js?v=3';
+import {mountStepsPanel,STEP_REWARD,initHealthAutoSync} from './steps-reward.js?v=4';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=3';
 /* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */

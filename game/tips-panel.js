@@ -8,7 +8,7 @@
      '🌱 해봤어요'를 누르면 deps.onDidIt(tip) 로 알려 요정 대사(되살이 요정)를 잇습니다.
    · '우리 동네 기준이 우선' 안내를 아래에 항상 둡니다. */
 import { MONEY_BENEFITS, RECYCLING_TIPS, TIP_FILTERS, BIN_LABELS, TIPS_LABEL_AS_OF, checkNote, isOfficial, binOf, benefitText, tipText, filterTips } from './eco-tips.js?v=1';
-import { getLang } from './i18n.js?v=53';
+import { getLang } from './i18n.js?v=54';
 
 export function mountTipsPanel(container, deps = {}) {
   if (!container) return null;

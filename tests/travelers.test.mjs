@@ -219,9 +219,9 @@ test('배선: 착용 변경 즉시 접속 문서를 갱신한다 — updateShare
  /* main.js: 가방 착용이 바뀌는 모든 곳에서 syncSharedLook() */
  assert(main.includes('export async function updateSharedLook') === false);
  assert(main.includes('updateSharedLook') && main.includes('function syncSharedLook(){'), 'main 이 updateSharedLook 를 부른다');
- assert(main.includes("function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}syncSharedLook()}"), '가방 반영(applyEngineLook) 때 함께 갱신');
- assert(main.includes("onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}syncSharedLook()}"), '미니 펫 동행 변경 즉시');
- assert(main.includes("onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}syncSharedLook()}"), '옷 착용 변경 즉시');
+ assert(main.includes("function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}"), '가방 반영(applyEngineLook) 때 함께 갱신');
+ assert(main.includes("onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}"), '미니 펫 동행 변경 즉시');
+ assert(main.includes("onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}syncSharedLook()}"), '옷 착용 변경 즉시');
  assert(main.includes("equipped:bag.equipped||{},equippedPet:bag.equippedPet||''"), '별에 들어갈 때 착용 정보를 함께 보낸다');
  assert(main.includes('equipped:t.equipped,equippedPet:t.equippedPet'), '받은 여행자의 옷·펫을 3D 엔진에 넘긴다');
 });

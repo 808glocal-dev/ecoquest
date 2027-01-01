@@ -301,7 +301,7 @@ test("단가·배선: 클라이언트와 서버가 같은 값 · 광고 2배는 
     assert.equal(shop.get(p.id).price, p.price, p.id + ' 가격 일치');
     assert.equal(shop.get(p.id).name, p.name, p.id + ' 이름 일치');
   }
-  assert.equal(WARDROBE.length, 12);
+  assert.equal(WARDROBE.length, 17);
   for (const w of WARDROBE) {
     assert.ok(shop.has(w.id), '서버 SHOP 에 옷 ' + w.id);
     assert.equal(shop.get(w.id).price, w.price, w.id + ' 가격 일치');

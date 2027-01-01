@@ -1072,11 +1072,14 @@ html,body{background:#eef5f0}
 .cozy-house .cozy-slot.rug{transform:translate(-50%,-50%)}
 .cozy-house .cozy-slot svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 3px rgba(60,35,15,.22))}
 .cozy-house .cozy-slot.rug svg{filter:drop-shadow(0 2px 2px rgba(60,35,15,.16))}
-.cozy-house .cozy-bunny{position:absolute;left:50%;top:86%;width:19.5%;transform:translate(-50%,-100%);z-index:860;cursor:pointer;animation:cozy-bob 2.8s ease-in-out infinite;outline:none}
+/* 1.6.2(#87369/#87389): 2D 스티커 토끼 → 투명 배경 WebGL 캔버스에 그리는 내 3D 토끼(왕관·망토·신발·가방·미니 펫 그대로). */
+.cozy-house .cozy-bunny{position:absolute;left:50%;top:89%;width:48%;aspect-ratio:3/4;transform:translate(-50%,-100%);z-index:860;cursor:pointer;outline:none;pointer-events:auto}
+.cozy-house .cozy-bunny3d{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(90,55,25,.16))}
+.cozy-house .cozy-bunny.no-3d{opacity:0}
 .cozy-house .cozy-bunny svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px rgba(60,35,15,.22))}
 .cozy-house .cozy-bunny:focus-visible{filter:drop-shadow(0 0 6px rgba(27,77,62,.55))}
 @keyframes cozy-bob{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,calc(-100% - 2.5%))}}
-.cozy-house .cozy-bubble{position:absolute;left:50%;top:61%;transform:translate(-50%,-100%);z-index:950;width:max-content;max-width:72%;background:rgba(255,252,244,.96);border:1px solid #ecdcc0;border-radius:16px;padding:8px 12px;box-shadow:0 10px 24px rgba(70,45,20,.18);font-size:11.5px;font-weight:700;line-height:1.45;color:#4a3a2a;text-align:center}
+.cozy-house .cozy-bubble{position:absolute;left:50%;top:52%;transform:translate(-50%,-100%);z-index:950;width:max-content;max-width:72%;background:rgba(255,252,244,.96);border:1px solid #ecdcc0;border-radius:16px;padding:8px 12px;box-shadow:0 10px 24px rgba(70,45,20,.18);font-size:11.5px;font-weight:700;line-height:1.45;color:#4a3a2a;text-align:center}
 .cozy-house .cozy-bubble::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:rgba(255,252,244,.96);border-right:1px solid #ecdcc0;border-bottom:1px solid #ecdcc0;transform:translateX(-50%) rotate(45deg)}
 .cozy-house .cozy-fx{position:absolute;inset:0;z-index:900;pointer-events:none}
 .cozy-house .cozy-heart{position:absolute;font-size:15px;color:#ff7f96;text-shadow:0 2px 4px rgba(120,40,50,.25);animation:cozy-rise 2.6s ease-out forwards;opacity:0}
@@ -1125,3 +1128,22 @@ html,body{background:#eef5f0}
 #panel .wallet-bal>small{font-size:10.5px;line-height:1.45;color:var(--a-mute)}
 #panel .wallet-es{padding:11px 13px;border-radius:14px;background:#fff;border:1px solid var(--a-line)}
 #panel .wallet-es strong{font-size:12.5px;color:var(--a-ink2)}
+
+
+/* ═══════ 1.6.2(2027-01-02 · #87267) 터치·클릭할 때 글자가 드래그(선택)되지 않게 ═══════ */
+body, button, nav, .dock, .panel, #hud, .pill, .chip, #topbar, #side, #actions, #landBar, #touchPad, .cozy-house, .visitor-label, #panel, #welcome, #approach { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+input, textarea, .selectable, [contenteditable="true"] { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+
+/* ═══════ 1.6.2(2027-01-02 · #87167) 레어·한정 기능성 아이템 5종 카드 ═══════ */
+#panel .wear-card.wear-functional{border-color:rgba(186,142,44,.32);background:linear-gradient(180deg,#fffcf0,#fff)}
+#panel .wear-card.wear-functional.tier-limited{background:linear-gradient(180deg,#fff8ef,#fbf4ff)}
+.wear-tier.wear-grade{color:#fff}
+.wear-grade.grade-rare{background:#3d76c4}
+.wear-grade.grade-epic{background:#7a4fc0}
+.wear-grade.grade-legendary{background:linear-gradient(90deg,#c8912a,#e6b84a);color:#3c2a00}
+.wear-tier.wear-limited{background:#fbe6f1;color:#a2367a}
+.wear-body .wear-fx{font-size:10.5px;font-weight:750;color:#8a5b12;background:#fff5dc;border:1px solid #f1dba6;border-radius:9px;padding:3px 7px;margin-top:2px;line-height:1.45;justify-self:start}
+
+/* ═══════ 1.6.2(2027-01-02 · #87317/#87327) 다른 유저 머리 위 작은 반투명 닉네임 라벨 ═══════ */
+.visitor-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.visitor-label{position:absolute;left:0;top:0;display:none;align-items:center;gap:4px;padding:2px 7px 2px 5px;border-radius:9px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.75);color:var(--a-forest,#1f4a3c);font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);will-change:transform;text-shadow:0 1px 0 rgba(255,255,255,.6)}

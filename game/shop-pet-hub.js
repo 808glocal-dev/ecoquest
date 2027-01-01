@@ -6,8 +6,8 @@
      api/pposong-ad-reward.js(kind:'checkin' · spend:true)를 그대로 씁니다. */
 import { mountCheckinPanel } from './checkin.js?v=2';
 import { mountPetsPanel } from './pets.js?v=2';
-import { mountWardrobePanel } from './wardrobe.js?v=2';
-import { getLang } from './i18n.js?v=53';
+import { mountWardrobePanel } from './wardrobe.js?v=3';
+import { getLang } from './i18n.js?v=54';
 
 export const SHOP_HUB_TABS = Object.freeze([
   { id: 'checkin', label: '📅 출석체크', labelEn: '📅 Check-in' },

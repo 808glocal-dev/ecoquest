@@ -124,6 +124,12 @@ const SHOP = {
   'wear-aurora-cape': { name: '오로라 망토', price: 2000 },
   'wear-starlight-sneakers': { name: '별빛 에디션 스니커즈', price: 2500 },
   'wear-rainbow-satchel': { name: '무지개 별빛 가방', price: 3000 },
+  /* 1.6.2(2027-01-02) 레어·한정 기능성 5종 — game/wardrobe.js WARDROBE 와 이름·가격이 같아야 합니다 */
+  'wear-magnet-pack': { name: '자석 배낭', price: 900 },
+  'wear-golden-ecobag': { name: '황금 에코백', price: 1200 },
+  'wear-cloud-wings': { name: '구름 날개', price: 1600 },
+  'wear-lightning-cape': { name: '번개 망토', price: 2200 },
+  'wear-starlight-crown': { name: '별빛 왕관', price: 2800 },
 };
 
 function loadServiceAccount() {

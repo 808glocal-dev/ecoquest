@@ -46,18 +46,21 @@ const ledgers = (db) => [...db.store.entries()].filter(([k]) => k.startsWith('po
 
 function setup(day = '2027-01-02') {
   const db = createFakeDb({ 'users/u1': { point: 0 } });
-  const clock = { day };
+  const clock = { day, now: NOW };
   const handler = createAdRewardHandler({
     verifyToken: async (token) => ({ uid: token }),
     getDb: () => db,
     FieldValue: { increment: (n) => ({ __inc: n }), serverTimestamp: () => ({ __ts: true }), delete: () => ({ __delete: true }) },
-    now: () => NOW,
+    now: () => clock.now,
     kstDay: () => clock.day,
     configReady: () => true,
   });
+  const AD_KINDS = ['ad', 'boost', 'autowalk', 'mission_double', 'trash'];
   const call = async (uid, body) => {
     const res = mockRes();
     await handler({ method: 'POST', headers: { authorization: 'Bearer ' + uid }, body }, res);
+    /* 1.6.0: 광고 보상은 연속 시청 쿨타임 20초 — 다음 광고가 바로 되도록 시계를 20초 뒤로 넘깁니다 */
+    if (res.code === 200 && AD_KINDS.includes(body.kind)) clock.now += 20000;
     return res;
   };
   return { db, clock, call };
@@ -112,14 +115,44 @@ test("출석 1일차(kind 'checkin'): +1P · 원장 source 'checkin' · 하루 1
   assert.match(again.body.error, /이미 출석|이미 받았/);
   assert.equal(db.store.get('users/u1').point, 1);
 
-  /* 일반 광고 5회는 그대로 가능하고, 일반 광고 한도(5회)에 출석이 끼지 않는다 */
-  for (let i = 0; i < 5; i++) {
+  /* 1.6.0: 일반 광고는 하루 20회(최대 40P) · 일반 광고 한도에 출석이 끼지 않는다 */
+  for (let i = 0; i < 20; i++) {
     const r = await call('u1', { kind: 'ad', claimId: 'ad-' + i });
     assert.equal(r.code, 200, 'ad ' + i);
     assert.equal(r.body.granted, 2);
+    assert.equal(r.body.dailyLimit, 20, '1.6.0 하루 한도 20회');
   }
-  assert.equal(db.store.get('users/u1').point, 1 + 10);
-  assert.equal((await call('u1', { kind: 'ad', claimId: 'ad-5' })).code, 409, '일반 광고 6회째는 한도 초과');
+  assert.equal(db.store.get('users/u1').point, 1 + 40);
+  assert.equal((await call('u1', { kind: 'ad', claimId: 'ad-20' })).code, 409, '일반 광고 21회째는 한도 초과');
+});
+
+test('1.6.0 광고 한도 20회 · 연속 시청 쿨타임 20초: 다른 claimId 라도 20초 안이면 409', async () => {
+  const db = createFakeDb({ 'users/u1': { point: 0 } });
+  const clock = { day: '2027-01-02', now: NOW };
+  const handler = createAdRewardHandler({
+    verifyToken: async (token) => ({ uid: token }),
+    getDb: () => db,
+    FieldValue: { increment: (n) => ({ __inc: n }), serverTimestamp: () => ({ __ts: true }), delete: () => ({ __delete: true }) },
+    now: () => clock.now,
+    kstDay: () => clock.day,
+    configReady: () => true,
+  });
+  const call = async (body) => { const res = mockRes(); await handler({ method: 'POST', headers: { authorization: 'Bearer u1' }, body }, res); return res; };
+  const a = await call({ kind: 'ad', claimId: 'c-1' });
+  assert.equal(a.code, 200);
+  const tooSoon = await call({ kind: 'ad', claimId: 'c-2' });
+  assert.equal(tooSoon.code, 409, '19초 뒤 같은 시각 — 쿨타임');
+  assert.match(tooSoon.body.error, /광고는 연속으로 보지 말고/);
+  assert.equal(db.store.get('users/u1').point, 2, '쿨타임에는 포인트가 늘지 않는다');
+  clock.now += 19000;
+  assert.equal((await call({ kind: 'ad', claimId: 'c-3' })).code, 409, '19초는 아직 이르다');
+  clock.now += 1000;
+  const ok = await call({ kind: 'ad', claimId: 'c-4' });
+  assert.equal(ok.code, 200, '20초가 지나면 다시 가능');
+  assert.equal(db.store.get('users/u1').point, 4);
+  /* 퀴즈·출석은 광고가 아니라 쿨타임에 걸리지 않는다 */
+  const quiz = await call({ kind: 'quiz', claimId: 'q-1', quizId: 'q02', choiceIndex: 1 });
+  assert.equal(quiz.code, 200, '광고 없는 퀴즈는 쿨타임과 무관');
 });
 
 test('7일 스트릭: 1~6일차 +1P · 7일차 +3P · 8일째는 1일차로 돌아가고 연속 일수는 이어진다', async () => {
@@ -232,7 +265,11 @@ test("단가·배선: 클라이언트와 서버가 같은 값 · 광고 2배는 
   assert.equal(CHECKIN_AS_OF, '2027-01-02');
   assert.ok(CHECKIN_DAY7_POINTS <= 5, '7일차 3P 도 광고 1회 지급 상한(5P) 안');
 
+  assert.equal(AD_REWARD.dailyLimit, 20, '1.6.0: 광고 하루 한도 5 → 20회');
+  assert.equal(AD_REWARD.adCooldownSec, 20, '1.6.0: 연속 시청 쿨타임 20초');
   const api = read('../api/pposong-ad-reward.js');
+  assert(api.includes('dailyLimit: 20'), '서버 하루 한도 20회');
+  assert(api.includes('adCooldownSec: 20'), '서버 쿨타임 20초');
   assert(api.includes('checkinPoints: 1'), '서버 1일차 +1P');
   assert(api.includes('checkinDay7Points: 3'), '서버 7일차 +3P');
   assert(api.includes('checkinDailyMax: 1'), '서버 하루 1회');

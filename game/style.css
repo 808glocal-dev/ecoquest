@@ -1052,3 +1052,77 @@ html,body{background:#eef5f0}
 .trip-item-body small{font-size:10.5px;color:var(--a-mute);line-height:1.4;word-break:break-word}
 .trip-footnotes{display:grid;gap:4px}
 .trip-note{margin:0;font-size:10.5px;line-height:1.55}
+
+/* ═══════════ 1.6.0(2027-01-02) 🏡 내 집(아늑한 토끼집) — 츠키 감성 코지 하우스 ═══════════ */
+.cozy-house{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#fbf6ea,#efe6d3 78%);color:var(--a-ink);overflow:hidden}
+#cozyHouse[hidden]{display:none!important}
+:root.cozy-open #toast{z-index:70}
+:root.cozy-open #panel{z-index:65}  /* 내 집 위에서 로그인·안내 패널이 보이게 */
+.cozy-house .cozy-top{flex:0 0 auto;min-height:48px;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 10px 0}
+.cozy-house .cozy-chip{border:1px solid var(--a-glass-line);background:var(--a-glass);box-shadow:0 10px 30px rgba(23,53,44,.12);color:var(--a-ink);border-radius:999px;padding:0 11px;min-height:38px;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
+.cozy-house .cozy-chip:disabled{opacity:.5}
+.cozy-house .cozy-ttl{flex:1;min-width:0;text-align:center;line-height:1.15}
+.cozy-house .cozy-ttl strong{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em}
+.cozy-house .cozy-ttl small{display:block;font-size:9.5px;color:var(--a-mute);font-weight:700}
+.cozy-house .cozy-stars{background:var(--a-forest);color:#fff;border-color:var(--a-forest);box-shadow:0 8px 22px rgba(27,77,62,.28);font-variant-numeric:tabular-nums}
+.cozy-house .cozy-stage-wrap{flex:1;min-height:0;display:grid;place-items:center;padding:2px 0 6px}
+.cozy-house .cozy-stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:url('./room-bg-cozy.png') center/100% 100% no-repeat;background-image:image-set(url('./room-bg-cozy.webp') type('image/webp'),url('./room-bg-cozy.png') type('image/png'));background-size:100% 100%;background-position:center;box-shadow:0 18px 44px rgba(60,40,20,.28),0 0 0 1px rgba(255,255,255,.55)}
+.cozy-house .cozy-slots{position:absolute;inset:0;z-index:1;pointer-events:none}
+.cozy-house .cozy-slot{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+.cozy-house .cozy-slot.rug{transform:translate(-50%,-50%)}
+.cozy-house .cozy-slot svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 3px rgba(60,35,15,.22))}
+.cozy-house .cozy-slot.rug svg{filter:drop-shadow(0 2px 2px rgba(60,35,15,.16))}
+.cozy-house .cozy-bunny{position:absolute;left:50%;top:86%;width:19.5%;transform:translate(-50%,-100%);z-index:860;cursor:pointer;animation:cozy-bob 2.8s ease-in-out infinite;outline:none}
+.cozy-house .cozy-bunny svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px rgba(60,35,15,.22))}
+.cozy-house .cozy-bunny:focus-visible{filter:drop-shadow(0 0 6px rgba(27,77,62,.55))}
+@keyframes cozy-bob{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,calc(-100% - 2.5%))}}
+.cozy-house .cozy-bubble{position:absolute;left:50%;top:61%;transform:translate(-50%,-100%);z-index:950;width:max-content;max-width:72%;background:rgba(255,252,244,.96);border:1px solid #ecdcc0;border-radius:16px;padding:8px 12px;box-shadow:0 10px 24px rgba(70,45,20,.18);font-size:11.5px;font-weight:700;line-height:1.45;color:#4a3a2a;text-align:center}
+.cozy-house .cozy-bubble::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:rgba(255,252,244,.96);border-right:1px solid #ecdcc0;border-bottom:1px solid #ecdcc0;transform:translateX(-50%) rotate(45deg)}
+.cozy-house .cozy-fx{position:absolute;inset:0;z-index:900;pointer-events:none}
+.cozy-house .cozy-heart{position:absolute;font-size:15px;color:#ff7f96;text-shadow:0 2px 4px rgba(120,40,50,.25);animation:cozy-rise 2.6s ease-out forwards;opacity:0}
+@keyframes cozy-rise{0%{transform:translateY(0) scale(.6);opacity:0}18%{opacity:1}100%{transform:translateY(-36px) scale(1.1);opacity:0}}
+.cozy-house .cozy-tray{flex:0 0 auto;margin:0 9px calc(9px + env(safe-area-inset-bottom));padding:9px 10px;border-radius:24px;background:rgba(255,255,255,.86);border:1px solid var(--a-glass-line);box-shadow:0 12px 30px rgba(23,53,44,.16);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.cozy-house .cozy-gauges{display:grid;grid-template-columns:1fr 1fr auto;gap:7px;align-items:center;margin-bottom:8px}
+.cozy-house .cozy-gauge{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:var(--a-ink2);min-width:0}
+.cozy-house .cozy-bar{flex:1;height:9px;border-radius:999px;background:#e7efe9;overflow:hidden;position:relative;display:block}
+.cozy-house .cozy-bar i{display:block;height:100%;width:60%;border-radius:999px;transition:width .45s ease}
+.cozy-house .cozy-gauge.full .cozy-bar i{background:linear-gradient(90deg,#f3b26b,#f08a5d)}
+.cozy-house .cozy-gauge.mood .cozy-bar i{background:linear-gradient(90deg,#ffc7d2,#ff8ea6)}
+.cozy-house .cozy-gauge b{font-variant-numeric:tabular-nums;color:var(--a-ink);font-size:10.5px}
+.cozy-house .cozy-hearts{font-size:10px;font-weight:800;color:#d65a78;background:#fff0f3;border:1px solid #ffd9e1;border-radius:999px;padding:4px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cozy-house .cozy-foods{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cozy-house .cozy-food{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--a-line);background:#f8fbf8;border-radius:14px;padding:6px 8px;min-height:46px;text-align:left;color:var(--a-ink);cursor:pointer}
+.cozy-house .cozy-food:disabled{opacity:.5;cursor:default}
+.cozy-house .cozy-food:active:not(:disabled){transform:scale(.97)}
+.cozy-house .cozy-food-name{font-size:10.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.cozy-house .cozy-food-price{font-size:9px;font-weight:700;color:var(--a-mute)}
+.cozy-house .cozy-note{margin:7px 2px 0;font-size:10px;line-height:1.45;color:var(--a-mute)}
+.cozy-house .cozy-sheet{position:absolute;inset:0;z-index:980;background:rgba(23,53,44,.38);display:flex;align-items:flex-end}
+.cozy-house .cozy-sheet[hidden]{display:none!important}
+.cozy-house .cozy-sheet-card{width:100%;max-height:78%;overflow:auto;background:#fffdf8;border-radius:24px 24px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px rgba(23,53,44,.2)}
+.cozy-house .cozy-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cozy-house .cozy-sheet-head strong{font-size:15px;font-weight:800;color:var(--a-ink)}
+.cozy-house .cozy-sheet-body .group{display:grid;gap:7px}
+.cozy-house .cozy-sheet-body .item{display:grid;gap:3px;background:#fff;border:1px solid var(--a-line);border-radius:13px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--a-ink)}
+.cozy-house .cozy-sheet-body .item small{font-size:11px;color:var(--a-mute)}
+.cozy-house .cozy-sheet-body .item button.pill{margin-top:6px;min-height:40px;border-radius:12px;border:1px solid var(--a-line);background:var(--a-sage);color:var(--a-forest);font-weight:800;font-size:12px;cursor:pointer}
+.cozy-house .cozy-sheet-body .item button.pill:disabled{opacity:.45}
+.cozy-house .cozy-sheet-body .item p.note{margin:0;font-size:11px;color:var(--a-mute)}
+/* 별 위 나무 푯말(nearBtn)은 기존 #nearBtn 그대로('🏡 내 집 들어가기') */
+@media (prefers-reduced-motion:reduce){
+ .cozy-house .cozy-bunny{animation:none}
+ .cozy-house .cozy-heart{animation:none;opacity:0}
+ .cozy-house .cozy-bar i{transition:none}
+}
+
+/* ═══════════ 1.6.0(2027-01-02) 내 지갑 간단히 — 숫자 두 개 · 버튼만 ═══════════ */
+#panel .wallet-bal{padding:12px 13px;border-radius:16px;background:#fff;border:1px solid var(--a-line);gap:6px}
+#panel .wallet-bal-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .wallet-bal-cell{display:grid;gap:2px;padding:8px 10px;border-radius:13px;background:var(--a-sage)}
+#panel .wallet-bal-cell small{font-size:10.5px;font-weight:700;color:var(--a-mute)}
+#panel .wallet-bal-cell strong{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--a-forest);font-variant-numeric:tabular-nums}
+#panel .wallet-bal-cell.starlight-cell{background:#fff7de}
+#panel .wallet-bal-cell.starlight-cell strong{color:#8a6412}
+#panel .wallet-bal>small{font-size:10.5px;line-height:1.45;color:var(--a-mute)}
+#panel .wallet-es{padding:11px 13px;border-radius:14px;background:#fff;border:1px solid var(--a-line)}
+#panel .wallet-es strong{font-size:12.5px;color:var(--a-ink2)}

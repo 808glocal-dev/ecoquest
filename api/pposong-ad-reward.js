@@ -29,7 +29,8 @@ const HOUR = 60 * 60 * 1000;
 const AD_POINTS_CAP_PER_AD = 5;
 const REWARD = {
   pointsPerAd: 2,          // 광고 1회 시청 보상(2027-01-01 흑자 단가) — ad-reward.js AD_REWARD.pointsPerAd
-  dailyLimit: 5,           // 하루 광고 시청 한도(확정) → 광고로 하루 최대 10P (부스트 포함 25P) (ad-reward.js AD_REWARD.dailyLimit)
+  dailyLimit: 20,          // 1.6.0(2027-01-02) 하루 광고 시청 한도 5 → 20회(하루 최대 40P · 부스트 포함 60P). ad-reward.js AD_REWARD.dailyLimit
+  adCooldownSec: 20,       // 1.6.0: 연속 광고 시청 최소 쿨타임 20초(무효 트래픽·계정 정지 방지) — AD_REWARD.adCooldownSec
   missionBase: 2,          // 미션 인증 기본 2P (pposong-verify.js MISSION_POINT 와 같은 값)
   missionDoubleBonus: 2,   // 미션 2배 광고 시청 추가분 +2P → 총 4P
   boostHours: 3,           // 자동 수확 부스트 1회 = 3시간 (AD_REWARD.boost.hours)
@@ -46,6 +47,9 @@ const REWARD = {
   checkinDay7Points: 3,    // ad-reward.js AD_REWARD.checkin.day7Points
   checkinDailyMax: 1,      // ad-reward.js AD_REWARD.checkin.dailyMax
 };
+/* 1.6.0: 광고를 실제로 시청하는 보상(일반·자동산책·부스트·미션 2배·줍깅 완주) — 연속 시청 20초 쿨타임을 겁니다.
+   퀴즈·출석은 광고 없음이라 쿨타임 대상이 아닙니다. */
+const AD_KINDS = ['ad', 'autowalk', 'boost', 'mission_double', 'trash'];
 /* 오늘의 퀴즈 정답 — 서버가 알고 있는 값(0부터 시작하는 choices 인덱스). game/quizzes.js 의 answerIndex 와 같아야 합니다.
    클라이언트는 choiceIndex 만 보내고, 채점·적립은 여기서만 합니다. */
 const QUIZ_COUNT = 30;
@@ -88,6 +92,14 @@ function checkinView(lastDay, streak, day) {
 }
 /* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격.
    2027-01-02(1.4.0): 미니 펫(pet-*)·옷장(wear-*) 아이템 추가 — game/pets.js · game/wardrobe.js 목록과 같은 값이어야 합니다. */
+/* 2027-01-02(1.6.0): 🏡 내 집 — 먹을거리(반복 구매·소모성). 기프티콘으로 바꿀 수 없는 별빛(starlight)으로만 결제하고,
+   shopOwned 에 넣지 않습니다. game/cozy-house.js COZY_FOOD 의 price·이름과 같아야 합니다. */
+const COZY_FOOD = {
+  'food-tea':   { name: '쑥 허브티',   price: 3 },
+  'food-latte': { name: '고구마 라떼', price: 4 },
+  'food-bento': { name: '당근 도시락', price: 5 },
+  'food-dango': { name: '별사탕 경단', price: 6 },
+};
 const SHOP = {
   'shop-mat': { name: '별빛 돗자리', price: 30 },
   'shop-lamp': { name: '달빛 조명', price: 50 },
@@ -159,8 +171,10 @@ function boostView(b, now) {
   return { since, until, maxTicks, ticks, elapsed, pending, done, active: !done };
 }
 const boostPublic = v => v ? { active: !!v.active, since: v.since, until: v.until, ticks: v.ticks, maxTicks: v.maxTicks, pointsPerHour: REWARD.boostPointsPerHour } : { active: false, segments: null };
-const shape = (balance, count, boost, trashCount = 0, quiz = {}, checkin = {}) => ({
+const shape = (balance, count, boost, trashCount = 0, quiz = {}, checkin = {}, starlight = 0) => ({
   ok: true, balance,
+  /* 1.6.0: 별빛(starlight) — 기프티콘 교환 불가 전용 재화. 포인트(balance)와 별도 필드로만 내려줍니다. */
+  starlight: Number(starlight) || 0,
   todayCount: count, dailyLimit: REWARD.dailyLimit,
   remaining: Math.max(0, REWARD.dailyLimit - count), pointsPerAd: REWARD.pointsPerAd,
   missionDoubleBonus: REWARD.missionDoubleBonus,
@@ -241,7 +255,7 @@ export function createAdRewardHandler(deps = {}) {
             nextBoost = view;
           }
         }
-        return { ...shape(balance, count, nextBoost, trashCount0, { count: quizCount0, solved: quizSolved0 }, checkin0), autoGranted: grant };
+        return { ...shape(balance, count, nextBoost, trashCount0, { count: quizCount0, solved: quizSolved0 }, checkin0, usr.get('starlight')), autoGranted: grant };
       });
       return res.status(200).json(out);
     }
@@ -249,6 +263,19 @@ export function createAdRewardHandler(deps = {}) {
     /* ── ② spend: 앱 안 디지털 상점(포인트 차감) ── */
     if (body.spend === true) {
       const itemId = String(body.itemId || '');
+      /* 1.6.0: 소모성 먹을거리 — 살 때마다 별빛(starlight)에서 차감, shopOwned 에 쌓지 않음. 포인트(point)는 건드리지 않습니다. */
+      const food = COZY_FOOD[itemId];
+      if (food) {
+        const out = await db.runTransaction(async tx => {
+          const usr = await tx.get(userRef);
+          const stars = Number(usr.get('starlight') || 0);
+          if (stars < food.price) throw Object.assign(new Error(`별빛이 부족해요. ${food.name}은(는) ${food.price} 별빛이에요.`), { status: 409 });
+          tx.update(userRef, { starlight: stars - food.price });
+          tx.set(db.collection('starlightLedgers').doc(), { uid, amount: -food.price, currency: 'starlight', source: 'cozy_food', itemId, itemName: food.name, day, createdAt: F.serverTimestamp() });
+          return { ok: true, already: false, spent: food.price, currency: 'starlight', starlight: stars - food.price, balance: Number(usr.get('point') || 0), food: { id: itemId, name: food.name } };
+        });
+        return res.status(200).json(out);
+      }
       const item = SHOP[itemId];
       if (!item) return error(res, 400, '상점에 없는 아이템이에요');
       const out = await db.runTransaction(async tx => {
@@ -305,7 +332,7 @@ export function createAdRewardHandler(deps = {}) {
       const dbl = daily.exists && Array.isArray(daily.get('missionDouble')) ? daily.get('missionDouble') : [];
       if (ids.includes(claimId)) {
         const view = boostView(usr.get('autoBoost'), now);
-        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount, { count: quizCount, solved: quizSolved || (kind === 'quiz' ? quizId : '') }, checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day)) };
+        return { duplicate: true, granted: 0, ...shape(balance0, count, view, trashCount, { count: quizCount, solved: quizSolved || (kind === 'quiz' ? quizId : '') }, checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day), usr.get('starlight')) };
       }
       if (kind === 'mission_double') {
         if (!missionId) throw Object.assign(new Error('missionId 가 필요해요'), { status: 400 });
@@ -327,6 +354,12 @@ export function createAdRewardHandler(deps = {}) {
         if (basePoints > AD_POINTS_CAP_PER_AD) throw Object.assign(new Error('출석 보상이 상한을 넘어요'), { status: 500 });
       } else if (count >= REWARD.dailyLimit) throw Object.assign(new Error('오늘은 광고 포인트를 다 받았어요. 내일 다시 만나요.'), { status: 409 });
 
+      /* 1.6.0(2027-01-02): 연속 광고 시청 쿨타임 20초 — 무효 트래픽·계정 정지 방지(서버 가드). */
+      if (AD_KINDS.includes(kind)) {
+        const lastAd = Number(usr.get('lastAdAtMs') || 0);
+        if (lastAd && now - lastAd < REWARD.adCooldownSec * 1000) throw Object.assign(new Error('광고는 연속으로 보지 말고 잠시 뒤 다시 시도해 주세요.'), { status: 409 });
+      }
+
       /* 자동 수확 부스트 자동 적립분 정산 */
       const view = boostView(usr.get('autoBoost'), now);
       const boostGrant = view && view.pending > 0 ? view.pending * REWARD.boostPointsPerHour : 0;
@@ -338,6 +371,7 @@ export function createAdRewardHandler(deps = {}) {
       const updates = kind === 'checkin'
         ? { point: F.increment(granted), checkinLastDay: day, checkinStreak: checkinStreakNext }
         : { point: F.increment(granted), lastAdRewardAt: F.serverTimestamp(), lastAdRewardDate: day };
+      if (AD_KINDS.includes(kind)) updates.lastAdAtMs = now;   /* 1.6.0: 다음 광고까지 20초 쿨타임 */
 
       if (kind === 'boost') {
         if (view && view.active) {
@@ -381,7 +415,7 @@ export function createAdRewardHandler(deps = {}) {
         : checkinView(usr.get('checkinLastDay'), usr.get('checkinStreak'), day);
       return {
         duplicate: false, granted, adPoints, boostGrant, kind,
-        ...shape(balance0 + granted, (kind === 'trash' || kind === 'quiz' || kind === 'checkin') ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount, { count: kind === 'quiz' ? quizCount + 1 : quizCount, solved: kind === 'quiz' ? quizId : quizSolved }, checkinAfter),
+        ...shape(balance0 + granted, (kind === 'trash' || kind === 'quiz' || kind === 'checkin') ? count : count + 1, nextBoost, kind === 'trash' ? trashCount + 1 : trashCount, { count: kind === 'quiz' ? quizCount + 1 : quizCount, solved: kind === 'quiz' ? quizId : quizSolved }, checkinAfter, usr.get('starlight')),
       };
     });
     res.status(200).json(out);

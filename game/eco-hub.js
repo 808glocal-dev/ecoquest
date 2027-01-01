@@ -6,8 +6,8 @@
 import { mountQuizPanel } from './quiz.js?v=2';
 import { mountTipsPanel } from './tips-panel.js?v=1';
 import { mountMyStarPanel } from './my-star-panel.js?v=2';
-import { getLang } from './i18n.js?v=51';
-import { getRewardStatus } from './ad-reward.js?v=7';
+import { getLang } from './i18n.js?v=52';
+import { getRewardStatus } from './ad-reward.js?v=8';
 
 export const HUB_TABS = Object.freeze([
   { id: 'quiz', label: '🧠 오늘의 퀴즈', labelEn: "🧠 Today's quiz" },

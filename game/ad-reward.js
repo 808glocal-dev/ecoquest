@@ -29,8 +29,9 @@ export const AD_REWARD = Object.freeze({
   /* 아동 대상 정책(2026-12-27 확정) — 만 14세 미만 이용 앱. 맞춤 광고·IDFA/ATT 추적 미사용. */
   tagForChildDirectedTreatment: true,
   nonPersonalizedAds: true,
-  pointsPerAd: 2,        // 2027-01-01 흑자 단가: 광고 1회 시청 보상 2P — 하루 5회 한도 → 광고로 하루 최대 10P(부스트 포함 25P)
-  dailyLimit: 5,
+  pointsPerAd: 2,        // 2027-01-01 흑자 단가: 광고 1회 시청 보상 2P — 2027-01-02(1.6.0) 하루 20회 한도(최대 40P/일)
+  dailyLimit: 20,        // 1.6.0(2027-01-02) 사용자 지시 "10포인트에서 안 오르는데 계속 오르게" — 하루 5회 → 20회(최대 40P/일). 서버 REWARD.dailyLimit 와 같은 값
+  adCooldownSec: 20,     // 1.6.0: 연속 시청 최소 쿨타임 20초(무효 트래픽·계정 정지 방지). 서버 REWARD.adCooldownSec 와 같은 값
   missionBasePoints: 2,  // 미션 인증 기본 2P (광고 없음)
   missionDoubleBonus: 2, // 미션 2배(광고 1회) 추가분 +2P → 총 4P — 광고 1회 지급 상한 5P 안
   boost: { hours: 3, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 2P + 3시간 동안 1시간마다 +1P = 한 번에 최대 5P
@@ -63,6 +64,11 @@ export const SHOP_ITEMS = Object.freeze([
 
 const USAGE_KEY = 'pposong.adReward.usage';     // {uid, day, count} — 버튼 표시용. 기준은 서버
 const PENDING_KEY = 'pposong.adReward.pending'; // {uid, day, claimId, body} — 광고는 봤는데 적립이 밀린 건
+const AD_LAST_KEY = 'pposong.adReward.lastAdAt'; // 1.6.0: 마지막 광고 보상 시각(ms) — 연속 시청 쿨타임 20초
+/* 1.6.0(2027-01-02) 사용자 지시 "한도 채웠는데 광고가 계속 나오면 안 되지" — 한도·쿨타임 안내 한곳 */
+export const AD_LIMIT_TEXT = '오늘 광고 보상을 모두 받았어요. 내일 다시 만나요!';
+export const AD_COOLDOWN_TEXT = '광고는 연속으로 보지 말고 잠시 뒤 다시 시도해 주세요.';
+export const AD_DONE_TEXT = '오늘 완료 · 내일 다시';
 const PLACEMENT = 'pposong_ad_reward';
 
 function capGlobal() { try { return (typeof window !== 'undefined' && window.Capacitor) || null; } catch (e) { return null; } }
@@ -110,7 +116,7 @@ function newClaimId() {
 
 /* ── 보상 상태(모듈 하나로 공유) ─────────────────────────────────────────── */
 let rewardStatus = {
-  known: false, balance: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
+  known: false, balance: 0, starlight: 0, todayCount: 0, dailyLimit: AD_REWARD.dailyLimit,
   remaining: AD_REWARD.dailyLimit, pointsPerAd: AD_REWARD.pointsPerAd,
   trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
   quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
@@ -120,6 +126,45 @@ let rewardStatus = {
 const statusListeners = new Set();
 export function getRewardStatus() { return rewardStatus; }
 export function onRewardStatus(fn) { statusListeners.add(fn); return () => statusListeners.delete(fn); }
+/* 1.6.0(2027-01-02): 광고를 띄우기 전에 한도부터 본다 — 한도(하루 20회)·줍깅 3회를 다 채웠으면
+   showRewardVideoAd 를 절대 부르지 않습니다(광고는 나오는데 포인트는 안 오르는 버그 방지).
+   돌려줄 값: 'limit' 이면 한도 초과, '' 이면 광고를 볼 수 있음. */
+export function adBlockReason(kind = 'ad', deps = {}) {
+  const s = deps && typeof deps.getSession === 'function' ? (deps.getSession() || {}) : {};
+  const u = s.user || null;
+  const st = rewardStatus;
+  const same = !!(st && st.known && u && st.uid === u.uid);
+  if (kind === 'trash') {
+    if (same && Number(st.trashRound && st.trashRound.remaining) <= 0) return 'limit';
+    return '';
+  }
+  if (same && Number(st.remaining) <= 0) return 'limit';
+  if (u) {
+    const usage = readUsage(u.uid);
+    if (usage.count >= AD_REWARD.dailyLimit) return 'limit';
+  }
+  return '';
+}
+let lastAdDoneAt = 0;
+function markAdDone(now) { lastAdDoneAt = Number(now) || Date.now(); try { localStorage.setItem(AD_LAST_KEY, String(lastAdDoneAt)); } catch (e) { /* 무시 */ } }
+/* 연속 시청 쿨타임(20초) 남은 시간(ms). 서버도 같은 20초를 막으므로, 광고를 띄우기 전에 여기서 먼저 멈춥니다. */
+export function adCooldownLeftMs(now = Date.now()) {
+  let last = lastAdDoneAt;
+  try { last = Math.max(last, Number(localStorage.getItem(AD_LAST_KEY)) || 0); } catch (e) { /* 무시 */ }
+  if (!last) return 0;
+  return Math.max(0, AD_REWARD.adCooldownSec * 1000 - (Number(now) - last));
+}
+/* 로그인 강제 유도(1.6.0): deps.requireSignIn 이 있으면 게스트(익명) 사용자는 광고·적립 전에 로그인 모달로 보냅니다. */
+async function signInRequired(deps, scope) {
+  const gate = deps && typeof deps.requireSignIn === 'function' ? deps.requireSignIn : null;
+  if (!gate) return null;
+  let u = signedInUser(deps);
+  if (u && !u.isAnonymous) return null;
+  const ok = await gate(scope || 'points');
+  if (!ok) return { ok: false, reason: 'signin' };
+  u = signedInUser(deps);
+  return (u && !u.isAnonymous) ? null : { ok: false, reason: 'signin' };
+}
 function applyServer(r, user) {
   if (!r || !r.ok) return;
   const todayCount = Number(r.todayCount) || 0;
@@ -127,6 +172,8 @@ function applyServer(r, user) {
   rewardStatus = {
     known: true, uid: user && user.uid ? user.uid : '',
     balance: Number(r.balance) || 0,
+    /* 1.6.0(2027-01-02): 별빛(starlight — 기프티콘 교환 불가 전용 재화). 서버 peek 응답의 starlight. 포인트(balance)와 따로 둡니다. */
+    starlight: Number(r.starlight) || 0,
     todayCount,
     dailyLimit: Number(r.dailyLimit) || AD_REWARD.dailyLimit,
     remaining: r.remaining != null ? Math.max(0, Number(r.remaining)) : Math.max(0, AD_REWARD.dailyLimit - todayCount),
@@ -396,8 +443,17 @@ function setAdPlaying(on, info) {
 }
 
 /* 보상형 광고 1편 재생. 성공하면 {ok:true, user} 를 돌려줍니다(포인트 적립은 아직 안 함). */
-export async function showRewardedAd(deps = {}) {
+export async function showRewardedAd(deps = {}, opts = {}) {
   if (!adRewardAvailable()) { say(deps, '광고 보상은 뽀송별 앱(안드로이드·아이폰)에서 볼 수 있어요.'); return { ok: false, reason: 'unavailable' }; }
+  /* 1.6.0: 한도(하루 20회·줍깅 3회)를 먼저 확인 — 다 채웠으면 광고를 재생하지 않고 안내만 합니다. */
+  const adKind = String((opts && opts.kind) || 'ad');
+  if (adBlockReason(adKind, deps) === 'limit') { say(deps, AD_LIMIT_TEXT); return { ok: false, reason: 'limit' }; }
+  /* 1.6.0: 연속 시청 쿨타임 20초 — 아직이면 광고를 띄우지 않습니다. */
+  const cool = adCooldownLeftMs();
+  if (cool > 0) { say(deps, `광고는 연속으로 보지 말고 ${Math.ceil(cool / 1000)}초 뒤에 다시 시도해 주세요.`); return { ok: false, reason: 'cooldown' }; }
+  /* 1.6.0: 게스트(익명) 사용자는 광고를 보기 전에 Google / Apple 로그인을 먼저 받습니다. */
+  const gate = await signInRequired(deps, 'points');
+  if (gate) return gate;
   let u = signedInUser(deps);
   if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
   if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
@@ -454,6 +510,7 @@ export async function claimAfterAd(user, kind, extra = {}, deps = {}) {
   try {
     const r = await postClaim(user, { ...body, claimId, adUnit: AD_REWARD.adUnitId[platform()] || '' });
     clearPending();
+    markAdDone();   /* 1.6.0: 광고 1편 시청·적립을 마쳤으니 20초 쿨타임을 시작합니다 */
     applyServer(r, user);
     try { if (deps.fetchProfile) Promise.resolve(deps.fetchProfile()).catch(() => {}); } catch (e) { /* 무시 */ }
     return r;
@@ -497,7 +554,7 @@ export async function refreshRewardStatus(user, deps = {}) {
 
 /* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' | 'trash' */
 export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
-  const ad = await showRewardedAd(deps);
+  const ad = await showRewardedAd(deps, { kind });
   if (!ad.ok) return ad;
   try {
     const r = await claimAfterAd(ad.user, kind, extra, deps);
@@ -512,6 +569,9 @@ export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
    클라이언트는 choiceIndex 만 보내고, 오늘의 문제인지·정답인지·오늘 이미 받았는지는 서버가 확인합니다.
    돌아올 값: ok:true, result / ok:false, reason:'wrong'|'already'|'not-today'|'login'|'claim' */
 export async function claimQuizAnswer(quizId, choiceIndex, deps = {}) {
+  /* 1.6.0: 게스트(익명)는 포인트 적립 전에 Google / Apple 로그인을 먼저 받습니다. */
+  const quizGate = await signInRequired(deps, 'points');
+  if (quizGate) return quizGate;
   let u = signedInUser(deps);
   if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
   if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
@@ -538,6 +598,9 @@ export async function claimQuizAnswer(quizId, choiceIndex, deps = {}) {
    클라이언트는 claimId 만 보냅니다. 돌아올 값: ok:true, result / ok:false, reason:'already'|'login'|'claim'
    앱의 '광고 보고 2배' 보너스는 이 함수가 아니라 기존 watchAdAndClaim('ad', …)(+2P · 하루 5회)를 씁니다. */
 export async function claimCheckin(deps = {}) {
+  /* 1.6.0: 게스트(익명)는 출석 보상 전에 Google / Apple 로그인을 먼저 받습니다(포인트 분실 방지). */
+  const checkinGate = await signInRequired(deps, 'checkin');
+  if (checkinGate) return checkinGate;
   let u = signedInUser(deps);
   if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
   if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return { ok: false, reason: 'login' }; }
@@ -580,7 +643,7 @@ export function mountRewardPanel(container, deps = {}) {
     const co2 = mk('small', '', usr ? `함께 줄인 추정 CO₂ ${co2kg.toFixed(2)}kg · 내 포인트는 미션·광고·오토로 쌓여요` : '잠시 뒤 모은 포인트와 추정 CO₂ 감축량이 함께 보여요.');
     co2.className = 'reward-co2';
     const btn = mkBtn(`광고 보고 ${AD_REWARD.pointsPerAd}P 받기`, () => runAdCard(), { className: 'primary' });
-    const rule = mk('small', 'note', '광고를 끝까지 보지 않고 닫으면 포인트는 들어가지 않아요. 포인트는 앱 안 상점 아이템에만 쓸 수 있어요. (포인트 환산 CO₂는 추정치예요)');
+    const rule = mk('small', 'note', '끝까지 보지 않고 닫으면 포인트가 들어오지 않아요.');
     card.append(meta, co2, btn, rule);
     wrap.append(card);
     refs.adMeta = meta; refs.adBtn = btn; refs.adCo2 = co2; refs.adRule = rule;
@@ -603,14 +666,17 @@ export function mountRewardPanel(container, deps = {}) {
       meta.textContent = `내 포인트 ${fmtNum(bal)}P · 오늘 ${usage.count}/${limit}번 받았어요 · 추정 ${fmtCo2G(co2FromPoints(bal))} 절감`;
       btn.disabled = busy || remaining <= 0;
       btn.style.opacity = btn.disabled ? '0.55' : '';
-      btn.textContent = busy ? '광고를 불러오고 있어요…' : (remaining <= 0 ? '오늘은 다 받았어요 — 내일 다시 만나요' : `광고 보고 ${AD_REWARD.pointsPerAd}P 받기`);
+      btn.textContent = busy ? '광고를 불러오고 있어요…' : (remaining <= 0 ? AD_DONE_TEXT : `광고 보고 ${AD_REWARD.pointsPerAd}P 받기`);
     }
     async function runAdCard() {
       if (busy) return;
+      /* 1.6.0: 게스트는 로그인 유도, 한도 초과면 광고를 아예 부르지 않습니다. */
+      const gate = await signInRequired(deps, 'points');
+      if (gate) return;
       let u = signedInUser(deps);
       if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
       if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-      if (readUsage(u.uid).count >= AD_REWARD.dailyLimit) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderAd(); return; }
+      if (adBlockReason('ad', deps) === 'limit' || readUsage(u.uid).count >= AD_REWARD.dailyLimit) { say(deps, AD_LIMIT_TEXT); renderAd(); return; }
       busy = true; renderAd();
       const res = await watchAdAndClaim('ad', deps);
       busy = false;
@@ -631,8 +697,8 @@ export function mountRewardPanel(container, deps = {}) {
      main.js 의 mountAutoWalkCard 가 지갑 화면에 그립니다(토글은 광고를 부르지 않고, 광고는 이 카드 안의
      '광고 보고 3시간 부스트 켜기/연장' 버튼을 눌렀을 때만 불러요). 여기서는 광고 보고 포인트 받기 카드만 그립니다. */
 
-  /* 추정 CO₂ 안내 */
-  wrap.append(mkP(`추정 CO₂ 감축량은 활동별 추정치예요. 포인트 환산값(1P ≈ ${AD_REWARD.co2PerPointG}g CO₂e)은 전자영수증 1건 기준(한국환경공단 공개 기준)을 참고한 값이며 공식 기준이 아니에요.`, 'note'));
+  /* 추정 CO₂ 안내 — 1.6.0: 지갑을 간단히 하려고 한 줄로 줄였습니다. */
+  wrap.append(mkP('추정 CO₂ 감축량은 참고값이에요.', 'note'));
 
   container.append(wrap);
   const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} };

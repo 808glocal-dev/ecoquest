@@ -40,7 +40,8 @@
 // 2027-01-01: 뽀송별 1.3.0 — 📚 오늘의 퀴즈·팁(오늘의 1줄 환경 퀴즈 +1P 하루 1회·서버 kind:'quiz', 돈 되는 혜택 10선·헷갈리는 분리배출 20선, 내 별 성장 5단계·요정 감성 대사 20개) — main.js v77, style.css v36, items.js v10, ad-reward.js v6, steps-reward.js v5, team-steps.js v3, eco-hub.js·quiz.js·quizzes.js·tips-panel.js·eco-tips.js·my-star-panel.js·star-growth.js·faery-lines.js v1, CACHE v79.
 // 2027-01-02: 뽀송별 1.4.0 — 🛍️ 출석 · 펫 · 옷장(7일 스트릭 출석 +1P/+3P·서버 kind:'checkin', 미니 펫 6종, 신발·모자·망토·가방 12종) + 📜 내 탄소 인증서(비매매·증명 전용, SHA-256, RWA 빈 슬롯) — main.js v78, style.css v37, engine.js v30, items.js v11, ad-reward.js v7, steps-reward.js v6, eco-hub.js v2, quiz.js v2, my-star-panel.js v2, shop-pet-hub.js·checkin.js·pets.js·wardrobe.js·carbon-cert.js v1, CACHE v80.
 // 2027-01-02: 뽀송별 1.5.0 — 📍 통행 기록 (dMRV)(수동 시작·종료 GPS 통행 단위 요약·명시적 위치 동의·원본 좌표 미저장·SHA-256 궤적 해시·수단별 속도 이상치 플래그) + 📜 탄소 인증서 스키마 v2(eq-carbon-cert-v2·통행 요약, v1 호환) — main.js v79, style.css v38, carbon-cert.js v2, trip-dmrv.js v1, CACHE v81.
-const CACHE = 'pposong-live-v81-20270102-20270102';
+// 2027-01-02: 뽀송별 1.6.0 — 🏡 내 집(아늑한 토끼집: 방 배경 room-bg-cozy·꾸밈 슬롯 6곳·DECOR 9종·밥/차/간식 6종(별빛 결제)·랜덤 대사 12개·진입 4곳) + 🪐 모든 별 처음부터 오픈 + 쓰레기 스폰 증량(가운데 3×3 27→54개) + 🔐 게스트 포인트 적립·출석·초대·교환 전 Google/Apple 로그인 유도 + ✨ 친구 초대 = 양쪽 +500 별빛(전용 재화 starlight · 기프티콘 교환 불가 · 하루 1명) + 광고 하루 한도 5→20회(최대 40P)·연속 시청 20초 쿨타임·한도 도달 시 광고 재생 차단 — main.js v80, style.css v39, engine.js v31, items.js v12, trash.js v5, ad-reward.js v8, i18n.js v52, invite.js v2, cozy-house.js v1, CACHE v82.
+const CACHE = 'pposong-live-v82-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

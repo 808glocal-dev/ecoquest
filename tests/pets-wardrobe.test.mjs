@@ -285,7 +285,7 @@ test('배선: 가방 진입 카드 · 허브 3탭 · spendPoints 재사용 · �
 
   assert.ok(pets.includes("spendPoints(u, pet.id)"), '펫 입양은 기존 spendPoints(서버 spend:true) 재사용');
   assert.ok(wear.includes("spendPoints(u, item.id)"), '옷 구매는 기존 spendPoints 재사용');
-  assert.ok(pets.includes("from './ad-reward.js?v=7'") && wear.includes("from './ad-reward.js?v=7'"), 'ad-reward v7 공유');
+  assert.ok(pets.includes("from './ad-reward.js?v=8'") && wear.includes("from './ad-reward.js?v=8'"), 'ad-reward v8 공유');
   assert.ok(pets.includes('bag.equippedPet') || pets.includes('d.bag.equippedPet = pet.id'), 'bag.equippedPet 저장');
   assert.ok(wear.includes('d.bag.equipped = cur'), 'bag.equipped 저장');
 

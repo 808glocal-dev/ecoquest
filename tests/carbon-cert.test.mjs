@@ -238,3 +238,43 @@ test('배선: 비매매 · 증명 전용 문구 · 거래/지갑/토큰 기능 0
   const apiFiles = fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js'));
   assert.equal(apiFiles.length, 12, 'Vercel 서버리스 함수 12개 유지 — 새 api 파일 금지');
 });
+
+/* ── 화면 문구 정리 (2027-01-02 대표 지시: "쓸데없는 말은 빼") ──────────────────
+   - 빈 RWA 앵커 슬롯(예정·chain — · tx —)은 화면에서 빼고, 실제 txHash 가 있을 때만 보여 줍니다.
+   - '비매매 · 증명 전용' 배지 아래 부연 줄 제거, 인증서 하단 설명은 한 줄로. */
+let JSDOM = null;
+try { ({ JSDOM } = await import('jsdom')); } catch (e) { /* 없으면 건너뜀 */ }
+const certDeps = (lang) => ({
+  getSession: () => ({ user: { uid: 'u1' }, profile: { nickname: '현지', missionCount: 3, co2: 0.83, point: 120 } }),
+  bag: { star: { walked: 12500, trashRounds: 2, quizCorrect: 4, missions: 3 } },
+  trips: [], tripConsent: null, day: '2027-01-02', lang,
+});
+
+test('인증서 화면: 빈 RWA 앵커 슬롯·부연 줄 제거, 하단 설명은 한 줄 (한/영)', JSDOM ? {} : { skip: 'jsdom 없음' }, async () => {
+  const dom = new JSDOM('<div id="root"></div>');
+  const prevDoc = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    const root = dom.window.document.getElementById('root');
+    mountCarbonCertPanel(root, certDeps('ko'));
+    await new Promise((r) => setTimeout(r, 80));
+    const ko = root.textContent;
+    assert.ok(ko.includes('비매매 · 증명 전용'), '비매매 배지 유지');
+    assert.ok(ko.includes('활동 기록을 SHA-256으로 묶은 디지털 증명서예요. (비매매)'), '하단 한 줄 설명');
+    assert.ok(!ko.includes('RWA 앵커') && !ko.includes('빈 슬롯') && !ko.includes('나중에 연결할'), '빈 RWA 슬롯은 화면에서 뺀다');
+    assert.ok(!ko.includes('외부 지갑 연결'), '배지 아래 부연 줄 제거');
+    assert.ok(!ko.includes('포인트(1P'), '포인트 부연 설명 제거');
+    assert.ok(ko.includes('eq-carbon-cert-v2'), '스키마 표시는 유지');
+
+    const rootEn = dom.window.document.createElement('div');
+    dom.window.document.body.append(rootEn);
+    mountCarbonCertPanel(rootEn, certDeps('en'));
+    await new Promise((r) => setTimeout(r, 80));
+    const en = rootEn.textContent;
+    assert.ok(en.includes('A digital certificate of your activity records, sealed with SHA-256. (Non-tradable)'), '영어 하단 한 줄');
+    assert.ok(!en.includes('RWA anchor') && !en.includes('empty slot'), '영어 화면에도 빈 RWA 슬롯 없음');
+    assert.ok(!en.includes('No wallet connection'), '영어 부연 줄 제거');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});

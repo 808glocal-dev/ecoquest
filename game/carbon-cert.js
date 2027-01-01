@@ -349,26 +349,26 @@ export function mountCarbonCertPanel(container, deps = {}) {
       `${ts.baselineVersion} · 승용차 210 g CO₂e/km 기준 · ${ts.disclaimer || TRIP_DISCLAIMER}${ts.consentAt ? ` · 동의 ${ts.consentAt}` : ''}`,
       `${ts.baselineVersion} · 210 g CO₂e/km car baseline · ${ts.disclaimer || TRIP_DISCLAIMER}${ts.consentAt ? ` · consent ${ts.consentAt}` : ''}`
     ));
-    addRow(T('RWA 앵커', 'RWA anchor'), T(
-      `예정(planned) · chain — · tx — — 나중에 연결할 빈 슬롯이에요`,
-      `Planned · chain — · tx — (empty slot for a future anchor)`
-    ));
+    /* 2027-01-02 대표 지시: RWA 앵커 빈 슬롯(planned)은 화면에서 뺍니다. 실제로 앵커된 txHash 가 있을 때만 보여 줍니다. */
+    const anchor = payload.rwaAnchor || {};
+    if (anchor.txHash) {
+      addRow(T('RWA 앵커', 'RWA anchor'), `chain ${anchor.chain || '—'} · tx ${shortHash(anchor.txHash, 12)}`, true);
+    }
     sheet.append(rows);
 
     const seal = document.createElement('div');
     seal.className = 'cert-seal';
     const s1 = document.createElement('strong'); s1.textContent = T('🔒 비매매 · 증명 전용', '🔒 Non-tradable · Proof only');
-    const s2 = document.createElement('small'); s2.textContent = T('외부 지갑 연결 · 코인 매매 · 토큰 전송 기능 없음', 'No wallet connection, trading or token transfer');
     const s3 = document.createElement('small'); s3.className = 'cert-mono'; s3.textContent = `${payload.schema} · v1(${CARBON_CERT.legacySchema}) 호환`;
-    seal.append(s1, s2, s3);
+    seal.append(s1, s3);
     sheet.append(seal);
     wrap.append(sheet);
 
     const note = document.createElement('p');
     note.className = 'note cert-note';
     note.textContent = T(
-      '이 인증서는 내 뽀송별 활동 기록(미션·걸음·줍깅·퀴즈)과 수동 통행 요약을 SHA-256 지문으로 묶은 증명이에요. 돈으로 바꾸거나 팔 수 없고, 같은 기록이면 같은 지문이 나와요. 통행 절감량은 참고 · dMRV 준비용 추정치 · VVB 검증 전이에요. 포인트(1P = 1원)는 지금처럼 서버가 따로 기록해요.',
-      'This certificate is a SHA-256 fingerprint of your Puffstar activity (missions, steps, plogging, quiz) and manual trip summaries. It has no cash value and cannot be sold. Trip savings are reference dMRV-prep estimates before VVB verification. Points (1P = 1 won) remain a separate server-side record.'
+      '활동 기록을 SHA-256으로 묶은 디지털 증명서예요. (비매매)',
+      'A digital certificate of your activity records, sealed with SHA-256. (Non-tradable)'
     );
     wrap.append(note);
     const again = document.createElement('button');

@@ -165,7 +165,10 @@ test('앱 번들(www)과 Android 복귀 처리도 같은 모양을 받는다', (
      복사하면 아래 '같다' 검사가 두 벌을 다시 맞춰 봅니다. */
   const appHtml = read('../../apps/ecoquest-app/www/index.html');
   const pending108 = /main\.js\?v=67/.test(appHtml);
-  for (const f of pending108 ? ['account.js', 'i18n.js'] : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css']) {
+  /* 2027-01-01: 1.0.9(main.js v71)가 양 스토어 심사 중이라 그 번들(www/)은 이 브랜치(1.1.0 A안 미리보기)의
+     data.js·main.js·i18n.js·style.css 수정을 담지 않습니다. 1.1.0 번들을 구울 때 www/ 를 새로 복사합니다. */
+  const pending109 = /main\.js\?v=71/.test(appHtml);
+  for (const f of pending108 ? ['account.js', 'i18n.js'] : pending109 ? ['app-login.js', 'account.js'] : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css']) {
     assert.equal(read('../../apps/ecoquest-app/www/' + f), read('../game/' + f), f + ' 가 웹과 앱 번들에서 달라요');
   }
   const java = read('../../apps/ecoquest-app/android/app/src/main/java/kr/ecoquest/app/MainActivity.java');

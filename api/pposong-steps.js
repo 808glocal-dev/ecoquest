@@ -4,8 +4,8 @@
    POST  Authorization: Bearer <Firebase ID token>
    body  { action: "peek" }                                   → 오늘 걸음·목표 상태(적립 없음)
          { action: "sync", steps: 6231 }                      → 오늘 걸음 신고(하루 최댓값 유지).
-                                                                5,000걸음 달성 → +5P, 10,000걸음 달성 → +10P (목표마다 하루 한 번 자동 적립)
-         { action: "double", goal: 5000, claimId }            → 보상형 광고 1회 시청: 달성한 목표 보상 2배(+5P / +10P) — 목표마다 하루 한 번
+                                                                5,000걸음 달성 → +1P, 10,000걸음 달성 → +2P (목표마다 하루 한 번 자동 적립)
+         { action: "double", goal: 5000, claimId }            → 보상형 광고 1회 시청: 달성한 목표 보상 2배(+1P / +2P) — 목표마다 하루 한 번
 
    원칙
    - 클라이언트는 포인트를 직접 쓰지 않는다. 적립·하루 한도는 여기서 트랜잭션으로만 한다.
@@ -14,13 +14,14 @@
    - claimId 로 같은 2배 보상을 두 번 적립하지 않는다(응답이 끊겨 다시 보내도 한 번만).
    - 아래 STEP 숫자는 앱(웹 game/) steps-reward.js 의 STEP_REWARD 와 같아야 한다.
    - 포인트는 현금 환급 없음 · 앱 안 아이템 전용.
+  - 2027-01-01 흑자 단가(1P = 1원): 걸음 목표 5,000 → 1P · 10,000 → 2P, 광고 2배 추가분도 각각 +1P/+2P (광고 1회 상한 5P 안).
 */
 import admin from 'firebase-admin';
 
 const STEP = {
   goals: [
-    { steps: 5000, points: 5 },   // 5,000걸음 달성 → +5P
-    { steps: 10000, points: 10 }, // 10,000걸음 달성 → +10P
+    { steps: 5000, points: 1 },   // 5,000걸음 달성 → +1P
+    { steps: 10000, points: 2 },  // 10,000걸음 달성 → +2P
   ],
   dailyCap: 30000,                // 하루 신고 상한(과도 신고 방지)
 };

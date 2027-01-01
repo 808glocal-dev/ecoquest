@@ -35,11 +35,11 @@ test('걸음 감지기: 걸음 파형 20번을 세고, 가만히 있는 신호�
 });
 
 test('클라이언트와 서버의 걸음 목표 숫자가 같다', () => {
-  assert.deepEqual(STEP_REWARD.goals.map(g=>[g.steps,g.points]),[[5000,5],[10000,10]]);
+  assert.deepEqual(STEP_REWARD.goals.map(g=>[g.steps,g.points]),[[5000,1],[10000,2]],'2027-01-01 흑자 단가: 5,000걸음 +1P · 10,000걸음 +2P');
   assert.equal(STEP_REWARD.dailyCap,30000);
   const api=read('../api/pposong-steps.js');
-  assert(api.includes('{ steps: 5000, points: 5 }'),'서버 5,000걸음 +5P');
-  assert(api.includes('{ steps: 10000, points: 10 }'),'서버 10,000걸음 +10P');
+  assert(api.includes('{ steps: 5000, points: 1 }'),'서버 5,000걸음 +1P');
+  assert(api.includes('{ steps: 10000, points: 2 }'),'서버 10,000걸음 +2P');
   assert(api.includes('dailyCap: 30000'),'서버 하루 상한 30,000걸음');
   for(const action of ["'peek'","'sync'","'double'"]){
     assert(api.includes(`action === ${action}`),'서버 action '+action);
@@ -78,12 +78,22 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     }
     return;
   }
+  /* 2027-01-01: 1.0.9(main.js v71·style.css v32)가 아직 양 스토어 심사 중(Play 검토 중·iOS WAITING_FOR_REVIEW)이라
+     그 번들은 이 브랜치(1.1.0 A안 미리보기)의 game/ 수정을 담지 않습니다. 1.1.0 번들을 만들 때 game/ 의 파일을
+     www/ 로 그대로 복사하면 아래 '같다' 검사가 두 벌을 다시 맞춰 봅니다. 지금은 이 브랜치에서 손대지 않은 파일만 맞춰 봅니다. */
+  if(/main\.js\?v=71/.test(appHtml)){
+    assert(/style\.css\?v=32/.test(appHtml),'심사 중 1.0.9 번들 style.css?v=32');
+    for(const f of ['app-login.js','account.js']){
+      assert.equal(read('../../apps/ecoquest-app/www/'+f), read('../game/'+f), f+' 가 웹과 앱 번들에서 달라요');
+    }
+    return;
+  }
   for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js','app-login.js','account.js']){
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=71/.test(html),'main.js?v=71');
-    assert(/style\.css\?v=32/.test(html),'style.css?v=32');
+    assert(/main\.js\?v=72/.test(html),'main.js?v=72');
+    assert(/style\.css\?v=33/.test(html),'style.css?v=33');
   }
 });

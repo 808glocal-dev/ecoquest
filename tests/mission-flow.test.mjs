@@ -107,7 +107,8 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2026-12-31: 오늘의 추천 미션 배너를 여행자 칩 위로 + 친구 초대 링크·+50P 보상 — main.js v69, data.js v28, i18n.js v48, style.css v31, invite.js v1, app-login.js v6, account.js v6, CACHE v71 */
   const game=read('../game/index.html'),main=read('../game/main.js'),sw=read('../service-worker.js');
   /* 2027-01-01 (1.0.9): 앱 첫 실행 로그인 첫 화면(deel. 스타일) — main.js v70, data.js v29, i18n.js v49, style.css v32, app-login.js v7, account.js v7, CACHE v72 */
-  assert(game.includes('./main.js?v=71'),'game/index.html main.js v71');
+  /* 2027-01-01 (1.1.0 A안): main.js v72, style.css v33, engine.js v28, CACHE v75 */
+  assert(game.includes('./main.js?v=72'),'game/index.html main.js v72');
   assert(main.includes("from './i18n.js?v=49'"),'main.js i18n.js v49');
   assert(main.includes("from './data.js?v=29'"),'main.js data.js v29');
   assert(main.includes("from './ad-reward.js?v=4'"),'main.js ad-reward.js v4');
@@ -117,5 +118,6 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   assert(main.includes("from './gifticon.js?v=2'"),'main.js gifticon.js v2');
   /* 2027-01-01: English(Puffstar) 기프티콘 교환 화면 Tremendous 8개국 분리 — gifticon.js 내용 갱신, CACHE v73 */
   /* 2027-01-01: 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구 — main.js v71, CACHE v74 */
-  assert(/pposong-live-v74-\d{8}/.test(sw),'service-worker CACHE v74');
+  /* 2027-01-01: 1.1.0 A안 UI 리뉴얼 + 흑자 단가 + 자동 수확 통합 — main.js v72, style.css v33, engine.js v28, CACHE v75 */
+  assert(/pposong-live-v75-\d{8}/.test(sw),'service-worker CACHE v75');
 });

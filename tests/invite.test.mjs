@@ -1,4 +1,4 @@
-/* 뽀송별 친구 초대 링크·+50P 보상 점검 (2026-12-31 · 웹 먼저, 1.0.9 앱 번들 포함)
+/* 뽀송별 친구 초대 링크·보상 점검 (2026-12-31 → 2027-01-01 흑자 단가 +3P)
    - 초대 코드·링크·?ref= 읽기 같은 순수 함수
    - 클라이언트(game/invite.js)와 서버(api/pposong-verify.js)의 숫자가 같다
    - 초대 보상 규칙: 첫 미션 1회 · 하루 3명까지 · 자기 자신 초대 불가 · 계정당 1회
@@ -38,17 +38,18 @@ test('초대 링크는 https://eco-quest.kr/game/?ref=코드 꼴이고, ?ref= �
   assert.equal(readInviteRef(''), '');
 });
 
-test('공유 문구는 한/영 모두 있고 +50P 를 알린다', () => {
-  assert(INVITE.points === 50 && INVITE.dailyCap === 3 && INVITE.codeLength === 8);
+test('공유 문구는 한/영 모두 있고 초대 보상(+3P)을 알린다', () => {
+  /* 2027-01-01 흑자 단가: 광고 없는 초대 보상 50P → 3P (1P = 1원) */
+  assert(INVITE.points === 3 && INVITE.dailyCap === 3 && INVITE.codeLength === 8);
   const ko = inviteShareMessage('ko'), en = inviteShareMessage('en');
-  assert(ko.includes('뽀송별') && ko.includes('+50P'));
-  assert(en.includes('Puffstar') && en.includes('+50P'));
+  assert(ko.includes('뽀송별') && ko.includes('+3P'));
+  assert(en.includes('Puffstar') && en.includes('+3P'));
   assert(!/[\uac00-\ud7a3]/.test(en), '영어 공유 문구에 한국어가 남으면 안 됩니다');
 });
 
 test('클라이언트와 서버의 초대 숫자가 같고, 서버는 기존 엔드포인트(pposong-verify) 안에서 처리한다', () => {
   const api = read('../api/pposong-verify.js');
-  assert(api.includes('INVITE_POINT=50'), '서버 초대 보상 50P');
+  assert(api.includes('INVITE_POINT=3'), '서버 초대 보상 3P (2027-01-01 흑자 단가)');
   assert(api.includes('INVITE_DAILY_CAP=3'), '서버 하루 초대 보상 상한 3명');
   assert(api.includes('evaluateInviteReward'), '초대 보상 판단 함수');
   assert(api.includes("collection('users').where('inviteCode','==',code)"), '초대 코드로 초대한 사람을 찾는다');
@@ -63,7 +64,7 @@ test('클라이언트와 서버의 초대 숫자가 같고, 서버는 기존 엔
 
 test('초대 보상 규칙: 첫 미션 1회만, 자기 자신 불가, 하루 3명까지, 코드가 맞아야 지급', () => {
   const base = {missionCount: 0, referralRewarded: false, refCode: 'ABCD2345', uid: 'me', inviter: {uid: 'friend', inviteCode: 'ABCD2345'}, inviteCode: 'ABCD2345', todayCount: 0};
-  assert.deepEqual(evaluateInviteReward(base), {ok: true, bonus: 50});
+  assert.deepEqual(evaluateInviteReward(base), {ok: true, bonus: 3});
   assert.equal(evaluateInviteReward({...base, missionCount: 1}).reason, 'not_first_mission');
   assert.equal(evaluateInviteReward({...base, referralRewarded: true}).reason, 'already_rewarded');
   assert.equal(evaluateInviteReward({...base, inviter: {uid: 'me', inviteCode: 'ABCD2345'}}).reason, 'self_invite');
@@ -95,10 +96,10 @@ test('화면 배선: 지갑 화면에 친구 초대 칸(복사·공유), 첫 미
 
 test('영어 화면: 친구 초대 문구가 영어로 바뀌고 한국어가 남지 않는다', () => {
   const cases = [
-    ['💌 친구 초대하고 +50P 받기', '💌 Invite a friend and get +50P'],
-    ['친구가 내 링크로 들어와 첫 미션을 완료하면 나도 +50P, 친구도 +50P · 하루 3명까지', 'When a friend joins with your link and completes a first mission, you get +50P and they get +50P · up to 3 a day'],
-    ['🎉 친구 초대 링크로 들어왔어요! 첫 미션을 완료하면 +50P를 받아요.', '🎉 You came in through a friend’s invite link! Complete your first mission to get +50P.'],
-    ['💌 친구 초대 보너스 +50P! 초대한 친구에게도 +50P를 드렸어요.', '💌 Invite bonus +50P! The friend who invited you also got +50P.'],
+    ['💌 친구 초대하고 +3P 받기', '💌 Invite a friend and get +3P'],
+    ['친구가 내 링크로 들어와 첫 미션을 완료하면 나도 +3P, 친구도 +3P · 하루 3명까지', 'When a friend joins with your link and completes a first mission, you get +3P and they get +3P · up to 3 a day'],
+    ['🎉 친구 초대 링크로 들어왔어요! 첫 미션을 완료하면 +3P를 받아요.', '🎉 You came in through a friend’s invite link! Complete your first mission to get +3P.'],
+    ['💌 친구 초대 보너스 +3P! 초대한 친구에게도 +3P를 드렸어요.', '💌 Invite bonus +3P! The friend who invited you also got +3P.'],
     ['📋 링크 복사', '📋 Copy link'],
     ['📤 공유하기', '📤 Share'],
     ['초대 링크를 준비하고 있어요…', 'Preparing your invite link…'],

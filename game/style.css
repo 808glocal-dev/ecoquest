@@ -432,3 +432,257 @@ body:has(#welcome:not([hidden])) .today-banner{display:none}
 #panel.deel-login .social-btn.google{background:#ffffff26;color:#fff;border-color:#ffffff40}
 #panel.deel-login .login-note{color:#c2d6e4}
 @media(max-width:650px){#panel.deel-login{padding:0!important}#panel.deel-login #panelBody{padding-left:18px;padding-right:18px}}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   1.1.0 A안 — Forest · 미니멀 (2027-01-01)
+   맑은 데이라이트 하늘 + 세이지 화이트 프로스티드 글래스 + 짙은 숲녹색(#1b4d3e) CTA.
+   기존 1.0.9 규칙은 그대로 두고 이 블록에서 색·여백·모양만 덧입힙니다(기능 100% 보존).
+   · 상단: 얇은 프로스티드 화이트 알약(브랜드 · 포인트 · 언어 · 내 정보)
+   · 중앙: 3D 행성을 가리지 않게 크롬을 얇게
+   · 하단: 플로팅 프로스티드 화이트 독(5개 아이콘) · 흰 바텀시트 패널 · 숲녹색 라운드 CTA
+   ══════════════════════════════════════════════════════════════════════════════ */
+:root{
+  --a-ink:#14332b;--a-ink2:#3f5c51;--a-mute:#6b877c;--a-forest:#1b4d3e;--a-forest2:#143c30;--a-sage:#eaf3ee;
+  --a-glass:rgba(255,255,255,.72);--a-glass-2:rgba(255,255,255,.86);--a-glass-line:rgba(255,255,255,.92);
+  --a-line:rgba(23,53,44,.09);--a-shadow:0 10px 30px rgba(23,53,44,.12);
+  color:var(--a-ink);background:#eef5f0;
+}
+html,body{background:#eef5f0}
+#world{background:linear-gradient(180deg,#cbe8f1 0%,#e3f1ee 46%,#f4f8f1 100%)}
+#stars{display:none}
+
+/* ── 상단 바: 얇은 프로스티드 화이트 알약 ─────────────────────────────────── */
+#topbar{padding:calc(10px + env(safe-area-inset-top)) 12px 8px;align-items:center;gap:6px}
+.brand{flex:0 1 auto;min-width:0;gap:7px;padding:6px 13px 6px 9px;border-radius:999px;background:var(--a-glass);border:1px solid var(--a-glass-line);box-shadow:var(--a-shadow);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);text-shadow:none}
+.emblem{font-size:21px;line-height:1}
+.brand strong{font-size:16px;font-weight:800;letter-spacing:-.03em;color:var(--a-ink)}
+.brand small{color:var(--a-mute);font-size:10.5px;margin-top:1px;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topright{flex:0 0 auto;gap:5px;align-items:center}
+.impact,.chip,.pill{background:var(--a-glass);border:1px solid var(--a-glass-line);color:var(--a-ink);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--a-shadow)}
+.impact{border-radius:999px;padding:6px 11px;font-size:10px;font-weight:700;line-height:1.3;gap:8px;color:var(--a-ink)}
+.impact span{white-space:nowrap}
+.chip,.pill{border-radius:999px;padding:8px 12px;font-size:11.5px;font-weight:700;color:var(--a-ink)}
+#topbar .chip{padding:8px 10px;font-size:11px}
+#loginBtn{max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar button:active,#actions .pill:active,#landBar .pill:active{transform:scale(.97)}
+
+/* ── 별 위에 뜨는 조작 칩: 프로스티드 화이트 · 숲녹색 글자 ──────────────── */
+#landBar .pill,#actions .pill{background:var(--a-glass-2);border:1px solid var(--a-glass-line);color:var(--a-ink);box-shadow:0 6px 18px rgba(23,53,44,.10);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#landBar .pill.accent,#actions .pill.accent,#actions .pill#adOfferBtn.accent{background:var(--a-forest);color:#fff;border-color:var(--a-forest);box-shadow:0 8px 22px rgba(27,77,62,.28)}
+#actions .pill#adOfferBtn{font-weight:800}
+#actions .pill#trashHud.done{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+#actions .pill::after,#actions .pill#travelerChip::after{border-color:transparent}
+
+/* ── 오늘의 추천 미션: 흰 카드 + 숲녹색 알약 CTA ───────────────────────────── */
+.today-banner{border-radius:24px;background:var(--a-glass-2);border:1px solid var(--a-glass-line);box-shadow:0 14px 36px rgba(23,53,44,.14);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);padding:10px 10px 10px 16px}
+.today-banner .today-text strong{color:#2c7a5e;font-size:11.5px;letter-spacing:-.01em}
+.today-banner .today-text small{color:var(--a-ink);font-weight:800}
+.today-banner .today-go{background:var(--a-forest);color:#fff;border-radius:999px;padding:9px 16px;font-size:12.5px;box-shadow:0 6px 16px rgba(27,77,62,.24)}
+.today-banner .today-close{color:var(--a-mute)}
+
+/* ── 하단 독: 얇은 플로팅 프로스티드 화이트 알약(아이콘 5개 간격 균일) ───── */
+#side{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;display:flex!important;justify-content:space-between;align-items:center;gap:2px;padding:5px 6px;border-radius:999px;background:var(--a-glass-2);border:1px solid var(--a-glass-line);box-shadow:0 12px 32px rgba(23,53,44,.16);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+#side .dock{flex:1;background:transparent!important;border:0!important;border-radius:999px;padding:3px 0!important;gap:1px;color:var(--a-ink2);min-height:42px;justify-content:center}
+#side .dock span{font-size:18px!important;line-height:1.1;filter:grayscale(1) contrast(.9);opacity:.62}
+#side .dock small{font-size:9px!important;font-weight:700;letter-spacing:-.02em;color:var(--a-ink2);opacity:.8}
+#side .dock.active span{filter:none;opacity:1}
+#side .dock.active small{color:var(--a-forest);opacity:1;font-weight:800}
+#side .dock.has-unread::after{box-shadow:0 0 0 1px #fff,0 4px 10px #e8556d66}
+
+/* ── 하단 패널(바텀시트): 밝은 프로스티드 화이트 카드 · 넉넉한 패딩 ───────── */
+#panel{left:50%!important;right:auto!important;top:auto!important;bottom:calc(var(--tabbar-h,58px) + 6px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(440px,calc(100vw - 20px))!important;max-height:min(68vh,620px);padding:18px 16px 16px;border-radius:28px!important;background:rgba(250,252,250,.94)!important;border:1px solid var(--a-glass-line)!important;box-shadow:0 24px 60px rgba(23,53,44,.20),0 2px 8px rgba(23,53,44,.06)!important;-webkit-backdrop-filter:blur(28px) saturate(1.25);backdrop-filter:blur(28px) saturate(1.25);color:var(--a-ink)}
+#panel .panel-heading{margin-bottom:12px}
+.panel-heading small{color:var(--a-mute);font-weight:700}
+#panel h2{color:var(--a-ink);font-weight:800;letter-spacing:-.03em}
+.panel-heading button{background:#eef4f0;border:1px solid var(--a-line);color:#5f7d72}
+#panelBody::-webkit-scrollbar-thumb{background:rgba(23,53,44,.18)}
+#panel .group{gap:8px;margin-bottom:12px}
+#panel .item{background:#fff;border:1px solid var(--a-line);color:var(--a-ink);border-radius:18px;box-shadow:0 1px 2px rgba(23,53,44,.04),0 6px 16px rgba(23,53,44,.04);padding:13px 15px;font-size:13px}
+#panel .item strong{color:var(--a-ink);font-size:14px}
+#panel .item small{color:var(--a-mute)}
+#panel .item:hover{background:#f5faf7}
+#panel .item:disabled{opacity:.48}
+.primary{background:var(--a-forest);color:#fff;border:0;box-shadow:0 8px 20px rgba(27,77,62,.22);border-radius:16px;font-weight:800}
+.primary:active{background:var(--a-forest2)}
+#panel .primary{font-size:13px;border-radius:15px;min-height:42px}
+.quiet{background:#fff;border:1px solid rgba(23,53,44,.14);color:var(--a-forest);border-radius:16px;font-weight:700}
+#panel .quiet.wide{background:#fff;color:var(--a-forest)}
+.subtext{color:var(--a-ink2);font-size:12.5px;line-height:1.75}
+.note{color:var(--a-mute)}
+.divider{border-top:1px solid var(--a-line)}
+.opt{color:#23463a}
+.status{background:var(--a-sage);color:#2c5847;border-radius:14px}
+.row button{background:#fff;color:var(--a-forest);border:1px solid rgba(23,53,44,.14);border-radius:14px;font-weight:800}
+.row button.primary{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+#panel .auto-card .row{align-items:stretch}
+#panel .auto-card .row button{width:100%}
+.metric{color:var(--a-ink)}
+#panel .pill{background:#eef4f0;border:1px solid var(--a-line);color:var(--a-forest);box-shadow:none}
+
+/* 패널 안 탭 */
+.tabs .pill{background:#eef4f0;border-color:var(--a-line);color:var(--a-ink2)}
+.tabs .pill.on{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+
+/* 보상 카드(광고 보고 포인트 받기 · 자동 수확 부스트) */
+.reward-card{background:linear-gradient(180deg,#f1f9f4,#ffffff);border-color:rgba(27,77,62,.16);box-shadow:0 1px 2px rgba(23,53,44,.04),0 10px 24px rgba(27,77,62,.08)}
+.reward-co2{color:#2c7a5e!important;font-weight:700}
+.reward-line{color:var(--a-forest)}
+.auto-card{background:linear-gradient(180deg,#f0f7f5,#ffffff);border-color:rgba(27,77,62,.12)}
+.reward-card .primary,.auto-card .primary{background:var(--a-forest);color:#fff}
+.reward-card .note,.auto-card .note{color:var(--a-mute)}
+.reward-pop{background:radial-gradient(ellipse at center,#1f5a48ee,#12362bee);border-color:rgba(255,255,255,.4);color:#fff}
+
+/* 내 지갑 */
+.wal-hero{background:radial-gradient(circle at 85% 15%,#8fe0b466 0,transparent 46%),linear-gradient(135deg,#1b4d3e,#2a6b55 55%,#4f9b7a);border-radius:26px;box-shadow:0 14px 34px rgba(23,53,44,.22),inset 0 0 0 1px rgba(255,255,255,.2)}
+.wal-tag{background:rgba(255,255,255,.92);color:var(--a-forest)}
+.wal-lbl{color:#d6f1e2}
+.wal-cell{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+.wal-chip{background:#fff;border:1px solid var(--a-line);color:var(--a-forest);box-shadow:0 2px 8px rgba(23,53,44,.06)}
+.wal-sec{color:var(--a-ink)}
+.wal-item{background:#fff;border:1px solid var(--a-line);color:var(--a-ink);box-shadow:0 6px 16px rgba(23,53,44,.04)}
+.wal-item:active{background:#f3f9f5}
+.wal-item.got{border-color:#9fd9bb;background:#eef9f3}
+.wal-ic{background:linear-gradient(135deg,#2a6b55,#a8dcb4);box-shadow:0 4px 12px rgba(23,53,44,.18)}
+.wal-info small{color:var(--a-mute)}
+.wal-amt em{color:#0f5132;background:#c9efd9}
+.wal-pop{color:#1b7a52;text-shadow:0 2px 8px #fff}
+
+/* 걸음 별빛 */
+.steps-hero{border:1px solid rgba(27,77,62,.16);background:linear-gradient(180deg,#f1f9f4,#ffffff);border-radius:20px}
+.steps-tag{color:var(--a-forest);background:#d9f0e3}
+.steps-lbl{color:#2c7a5e}
+.steps-big strong{color:var(--a-ink)}
+.steps-big span{color:#2c7a5e}
+.steps-sub{color:var(--a-ink2)}
+.steps-bar{background:#e4efe8}
+.steps-fill{background:linear-gradient(90deg,#2a6b55,#8fd3a6)}
+.steps-points{color:var(--a-forest)}
+.steps-goal.done{border-color:rgba(27,77,62,.22);background:linear-gradient(180deg,#f1f9f4,#ffffff)}
+.steps-input{background:#fff;border-color:rgba(23,53,44,.14);color:var(--a-ink)}
+.steps-input::placeholder{color:#93a9a0}
+.steps-ad-note{color:var(--a-mute)!important}
+
+/* 친구 초대 · 기프티콘 */
+.invite-link,.gift-pin{background:#f1f7f3;border:1px dashed #9cc7b3;color:var(--a-ink)}
+.invite-note{color:var(--a-mute)}
+.item.gift-result{border-color:#9fd9bb;background:#eef9f3}
+
+/* 여행자 · 채팅 · 말풍선 · 이름표 */
+.visitor-label,.trash-hint,.bubble,.visitor-menu{background:rgba(255,255,255,.92);border-color:var(--a-glass-line);color:var(--a-ink);box-shadow:0 8px 22px rgba(23,53,44,.12)}
+.bubble::after{background:rgba(255,255,255,.92);border-color:var(--a-glass-line)}
+.bubble[data-kind="greet"]{background:#fff7dc;color:#5a4712;border-color:#f4e2a5}
+.bubble[data-kind="greet"]::after{background:#fff7dc;border-color:#f4e2a5}
+.bubble[data-kind="mine"]{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+.bubble[data-kind="mine"]::after{background:var(--a-forest);border-color:var(--a-forest)}
+.visitor-menu-btn{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+.visitor-label.star-label{background:rgba(255,255,255,.86);border-color:var(--a-glass-line);color:var(--a-forest);box-shadow:0 6px 18px rgba(23,53,44,.10);font-weight:700}
+.visitor-label.star-label.locked{color:#6b877c;opacity:.7}
+.chat-dock{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(249,252,249,.95) 46%);border-top:1px solid var(--a-glass-line);box-shadow:0 -8px 24px rgba(23,53,44,.08)}
+.chat-dock-name{color:var(--a-ink)}
+.chat-dock-presence{color:#2c7a5e}
+.chat-dock-presence.away{color:#a3742e}
+.chat-dock-close{background:#fff;border-color:var(--a-line);color:var(--a-ink2)}
+.chat-dock-log{color:var(--a-ink2)}
+.chat-dock-line b{color:var(--a-ink)}
+.chat-dock-line.mine b{color:#2c7a5e}
+.chat-dock-empty{color:var(--a-mute)}
+.chat-dock-input{background:#fff;border-color:rgba(23,53,44,.14);color:var(--a-ink)}
+.chat-dock-input::placeholder{color:#93a9a0}
+.chat-dock-input:focus,.intro-input:focus,.greet-input:focus,.login-input:focus,.steps-input:focus{border-color:#2f7a5f;box-shadow:0 0 0 3px rgba(47,122,95,.16)}
+.chat-bubble{background:#fff;border-color:var(--a-line);color:var(--a-ink)}
+.chat-msg.mine .chat-bubble{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+.chat-log{border-top-color:var(--a-line);border-bottom-color:var(--a-line)}
+.chat-time{color:var(--a-mute)}
+.chat-input,.intro-input,.greet-input{background:#fff;border-color:rgba(23,53,44,.14);color:var(--a-ink)}
+.chat-notice{color:#8a5a12;background:#fff7dc;border-color:#f4e2a5}
+.chat-title .chat-who{color:var(--a-ink)}
+.greet-box{background:#f2f8f4;border-color:var(--a-line)}
+.travelers-heading,.travelers .opt span,.travelers .share-state{color:var(--a-ink2)}
+.travelers .share-state button{background:#fff;border-color:var(--a-line);color:var(--a-forest)}
+.friend-mark{color:var(--a-forest);border-color:#9fd9bb;background:#eef9f3}
+.travelers-settings{border-top-color:var(--a-line)}
+.travelers-settings summary{color:var(--a-ink2)}
+
+/* 도감 · 내 별자리 · 미니게임 */
+.eco-progress{background:#f2f8f4;border-color:var(--a-line);color:var(--a-ink)}
+.eco-tile{background:#fff;border-color:var(--a-line);color:var(--a-ink);box-shadow:0 1px 2px rgba(23,53,44,.04)}
+.eco-tile:hover:not(:disabled){background:#f3f9f5}
+.eco-tile.active{background:#dff2e7;border-color:#9fd9bb}
+.eco-feedback{background:#f2f8f4;color:var(--a-ink2)}
+.eco-meter{background:#e4efe8}
+.eco-meter>div{background:linear-gradient(90deg,#2a6b55,#8fd3a6)}
+.eco-choice button{background:var(--a-forest);color:#fff}
+.eco-foot{color:var(--a-mute)}
+.dex-card,.faerie-card,.star-detail,.dex-line{color:var(--a-ink2)}
+.dex-card{background:#fff;border-color:var(--a-line)}
+#panel .dex-body strong,#panel .faerie-info strong,.dex-body,.faerie-info{color:var(--a-ink)}
+.dex-line,.faerie-line,.star-detail small{color:var(--a-mute)}
+.faerie-card{background:linear-gradient(180deg,#f1f9f4,#ffffff);border-color:rgba(27,77,62,.12)}
+.star-detail{background:#fff;border-color:var(--a-line)}
+.star-detail strong{color:var(--a-ink)}
+.starmap{border-color:var(--a-line);background:radial-gradient(ellipse at 50% 40%,#d6ecf2,#f3f8f2 72%)}
+
+/* 토스트 · 착륙 연출 · 행성 접근 카드 · 환영 카드 */
+#toast{top:calc(104px + env(safe-area-inset-top));z-index:24;background:rgba(255,255,255,.94);border:1px solid var(--a-glass-line);color:var(--a-ink);box-shadow:0 12px 30px rgba(23,53,44,.16);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-weight:700}
+#landingFX{background:radial-gradient(ellipse,#fffffffa,#cfeae2de 58%,#8bbcb2e8)}
+#landingFX span small{color:var(--a-ink)}
+.planet-info{background:var(--a-glass-2);border:1px solid var(--a-glass-line);box-shadow:0 18px 50px rgba(23,53,44,.18);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.planet-info h1{color:var(--a-ink);font-weight:800}
+.planet-info p{color:var(--a-ink2)}
+.planet-info small{color:var(--a-mute)}
+#welcome{z-index:5;background:rgba(252,254,252,.93);border:1px solid var(--a-glass-line);box-shadow:0 30px 80px rgba(23,53,44,.20);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);border-radius:30px;padding:30px 24px}
+#welcome .hero{color:var(--a-ink);font-weight:800}
+#welcome p{color:var(--a-ink2)}
+#welcome small{color:var(--a-mute)}
+#welcome .primary{background:var(--a-forest);color:#fff;border-radius:999px;padding:14px 26px;box-shadow:0 10px 24px rgba(27,77,62,.26)}
+#approach{z-index:5}
+.reward-card .primary,.auto-card .primary{width:100%;border-radius:14px;margin-top:10px;padding:12px 16px;font-size:13px}
+#touchPad button{background:rgba(255,255,255,.86);border-color:var(--a-glass-line);color:var(--a-forest);box-shadow:0 6px 16px rgba(23,53,44,.12)}
+#catchFX .catch-fly{text-shadow:0 0 18px currentColor}
+
+/* ── deel. 첫 실행 로그인 화면: 맑은 프로스티드 세이지 시트 ──────────────── */
+#panel.deel-login{background:linear-gradient(180deg,rgba(203,232,241,.60) 0%,rgba(232,244,239,.80) 34%,rgba(247,250,246,.96) 68%,rgba(250,252,248,.99) 100%)!important;-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15)}
+#panel.deel-login .panel-heading button{background:rgba(255,255,255,.82);border:1px solid var(--a-glass-line);color:var(--a-forest);box-shadow:0 6px 16px rgba(23,53,44,.10)}
+.deel-brand{color:var(--a-ink);text-shadow:none;letter-spacing:-.06em}
+.deel-slogan{color:#3c5d51;text-shadow:none;font-weight:600}
+.deel-btn{border-radius:999px;box-shadow:none}
+.deel-btn.deel-email{background:var(--a-forest);color:#fff;border-color:var(--a-forest);box-shadow:0 14px 34px rgba(27,77,62,.26)}
+.deel-btn.deel-google{background:rgba(255,255,255,.86);color:var(--a-ink);border-color:var(--a-glass-line);box-shadow:0 8px 22px rgba(23,53,44,.10)}
+.deel-btn.deel-apple{background:#14332b;color:#fff;border-color:#14332b;box-shadow:0 8px 22px rgba(23,53,44,.18)}
+.deel-note{color:var(--a-ink2)}
+.deel-skip{color:var(--a-forest)}
+.deel-help{color:var(--a-ink2)}
+.deel-help-link{color:var(--a-forest)}
+.login-back{color:var(--a-forest)}
+#panel.deel-login .login-tabs .pill{background:rgba(255,255,255,.82);border-color:var(--a-line);color:var(--a-forest)}
+#panel.deel-login .login-tabs .pill.on{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+#panel.deel-login .subtext{color:var(--a-ink2)}
+#panel.deel-login .login-input{background:#fff;border-color:rgba(23,53,44,.14);color:var(--a-ink)}
+#panel.deel-login .login-sep{color:var(--a-mute)}
+#panel.deel-login .login-sep::before,#panel.deel-login .login-sep::after{background:rgba(23,53,44,.12)}
+#panel.deel-login .social-btn.google{background:#fff;color:#1f1f1f;border-color:rgba(23,53,44,.08)}
+#panel.deel-login .login-note{color:var(--a-ink2)}
+#panel.deel-login .login-msg.err{background:#ffeceb;color:#9b2c2c;border-color:#f3b7b2}
+#panel.deel-login .login-msg.ok{background:#e7f6ee;color:#1f5a44;border-color:#a9dcc2}
+.login-field span{color:var(--a-ink2)}
+.login-input{background:#fff;border-color:rgba(23,53,44,.14);color:var(--a-ink);border-radius:14px}
+.login-input::placeholder{color:#93a9a0}
+.login-msg.err{background:#ffeceb;color:#9b2c2c;border-color:#f3b7b2}
+.login-msg.ok{background:#e7f6ee;color:#1f5a44;border-color:#a9dcc2}
+.login-note{color:var(--a-ink2)}
+.social-btn{background:#fff;border-color:var(--a-line);color:var(--a-ink);border-radius:999px}
+.login-sep{color:var(--a-mute)}
+.login-sep::before,.login-sep::after{background:rgba(23,53,44,.12)}
+
+@media(max-width:650px){
+  #topbar{padding:calc(9px + env(safe-area-inset-top)) 10px 8px;gap:5px}
+  .brand{padding:5px 11px 5px 8px;gap:6px}
+  .brand strong{font-size:15px}
+  .brand small{max-width:92px;font-size:9.5px}
+  .impact{padding:5px 9px;font-size:9.5px;gap:2px}
+  .chip{font-size:10.5px;padding:7px 9px}
+  #topbar .chip{padding:7px 9px}
+  #loginBtn{max-width:64px}
+  #panel{padding:16px 14px 14px;border-radius:26px!important;max-height:min(70vh,620px)}
+  #side{left:12px!important;right:12px!important}
+}

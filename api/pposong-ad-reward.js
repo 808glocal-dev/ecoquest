@@ -3,9 +3,9 @@
 
    POST  Authorization: Bearer <Firebase ID token>
    body  { peek: true }                                    → 오늘 받은 횟수·포인트·부스트 남은 시간(자동 적립분 정산 포함, 광고 없음)
-         { kind: "ad" | "autowalk", claimId }              → 보상형 광고 1회 시청: +5P (하루 5회 한도)
-         { kind: "boost", claimId }                        → 광고 1회 시청: +5P + 4시간 자동 수확 부스트 켜기/연장
-         { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +5P 더(총 10P)
+         { kind: "ad" | "autowalk", claimId }              → 보상형 광고 1회 시청: +2P (하루 5회 한도)
+         { kind: "boost", claimId }                        → 광고 1회 시청: +2P + 3시간 자동 수확 부스트 켜기/연장 (한 번에 최대 5P)
+         { kind: "mission_double", claimId, missionId }    → 오늘 인증한 미션의 2배 보상: 광고 1회 시청 → +2P 더(총 4P)
          { spend: true, itemId }                           → 앱 안 디지털 상점: 포인트로 꾸미기 아이템 받기
 
    원칙
@@ -14,6 +14,7 @@
    - 하루 경계는 한국 시간(KST) 자정. 하루 기록은 users/{uid}/adClaims/{YYYY-MM-DD}.
    - 아래 REWARD·SHOP 숫자는 앱(웹 game/) ad-reward.js 의 AD_REWARD 와 같아야 한다.
    - 포인트는 현금 환급 없음 · 앱 안 아이템 전용(적자 방지: 광고 1회 수익 안쪽으로만 지급).
+   - 2027-01-01 흑자 단가(1P = 1원): AdMob 실측 보상형 1회당 약 15~16원 → 광고 1회 지급은 최대 5P(부스트 포함)로 묶음.
    - 정식 출시 전 권장(다음 단계): AdMob 콘솔의 광고 단위 → 서버 사이드 검증(SSV) URL 에
      https://eco-quest.kr/api/pposong-ad-ssv 를 등록해 Google 서명이 확인된 콜백만 적립하고
      이 클라이언트 신고 경로는 끈다. (SSV 는 실제 광고에서만 오고 테스트 광고는 오지 않는다.)
@@ -21,14 +22,16 @@
 import admin from 'firebase-admin';
 
 const HOUR = 60 * 60 * 1000;
+/* 광고 1회로 내주는 포인트 상한(2027-01-01 흑자 단가) — AdMob 실측 보상형 1회당 약 15~16원(1P = 1원). */
+const AD_POINTS_CAP_PER_AD = 5;
 const REWARD = {
-  pointsPerAd: 5,          // 광고 1회 시청 보상(확정) — ad-reward.js AD_REWARD.pointsPerAd
-  dailyLimit: 5,           // 하루 광고 시청 한도(확정) → 하루 최대 25P (ad-reward.js AD_REWARD.dailyLimit)
-  missionBase: 5,          // 미션 인증 기본 5P (pposong-verify.js MISSION_POINT 와 같은 값)
-  missionDoubleBonus: 5,   // 미션 2배 광고 시청 추가분 → 총 10P
-  boostHours: 4,           // 자동 수확 부스트 1회 = 4시간 (AD_REWARD.boost.hours)
+  pointsPerAd: 2,          // 광고 1회 시청 보상(2027-01-01 흑자 단가) — ad-reward.js AD_REWARD.pointsPerAd
+  dailyLimit: 5,           // 하루 광고 시청 한도(확정) → 광고로 하루 최대 10P (부스트 포함 25P) (ad-reward.js AD_REWARD.dailyLimit)
+  missionBase: 2,          // 미션 인증 기본 2P (pposong-verify.js MISSION_POINT 와 같은 값)
+  missionDoubleBonus: 2,   // 미션 2배 광고 시청 추가분 +2P → 총 4P
+  boostHours: 3,           // 자동 수확 부스트 1회 = 3시간 (AD_REWARD.boost.hours)
   boostPointsPerHour: 1,   // 부스트 동안 1시간마다 자동 적립 (AD_REWARD.boost.pointsPerHour)
-  boostMaxHours: 12,       // 부스트를 이어 붙일 수 있는 최대 시간(하루 과도 적립 방지)
+  boostMaxHours: 12,       // 부스트를 이어 붙일 수 있는 최대 시간(하루 과도 적립 방지) — 광고 1회당 2P + 3틱 = 5P 이하
 };
 /* 앱 안 디지털 상점(포인트 전용, 현금·실물 없음 — 적자 0). ad-reward.js 의 SHOP_ITEMS 와 같은 목록·가격. */
 const SHOP = {
@@ -172,6 +175,11 @@ export default async function handler(req, res) {
     if (!claimId) return error(res, 400, 'claimId 가 필요해요');
     const adUnit = String(body.adUnit || '').slice(0, 80);
     const missionId = String(body.missionId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+
+    /* 2027-01-01: 흑자 단가(1P = 1원) — 광고 1회 수익(약 15~16원) 안쪽에서 지급합니다.
+       광고 기본 2P + 부스트 자동 적립 최대 3P = 5P 로, 광고 1회 합계가 5P 를 넘지 않는지 검사합니다. */
+    const perAdTotal = REWARD.pointsPerAd + (kind === 'boost' ? REWARD.boostHours * REWARD.boostPointsPerHour : 0);
+    if (perAdTotal > AD_POINTS_CAP_PER_AD) return error(res, 500, '광고 보상 단가가 상한을 넘어요');
 
     const out = await db.runTransaction(async tx => {
       const reads = [tx.get(dailyRef), tx.get(userRef)];

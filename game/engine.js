@@ -1106,14 +1106,15 @@ void main(){
   const gl=this.gl,sp=this.sp;if(!sp)return;
   const fwd=norm(sub(c.aim,c.eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
   gl.useProgram(sp);
-  const pal=this.world.pal,spaceTop=rgb(0x050a1a),spaceBot=rgb(0x111c3d);
+  /* 1.1.0 A안(2027-01-01): 우주 화면도 맑은 데이라이트 하늘 — 위는 연하늘(#9fd3e6), 아래는 세이지 화이트(#f3f7ef). */
+  const pal=this.world.pal,spaceTop=rgb(0x9fd3e6),spaceBot=rgb(0xf3f7ef);
   gl.uniform3fv(this.sloc.top,space?spaceTop:rgb(pal.top));
   gl.uniform3fv(this.sloc.bot,space?spaceBot:rgb(pal.bot));
   gl.uniform3fv(this.sloc.sunDir,space?norm([.3,.4,.6]):this.sunDir);
   gl.uniform3fv(this.sloc.sunCol,space?[.6,.7,.9]:this.sunCol);
   gl.uniform3fv(this.sloc.right,right);gl.uniform3fv(this.sloc.up,up);gl.uniform3fv(this.sloc.fwd,fwd);
   gl.uniform1f(this.sloc.tan,Math.tan(Math.PI/6));gl.uniform1f(this.sloc.aspect,this.w/this.h);
-  gl.uniform1f(this.sloc.stars,space?1:(pal.stars||0));gl.uniform1f(this.sloc.time,this.now);
+  gl.uniform1f(this.sloc.stars,space?0:(pal.stars||0));gl.uniform1f(this.sloc.time,this.now);
   gl.uniform1f(this.sloc.sunAmt,space?0:(pal.sunAmt??1));
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   gl.bindBuffer(gl.ARRAY_BUFFER,this.skyQuad);gl.enableVertexAttribArray(this.sloc.aQ);gl.vertexAttribPointer(this.sloc.aQ,2,gl.FLOAT,false,0,0);
@@ -1123,7 +1124,7 @@ void main(){
  render(){
   this.resize();const gl=this.gl;if(!gl){this.drawFallback();return}
   const space=this.mode!=='land';
-  const fogCol=rgb(space?0x070f26:this.world.pal.fog);
+  const fogCol=rgb(space?0xeaf3ee:this.world.pal.fog); /* 1.1.0 A안: 우주 바탕도 세이지 화이트 */
   gl.clearColor(fogCol[0],fogCol[1],fogCol[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const c=this.camera(),proj=perspective(Math.PI/3,this.w/this.h,.1,700),view=lookAt(c.eye,c.aim);
   this.drawSky(c,proj,space);
@@ -1167,7 +1168,7 @@ void main(){
  }
  drawFallback(){
   const c=this.ctx,w=this.w,h=this.h,PI=Math.PI;const round=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()};
-  c.fillStyle=this.mode==='land'?'#bcdedb':'#08122c';c.fillRect(0,0,w,h);this.fallbackPlanets=[];
+  c.fillStyle=this.mode==='land'?'#bcdedb':'#e6f1f4';c.fillRect(0,0,w,h);this.fallbackPlanets=[]; /* 1.1.0 A안: 데이라이트 */
   if(this.mode!=='land'){
     const centers=this.mode==='approach'?[this.selected]:[0,1,2,3,4,5,6];
     centers.forEach(i=>{const a=i*PI*2/7,zoom=this.mode==='approach'?3:1;
@@ -1176,7 +1177,7 @@ void main(){
       c.save();c.shadowColor='#b7f4fc';c.shadowBlur=30;const g=c.createRadialGradient(x-r*.42,y-r*.4,r*.02,x,y,r);const t=['#a8dfbe','#a1dced','#c6b5ee','#f7c2b0','#f7d794','#bec8ed','#9fb6d5'][i];g.addColorStop(0,'#f2fcff');g.addColorStop(.45,t);g.addColorStop(1,'#41677b');round(x,y,r,g);c.restore();
       c.save();c.beginPath();c.arc(x,y,r,0,2*PI);c.clip();for(let j=0;j<6;j++){const ca=j*2.399,x2=x+Math.sin(ca)*r*.7,y2=y+Math.cos(ca)*r*.55;round(x2,y2,r*(.07+(j%3)*.04),'#6b9c8d8a')}c.restore();
       this.fallbackPlanets.push({x,y,r,i});
-      c.fillStyle='#f0faffd9';c.textAlign='center';c.font=`600 ${Math.max(12,Math.round(w*.013))}px system-ui`;c.fillText(WORLDS[i].name,x,y+r+26);
+      c.fillStyle='#1b4d3e';c.textAlign='center';c.font=`700 ${Math.max(12,Math.round(w*.013))}px system-ui`;c.fillText(WORLDS[i].name,x,y+r+26);
     });
     return;
   }

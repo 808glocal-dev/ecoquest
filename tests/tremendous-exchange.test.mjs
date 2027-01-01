@@ -223,9 +223,9 @@ test('오픈 게이트 — 지금(AdMob 0원) 상태와 샌드박스에서는 �
   // eCPM 太低
   const low = evaluateOpenGate({ ...base, admob: { revenueUsd7d: 10, impressions7d: 10000, pointsIssued7d: 10 } });
   assert.ok(low.reasons.includes('ADMOB_ECPM_TOO_LOW'));
-  // 광고 1회 수익 < 5P 원가×1.2 — 필요한 eCPM 은 약 $4.26
+  // 광고 1회 수익 < 2P 원가×1.2 (2027-01-01 흑자 단가) — 필요한 eCPM 은 약 $1.70
   const m = evaluateOpenGate(base).metrics;
-  assert.ok(m.requiredEcpmUsd > 4.2 && m.requiredEcpmUsd < 4.35, String(m.requiredEcpmUsd));
+  assert.ok(m.requiredEcpmUsd > 1.65 && m.requiredEcpmUsd < 1.75, String(m.requiredEcpmUsd));
   assert.equal(m.ecpmUsd, 5);
   assert.ok(Math.abs(m.costPerPointKrw - 0.9458) < 0.001, String(m.costPerPointKrw));
   // 7일 지급 포인트 원가를 수익이 못 덮음
@@ -236,7 +236,7 @@ test('오픈 게이트 — 지금(AdMob 0원) 상태와 샌드박스에서는 �
   const fee = evaluateOpenGate({ ...base, fundingFeeRate: 0.03 });
   assert.equal(fee.open, false);
   assert.ok(fee.reasons.includes('FUNDING_FEE_NOT_FREE'));
-  assert.equal(GATE_CONFIG.pointsPerAdImpression, 5);
+  assert.equal(GATE_CONFIG.pointsPerAdImpression, 2, '2027-01-01 흑자 단가: 광고 1회 지급 2P');
   assert.equal(GATE_CONFIG.marginRatio, 1.2);
 });
 

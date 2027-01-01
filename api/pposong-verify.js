@@ -2,12 +2,12 @@
  *  1.0.4(2026-12-27): 미션 인증 기본 포인트 5P 적립 · AI 판독 모델 gemini-2.5-flash-lite(경량) */
 import admin from 'firebase-admin';
 import catalog from '../lib/mission-catalog.js';
-/* 미션 인증 기본 5P — ad-reward.js AD_REWARD.missionBasePoints · pposong-ad-reward.js REWARD.missionBase 같은 값 */
-const MISSION_POINT=5;
+/* 미션 인증 기본 2P (2027-01-01 흑자 단가) — ad-reward.js AD_REWARD.missionBasePoints · pposong-ad-reward.js REWARD.missionBase 같은 값 */
+const MISSION_POINT=2;
 /* 친구 초대 보상 (2026-12-31 · 웹 먼저, 1.0.9 앱 번들 포함) — game/invite.js INVITE 와 같은 값.
-   초대받은 친구의 첫 미션 인증 때 초대한 사람·초대받은 친구에게 각각 +50P.
+   초대받은 친구의 첫 미션 인증 때 초대한 사람·초대받은 친구에게 각각 +3P (2027-01-01 흑자 단가, 전 50P).
    하루 초대 보상 3명까지 · 자기 자신 초대 불가 · 계정당 1회만(users/{uid}.referralRewarded). */
-const INVITE_POINT=50,INVITE_DAILY_CAP=3;
+const INVITE_POINT=3,INVITE_DAILY_CAP=3;
 /* 친구 초대 보상 판단(순수 함수 — 트랜잭션과 테스트가 같은 규칙을 씁니다). */
 export function evaluateInviteReward({missionCount,referralRewarded,refCode,uid,inviter,inviteCode,todayCount}){
  if(Number(missionCount||0)!==0)return {ok:false,reason:'not_first_mission'};
@@ -70,7 +70,7 @@ passed와 별개로, 사진에서 보이는 행동을 12자 이내 한국어 한
    const [claim,userDoc]=await Promise.all([tx.get(claimRef),tx.get(userRef)]);
    if(claim.exists)throw Object.assign(new Error('이미 인증된 미션이에요'),{status:409});if(!userDoc.exists)throw Object.assign(new Error('회원 문서를 찾을 수 없어요'),{status:403});
    const u=userDoc.data(),cnt=Number(u.missionCount||0),co2=Number(u.co2||0),oldDone=Array.isArray(u.doneMissions)?u.doneMissions:[];
-   /* 친구 초대 보상: 초대받은 친구의 첫 미션 인증에서 양쪽 +50P (읽기는 모두 아래 쓰기보다 먼저). */
+   /* 친구 초대 보상: 초대받은 친구의 첫 미션 인증에서 양쪽 +3P (읽기는 모두 아래 쓰기보다 먼저). */
    let inviteDecision={ok:false},inviteDayRef=null,inviteDayCount=0;
    if(inviterRef&&inviteCode){
     inviteDayRef=inviterRef.collection('inviteDays').doc(day);

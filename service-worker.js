@@ -33,7 +33,8 @@
 // 2026-12-31: 오늘의 추천 미션 배너와 여행자 칩이 겹치던 자리 정리(배너를 #actions 위로) + 친구 초대 링크·+50P 보상(지갑 화면) — main.js v69, data.js v28, i18n.js v48, style.css v31, invite.js v1, app-login.js v6, CACHE v71.
 // 2027-01-01: English(Puffstar) 기프티콘 교환 화면을 해외 기프트카드(Tremendous 8개국)로 분리 — gifticon.js(같은 주소 ?v=2) 내용 갱신·카탈로그에 8개국 allOffers 추가, 게이트 닫힘이면 교환 버튼 잠금 — CACHE v73.
 // 2027-01-01: 뽀송별 1.0.9 — 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구(앱에서만) — main.js v71, CACHE v74.
-const CACHE = 'pposong-live-v74-20270101-20270101';
+// 2027-01-01: 뽀송별 1.1.0 A안 — Forest·토스 미니멀 UI 리뉴얼(밝은 하늘·프로스티드 화이트 글래스·숲녹색 CTA·플로팅 독·바텀시트) + 흑자 단가(광고 1회 2P·미션 2P·걸음 1/2P·초대 3P) — main.js v72, style.css v33, engine.js v28, ad-reward.js v4(같은 주소), steps-reward.js v1(같은 주소), invite.js v1(같은 주소), CACHE v75.
+const CACHE = 'pposong-live-v75-20270101-20270101';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

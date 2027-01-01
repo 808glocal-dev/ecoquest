@@ -6,8 +6,8 @@
        ② 직접 입력: 휴대폰 건강 앱(애플 건강·삼성 헬스 등)에 보이는 오늘 걸음 수를 넣습니다.
        ③ 네이티브 걸음 센서(HealthKit·Health Connect): 다음 앱 버전 숙제입니다. 지금 앱에는 플러그인이 없어요.
           (iOS 웹/웹뷰는 HealthKit 에 접근할 수 없습니다.)
-   · 보상: 오늘 5,000걸음 → +5P · 10,000걸음 → +10P (서버 /api/pposong-steps 가 목표마다 하루 한 번 적립)
-     앱에서 보상형 광고를 보면 달성한 목표의 보상을 2배로 (+5P / +10P 더) — ad-reward.js 의 showRewardedAd 재사용.
+   · 보상(2027-01-01 흑자 단가): 오늘 5,000걸음 → +1P · 10,000걸음 → +2P (서버 /api/pposong-steps 가 목표마다 하루 한 번 적립)
+     앱에서 보상형 광고를 보면 달성한 목표의 보상을 2배로 (+1P / +2P 더, 광고 1회 지급 상한 5P 안) — ad-reward.js 의 showRewardedAd 재사용.
    · 기존 '토끼 자동 산책'(별 안 쓰레기 줍기 + 광고 시 10분 빠르게)과는 별개이고 겹치지 않습니다.
    · 서버가 진실: 클라이언트는 걸음 수를 신고만 하고, 적립은 서버 트랜잭션에서만 합니다.
      하루 신고 상한 30,000걸음 · 하루 경계는 한국 시간(KST) 자정.
@@ -18,8 +18,8 @@ import { AD_REWARD, adRewardAvailable, showRewardedAd, kstDay, refreshRewardStat
 export const STEP_REWARD = Object.freeze({
   enabled: true,
   goals: Object.freeze([
-    Object.freeze({ steps: 5000, points: 5 }),   // 5,000걸음 → +5P
-    Object.freeze({ steps: 10000, points: 10 }), // 10,000걸음 → +10P
+    Object.freeze({ steps: 5000, points: 1 }),   // 5,000걸음 → +1P
+    Object.freeze({ steps: 10000, points: 2 }),  // 10,000걸음 → +2P
   ]),
   dailyCap: 30000,
   apiUrl: 'https://eco-quest.kr/api/pposong-steps',
@@ -266,7 +266,7 @@ export function mountStepsPanel(container, deps = {}) {
   wrap.append(manualCard);
 
   /* ⑤ 안내 */
-  wrap.append(mkP('보상은 하루 한 번, 5,000걸음 +5P · 10,000걸음 +10P예요. 앱에서 광고를 보면 각각 2배로 받을 수 있어요. 포인트는 현금으로 바꿀 수 없고 앱 안 아이템에만 써요. 걸음 수는 기기가 신고한 값으로 적립돼요.', 'note'));
+  wrap.append(mkP('보상은 하루 한 번, 5,000걸음 +1P · 10,000걸음 +2P예요. 앱에서 광고를 보면 각각 2배로 받을 수 있어요. 포인트는 현금으로 바꿀 수 없고 앱 안 아이템에만 써요. 걸음 수는 기기가 신고한 값으로 적립돼요.', 'note'));
   container.append(wrap);
 
   let busy = false, syncBusy = false, lastSync = 0, lastAutoTry = 0;

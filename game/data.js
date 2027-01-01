@@ -10,7 +10,7 @@ export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});re
 /* ── 친구 초대 링크(?ref=코드) (2026-12-31) ──────────────────────────────────
    초대 링크로 들어오면 코드를 이 기기에 저장해 두었다가, 로그인(익명 포함) 뒤
    내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 포인트 지급은 서버가 합니다
-   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +50P). */
+   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +3P (1.1.0 흑자 단가)). */
 function readStoredInviteRef(){try{return normalizeInviteCode(typeof localStorage!=='undefined'?localStorage.getItem(INVITE.storageKey)||'':'')}catch(e){return ''}}
 function storeInviteRef(code){try{if(typeof localStorage==='undefined')return;if(code)localStorage.setItem(INVITE.storageKey,code);else localStorage.removeItem(INVITE.storageKey)}catch(e){}}
 function captureInviteRefFromLocation(){

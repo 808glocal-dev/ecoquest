@@ -1,8 +1,10 @@
 /* 뽀송별 보상형 광고·오토 포인트 (1.0.4 · 2026-12-27 / 앱 시작 시 SDK 초기화·미리 불러오기 2026-12-31) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
    ──────────────────────────────────────────────────────────────────────
-   · 포인트를 주는 곳: ① 미션 사진 인증 완료(기본 5P, 서버 ecoquest/api/pposong-verify.js)
-     ② 보상형 광고 1회 시청(5P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 4시간, 1시간마다 +1P 자동 적립)
-   · 미션 2배: 인증 후 광고를 보면 +5P 더(총 10P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요.
+   · 포인트를 주는 곳(2027-01-01 흑자 단가 · 1P = 1원): ① 미션 사진 인증 완료(기본 2P, 서버 ecoquest/api/pposong-verify.js)
+     ② 보상형 광고 1회 시청(2P, 하루 5회 한도) ③ 자동 수확 부스트(광고 1회 → 2P + 3시간, 1시간마다 +1P 자동 적립 = 한 번에 최대 5P)
+   · 미션 2배: 인증 후 광고를 보면 +2P 더(총 4P). 토끼 자동 산책: 광고를 보면 10분 동안 산책 속도가 빨라져요(광고 보상 2P).
+   · 흑자 단가 근거: 2027-01-01 AdMob 실측 보상형 1회당 약 15~16원(US$0.011) → 광고 1회 지급은 최대 5P(부스트 포함)로 묶어 순이익을 남깁니다.
+     광고 1회로 5P를 넘겨 주는 자리는 없습니다(포인트 적립 코드 전수 점검).
    · 전자영수증(내 지갑)에는 우리 포인트를 얹지 않습니다(기술원 10원 제도 그대로).
    · 클라이언트는 포인트를 직접 쓰지 않습니다. 서버(/api/pposong-ad-reward)가 트랜잭션으로 적립·차감합니다.
    · 웹 브라우저에서는 AdMob 광고를 띄울 수 없으므로(adRewardAvailable() === false) 광고 버튼을 숨기고
@@ -26,11 +28,11 @@ export const AD_REWARD = Object.freeze({
   /* 아동 대상 정책(2026-12-27 확정) — 만 14세 미만 이용 앱. 맞춤 광고·IDFA/ATT 추적 미사용. */
   tagForChildDirectedTreatment: true,
   nonPersonalizedAds: true,
-  pointsPerAd: 5,        // 광고 1회 시청 보상(확정) — 하루 5회 한도 → 하루 최대 25P
+  pointsPerAd: 2,        // 2027-01-01 흑자 단가: 광고 1회 시청 보상 2P — 하루 5회 한도 → 광고로 하루 최대 10P(부스트 포함 25P)
   dailyLimit: 5,
-  missionBasePoints: 5,  // 미션 인증 기본 5P
-  missionDoubleBonus: 5, // 미션 2배(광고) 추가분 → 총 10P
-  boost: { hours: 4, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 4시간 동안 1시간마다 +1P
+  missionBasePoints: 2,  // 미션 인증 기본 2P (광고 없음)
+  missionDoubleBonus: 2, // 미션 2배(광고 1회) 추가분 +2P → 총 4P — 광고 1회 지급 상한 5P 안
+  boost: { hours: 3, pointsPerHour: 1 },             // 자동 수확 부스트: 광고 1회 → 2P + 3시간 동안 1시간마다 +1P = 한 번에 최대 5P
   autoWalkBoost: { minutes: 10, speed: 1.75 },        // 토끼 자동 산책: 광고 1회 → 10분 동안 산책 속도 1.75배
   /* 2026-12-29: 앱 진입 App Open 광고 자리 — AdMob 콘솔에서 App Open 광고 단위를 만들어 아래 adUnitId 를 넣고
      enabled: true 로 바꾸면 켜집니다. 지금은 광고 단위가 없어 꺼져 있고, 빈도 제한은 4시간에 한 번·하루 첫 진입 위주입니다.
@@ -499,67 +501,20 @@ export function mountRewardPanel(container, deps = {}) {
     renderAd();
   }
 
-  /* ② 자동 수확 부스트(오토 ①) — 웹에서는 안내만 */
-  {
-    const card = mk('div', 'item reward-card auto-card');
-    card.append(mk('strong', '', '⏳ 자동 수확 부스트'));
-    card.append(mk('small', '', `광고 한 번이면 ${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 별빛 포인트 +${AD_REWARD.boost.pointsPerHour}P가 저절로 쌓여요.`));
-    const meta = mk('small', '', '');
-    const btn = mkBtn(`광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`, () => runBoost(), { className: 'primary' });
-    card.append(meta);
-    if (canAd) card.append(btn);
-    else card.append(mk('small', 'note', '📱 앱(안드로이드·아이폰)에서 광고를 보면 자동 수확 부스트를 켤 수 있어요.'));
-    wrap.append(card);
-    refs.boostMeta = meta; refs.boostBtn = btn;
-    let busy = false;
-    function renderBoost() {
-      const u = signedInUser(deps);
-      const st = rewardStatus.known && u && rewardStatus.uid === u.uid ? rewardStatus : null;
-      const b = st ? st.boost : null;
-      if (b && b.active) {
-        const rem = boostRemainingMs(rewardStatus);
-        const nextIn = b.ticks < b.maxTicks ? Math.max(0, (b.since + (b.ticks + 1) * 3600000) - Date.now()) : 0;
-        meta.textContent = `켜져 있어요 · 남은 ${fmtDuration(rem)} · 지금까지 +${b.ticks}P 자동 적립` + (nextIn > 0 ? ` · 다음 +${AD_REWARD.boost.pointsPerHour}P까지 ${fmtDuration(nextIn)}` : '');
-        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 더 연장`;
-      } else {
-        meta.textContent = '지금은 꺼져 있어요. 켜 두면 앱을 다시 열 때마다 그동안 쌓인 별빛 포인트가 들어와요.';
-        if (btn) btn.textContent = busy ? '광고를 불러오고 있어요…' : `광고 보고 ${AD_REWARD.boost.hours}시간 부스트 켜기`;
-      }
-      if (btn) { btn.disabled = busy || !!(st && st.remaining <= 0 && !(b && b.active)); btn.style.opacity = btn.disabled ? '0.55' : ''; }
-    }
-    async function runBoost() {
-      if (busy) return;
-      let u = signedInUser(deps);
-      if (!u) { await ensureLogin(deps); u = signedInUser(deps); }
-      if (!u) { say(deps, '지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-      const st = rewardStatus.known && rewardStatus.uid === u.uid ? rewardStatus : null;
-      if (st && st.remaining <= 0 && !(st.boost && st.boost.active)) { say(deps, `오늘은 광고 포인트를 ${AD_REWARD.dailyLimit}번까지 다 받았어요. 내일 다시 만나요.`); renderBoost(); return; }
-      busy = true; renderBoost();
-      const res = await watchAdAndClaim('boost', deps);
-      busy = false;
-      if (res.ok) {
-        const r = res.result || {};
-        const got = Number(r.granted) || AD_REWARD.pointsPerAd;
-        popReward(`+${got}P! ⏳ 자동 수확 시작`, `${AD_REWARD.boost.hours}시간 동안 ${AD_REWARD.boost.pointsPerHour}시간마다 +${AD_REWARD.boost.pointsPerHour}P`);
-        say(deps, `자동 수확 부스트를 켰어요! ${AD_REWARD.boost.hours}시간 동안 별빛 포인트가 저절로 쌓여요.`);
-      }
-      renderBoost();
-      refreshRewardStatus(signedInUser(deps), deps);
-    }
-    refs.renderBoost = renderBoost;
-    renderBoost();
-  }
+  /* ② 자동 수확 — 2027-01-01 1.1.0: 자동 산책(토끼 쓰레기 줍기)과 자동 수확 부스트를 하나로 합친 카드는
+     main.js 의 mountAutoWalkCard 가 지갑 화면에 그립니다(토글은 광고를 부르지 않고, 광고는 이 카드 안의
+     '광고 보고 3시간 부스트 켜기/연장' 버튼을 눌렀을 때만 불러요). 여기서는 광고 보고 포인트 받기 카드만 그립니다. */
 
   /* 추정 CO₂ 안내 */
   wrap.append(mkP(`추정 CO₂ 감축량은 활동별 추정치예요. 포인트 환산값(1P ≈ ${AD_REWARD.co2PerPointG}g CO₂e)은 전자영수증 1건 기준(한국환경공단 공개 기준)을 참고한 값이며 공식 기준이 아니에요.`, 'note'));
 
   container.append(wrap);
-  const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} try { refs.renderBoost && refs.renderBoost(); } catch (e) {} };
+  const redraw = () => { try { refs.renderAd && refs.renderAd(); } catch (e) {} };
   const off = onRewardStatus(redraw);
   return { redraw, dispose: off };
 }
 
-/* ── 미션 인증 결과 화면: 광고 보고 2배(+5P) 버튼 / 웹 안내 ─────────────── */
+/* ── 미션 인증 결과 화면: 광고 보고 2배 버튼(+2P 더) / 웹 안내 ─────────────── */
 export function mountMissionDouble(container, deps = {}, { missionId, co2Kg = 0, basePoints = AD_REWARD.missionBasePoints } = {}) {
   if (!container) return null;
   const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });

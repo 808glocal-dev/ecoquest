@@ -568,12 +568,12 @@ function capeSpecs(id){
   /* 구름 날개 — 좌우로 활짝 편 솜구름 날개(부드럽게 퍼덕임) + 무지개빛 반짝이 */
   const out=[];
   for(const sx of [-1,1]){
-   out.push(p3('sphere',[sx*.30,1.20,-.24],[.26,.20,.16],0xfafcff,{gloss:.25,emis:.3,wing:sx,wingK:.35,swayPhase:sx*.6}));
-   out.push(p3('sphere',[sx*.55,1.30,-.28],[.30,.24,.17],0xffffff,{gloss:.25,emis:.34,wing:sx,wingK:.7,swayPhase:sx*.6}));
-   out.push(p3('sphere',[sx*.86,1.25,-.30],[.30,.27,.16],0xf8fbff,{gloss:.25,emis:.36,wing:sx,wingK:1,swayPhase:sx*.6}));
-   out.push(p3('sphere',[sx*1.10,1.10,-.28],[.22,.22,.14],0xffffff,{gloss:.2,emis:.32,wing:sx,wingK:1.2,swayPhase:sx*.6}));
-   out.push(p3('sphere',[sx*.50,.98,-.32],[.22,.20,.15],0xeaf3ff,{gloss:.25,emis:.18,wing:sx,wingK:.9,swayPhase:sx*.6}));
-   out.push(p3('sphere',[sx*.78,.92,-.32],[.18,.17,.13],0xf7fbff,{gloss:.25,emis:.2,wing:sx,wingK:1.15,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*.30,1.20,-.24],[.26,.20,.16],0xfafcff,{gloss:.25,emis:.3,wingSide:sx,wingK:.35,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*.55,1.30,-.28],[.30,.24,.17],0xffffff,{gloss:.25,emis:.34,wingSide:sx,wingK:.7,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*.86,1.25,-.30],[.30,.27,.16],0xf8fbff,{gloss:.25,emis:.36,wingSide:sx,wingK:1,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*1.10,1.10,-.28],[.22,.22,.14],0xffffff,{gloss:.2,emis:.32,wingSide:sx,wingK:1.2,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*.50,.98,-.32],[.22,.20,.15],0xeaf3ff,{gloss:.25,emis:.18,wingSide:sx,wingK:.9,swayPhase:sx*.6}));
+   out.push(p3('sphere',[sx*.78,.92,-.32],[.18,.17,.13],0xf7fbff,{gloss:.25,emis:.2,wingSide:sx,wingK:1.15,swayPhase:sx*.6}));
   }
   out.push(p3('sphere',[0,1.22,-.28],[.24,.22,.17],0xffffff,{gloss:.25,emis:.2}));
   out.push(p3('sphere',[0,1.38,-.20],[.18,.10,.13],0xf2f8ff,{gloss:.3,emis:.25}));
@@ -1675,6 +1675,7 @@ spawnCozySign(x,z){
    else if(o.fxKind==='ring'){const s=.55+p*2.0;o.size=[o.fxSize0[0]*s,o.fxSize0[1]*(1-p*.45),o.fxSize0[2]*s];o.pos[1]=o.fx0[1]+p*.2}
    else if(o.fxKind==='glow'){const s=.7+p*.5;o.size=[o.fxSize0[0]*s,o.fxSize0[1]*s,o.fxSize0[2]*s]}
    else if(o.fxKind==='trail'){/* 번개 망토 잔상 — 제자리에 살짝 떠오르며 작아집니다 */const s=1-p*.85;o.pos[1]=o.fx0[1]+p*.28;if(o.fxSize0)o.size=[o.fxSize0[0]*s,o.fxSize0[1]*s,o.fxSize0[2]*s]}
+   else if(o.fxKind==='cloud'){/* 1.6.3: 구름 날개 솜구름 잔상 — 발밑에 둥실 떠오르며 부풀고 옅어집니다 */const s=.9+p*.55;o.pos[1]=o.fx0[1]+p*.18;o.alpha=(o.fxAlpha??.62)*(1-p);if(o.fxSize0)o.size=[o.fxSize0[0]*s,o.fxSize0[1]*(1+p*.25),o.fxSize0[2]*s]}
    else o.pos[1]=o.fx0[1]+Math.sin(p*Math.PI)*.55;
    if(p>=1){this.objects=this.objects.filter(x=>x!==o);this.fx.splice(i,1)}
   }
@@ -1786,12 +1787,13 @@ spawnCozySign(x,z){
   this.cameraFocus[1]+=(a.z-this.cameraFocus[1])*follow;
   /* 1.6.2: 기능성 아이템 — 구름 날개(둥둥 부유) · 망토 흔들림(sway) · 날개 퍼덕임 · 반짝이(왕관·망토·가방) */
   const lookFx=this.look||{};
-  const hoverY=lookFx.fly?(.24+Math.sin(this.now*1.9)*.06):0;
+  /* 1.6.3(2027-01-02 사용자 지시 "날개사면 날아다니게해 둥둥"): 서 있을 때도 훨씬 높이(0.56) · 이동할 땐 더 높이(0.82) 둥둥 */
+  const hoverY=lookFx.fly?((moving?.82:.56)+Math.sin(this.now*(moving?2.6:1.9))*.11):0;
   const bob=lookFx.fly?Math.sin(this.now*1.9)*.045:(moving?Math.sin(this.now*6.2)*.032:Math.sin(this.now*.95)*.008);
   {
    const ca=Math.cos(a.angle),sa=Math.sin(a.angle);
    for(const m of this.rabbit||[]){const q=m.rabbitOffset;let qx=q[0],qy=q[1],qz=q[2];
-    if(m.wingSide){const fl=Math.sin(this.now*(moving?7.2:2.0)+(m.swayPhase||0))*(moving?.10:.045)*(m.wingK||1);qy+=fl;qx+=fl*.22*m.wingSide;}
+    if(m.wingSide){const fl=Math.sin(this.now*(moving?7.2:2.0)+(m.swayPhase||0))*(moving?.15:.065)*(m.wingK||1);qy+=fl;qx+=fl*.22*m.wingSide;}
     else if(m.sway){const s=Math.sin(this.now*(moving?6.8:1.8)+(m.swayPhase||0));const k=(moving?.075:.016)*m.sway;qy+=Math.abs(s)*k*.7;qz-=s*k*1.3;m.rot=[(m.baseRot&&m.baseRot[0]?m.baseRot[0]:0)-s*.20*m.sway,(m.baseRot&&m.baseRot[1]?m.baseRot[1]:0)];}
     if(m.sparkle){const tw=.5+.5*Math.sin(this.now*3.4+(m.sparklePhase||0));m.emis=.35+tw*.6;const bs=m.baseSize||m.size;m.size=[bs[0]*(.72+tw*.55),bs[1]*(.72+tw*.55),bs[2]*(.72+tw*.55)];}
     m.pos[0]=a.x+qx*ca+qz*sa;
@@ -1844,6 +1846,11 @@ spawnCozySign(x,z){
    for(let k=0;k<2;k++){const bx=a.x-Math.sin(a.angle)*.38+(Math.random()-.5)*.26,bz=a.z-Math.cos(a.angle)*.38+(Math.random()-.5)*.26;
     this.addFx('sphere',[bx,gyT+.45+hoverY+Math.random()*.75,bz],[.07,.07,.07],k?0x8fd0ff:0xffd85e,.5,{fxKind:'trail',emis:.92,fxSize0:[.075,.075,.075]});}
   }
+  /* 1.6.3: 구름 날개를 달고 날면 발밑(gy + hoverY - .05)에 부드러운 흰 솜구름 잔상이 가끔 둥실 남습니다(과부하 금지: 0.1초 간격 + 25%) */
+  if(lookFx.fly&&moving&&this.now>=(this._cloudAt||0)&&Math.random()<.25){this._cloudAt=this.now+.1;
+   const gyC=this.ground(a.x,a.z),sp=Math.hypot(this.walkVelocity[0],this.walkVelocity[1])||1;
+   const cs=.13+Math.random()*.07;
+   this.addFx('sphere',[a.x-this.walkVelocity[0]/sp*.22+(Math.random()-.5)*.24,gyC+hoverY-.05+(Math.random()-.5)*.03,a.z-this.walkVelocity[1]/sp*.22+(Math.random()-.5)*.24],[cs,cs*.5,cs],0xffffff,.62,{fxKind:'cloud',emis:.55,fxSize0:[cs,cs*.5,cs],alpha:.62,fxAlpha:.62});}
   this.updateMotes();
   if(this.horizonObj){this.horizonObj.pos[0]=a.x;this.horizonObj.pos[2]=a.z}
   /* 자동 수확이 켜져 있으면 반경 안 쓰레기가 가방 쪽으로 자석처럼 빨려 들어옵니다(꺼짐이면 이 블록은 건너뜀).

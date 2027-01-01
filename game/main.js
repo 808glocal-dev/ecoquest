@@ -1,10 +1,10 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=54';
+import {initI18n,langRow,getLang} from './i18n.js?v=55';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=12';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview} from './engine.js?v=34'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview} from './engine.js?v=35'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -1781,7 +1781,7 @@ updateQuickButtons();onRewardStatus(()=>{try{refreshRewardStatus(getSession().us
 
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>({play:()=>openEcoPlay(),quests:()=>buttonMissions(worldMode==='land'?engine.world.id:null),steps:()=>renderSteps(),bag:renderBag,home:renderHome,records:renderRecords,shop:renderShop,friends:renderFriends,rank:()=>openRankPage(),guide:renderGuide,wallet:renderWallet}[b.dataset.panel]||renderGuide)());
 document.querySelectorAll('[data-dir]').forEach(b=>{let step;const k=b.dataset.dir;const advance=()=>{if(engine.mode!=='land')return;const y=engine.yaw,f=[-Math.sin(y),-Math.cos(y)],r=[Math.cos(y),-Math.sin(y)];const v=k==='w'?f:k==='s'?[-f[0],-f[1]]:k==='a'?[-r[0],-r[1]]:r;engine.move(...v)};b.addEventListener('pointerdown',e=>{e.preventDefault();advance();step=setInterval(advance,90)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearInterval(step)))});
-observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const guest=!!(user&&user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):(guest?(profile?.nickname||'여행자'):'여행자');el('loginBtn').textContent=name;el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:`${name} · 내 정보`;stats();if(user&&panelKind==='mission'&&activeMission)selectMission(activeMission);
+observeSession(({user,profile,ready})=>{syncBag();const signedIn=!!(user&&!user.isAnonymous);const guest=!!(user&&user.isAnonymous);const name=signedIn?(profile?.nickname||user.displayName||'내 기록'):(guest?(profile?.nickname||'여행자'):'여행자');/* 1.6.3(2027-01-02 사용자 지시 "잉글리시 e 동그랗게 조그맣게 ... 깔끔하게"): 좁은 원형 버튼은 👤 아이콘만, 전체 닉네임은 title·aria-label 에 */el('loginBtn').textContent='👤';el('loginBtn').title=signedIn?`${name} · 내 정보와 로그아웃`:`${name} · 내 정보`;el('loginBtn').setAttribute('aria-label',el('loginBtn').title);stats();if(user&&panelKind==='mission'&&activeMission)selectMission(activeMission);
  /* 로그인·로그아웃이 끝나면 열려 있는 내 정보·로그인 화면을 그 상태로 다시 그립니다. */
  if(panelKind==='account')renderAccount();
  if(panelKind==='login'&&signedIn)renderAccount();

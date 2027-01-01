@@ -1477,7 +1477,8 @@ function updateLangBtn(){
  try{
   const b=document.getElementById('langBtn');
   if(!b)return;
-  b.textContent=lang==='ko'?'🌐 English':'🌐 한국어';
+  /* 1.6.3(2027-01-02): 상단 원형 언어 버튼 — 좁은 원 안에 깔끔하게 EN / 한 */
+  b.textContent=lang==='ko'?'EN':'한';
   b.setAttribute('aria-label',lang==='ko'?'Switch language to English':'언어를 한국어로 바꾸기');
   b.setAttribute('title',lang==='ko'?'English':'한국어');
  }catch(e){}

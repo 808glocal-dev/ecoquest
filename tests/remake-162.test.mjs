@@ -198,6 +198,58 @@ test('engine 기능성: 구름 날개 1.6배 부유 · 번개 망토 2.0배 잔�
 });
 
 /* ── 6. 초록숨별 바닥·풍경 ──────────────────────────────────────────────── */
+/* ── 5-1. 1.6.3: 구름 날개 비행 높이·날갯짓·솜구름 잔상 + 상단 HUD 정리 ───────── */
+test('1.6.3 구름 날개: 서 있기 0.56 · 이동 0.82 둥둥 · 날갯짓 1.4배(0.065/0.15) · 이동 중 발밑 흰 솜구름 잔상', () => {
+  const engine = read('../game/engine.js');
+  assert.ok(engine.includes('const hoverY=lookFx.fly?((moving?.82:.56)+Math.sin(this.now*(moving?2.6:1.9))*.11):0;'), '비행 높이 상향');
+  assert.ok(engine.includes('(moving?.15:.065)*(m.wingK||1)'), '날갯짓 폭 1.4배');
+  const o = landEngine('forest');
+  o.trash = []; o.autoHarvest = false; o.inputs.clear();
+  o.setWardrobe({ cape: 'wear-cloud-wings' });
+  assert.equal(o.look.fly, true);
+  const ground = o.ground(o.avatar.x, o.avatar.z);
+  /* 서 있을 때: 모든 토끼 부품이 예전(0.24±0.06)보다 훨씬 높이 떠 있다 */
+  let standMin = 9, standSum = 0, standN = 0;
+  for (let i = 0; i < 40; i++) { o.update(1 / 60); const lo = Math.min(...o.rabbit.map(m => m.pos[1])) - ground; standMin = Math.min(standMin, lo); standSum += lo; standN++; }
+  assert.ok(standMin > 0.35, `서 있기 최저 높이 ${standMin.toFixed(2)} > 0.35`);
+  const standAvg = standSum / standN;
+  /* 이동할 때: 더 높이 둥둥 + 발밑에 흰 솜구름 잔상이 남는다 */
+  o.avatar.x = 0; o.avatar.z = 7; o.yaw = 0; o.walkVelocity = [0, 0]; o.fx.length = 0; o._cloudAt = 0;
+  o.inputs.add('w');
+  const realRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    for (let i = 0; i < 30; i++) o.update(1 / 60);
+  } finally { Math.random = realRandom; }
+  o.inputs.clear();
+  const moveMin = Math.min(...o.rabbit.filter(m => !m.wingSide).map(m => m.pos[1])) - o.ground(o.avatar.x, o.avatar.z);
+  assert.ok(moveMin > 0.55, `이동 중 높이 ${moveMin.toFixed(2)} > 0.55`);
+  assert.ok(moveMin > standAvg - 0.05, '이동 중에는 서 있을 때보다 높이');
+  const cloud = o.fx.find(f => f.fxKind === 'cloud');
+  assert.ok(cloud, '이동 중 발밑 흰 솜구름 잔상 fx');
+  assert.equal(cloud.shape, 'sphere'); assert.equal(cloud.color, 0xffffff); assert.ok(cloud.alpha < 1 && cloud.alpha > 0, '반투명 흰 구름');
+  /* 서 있기만 하면 구름 잔상은 나오지 않는다 */
+  o.walkVelocity = [0, 0]; o.destination = null; o.fx.length = 0; o._cloudAt = 0; const rr = Math.random; try { Math.random = () => 0; for (let i = 0; i < 10; i++) o.update(1 / 60); } finally { Math.random = rr; }
+  assert.equal(o.fx.some(f => f.fxKind === 'cloud'), false, '제자리에서는 구름 잔상 없음');
+});
+
+test('1.6.3 상단 HUD: 1행 36px 일직선(브랜드 1줄 · CO₂ 콤팩트 · EN 원형 · 👤 원형) · 2행 36px · style.css v42 · i18n.js v55', () => {
+  const html = read('../game/index.html');
+  const css = read('../game/style.css');
+  const main = read('../game/main.js');
+  const i18n = read('../game/i18n.js');
+  assert.ok(html.includes('id="brand"') && html.includes('style.css?v=42'), '브랜드 id · style.css v42');
+  assert.ok(/<button class="chip" id="langBtn"[^>]*>EN<\/button>/.test(html), '언어 버튼 EN');
+  assert.ok(/<button class="chip" id="loginBtn"[^>]*>👤<\/button>/.test(html), '프로필 버튼 👤');
+  assert.ok(css.includes('#topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important'), '1행 가로 정렬');
+  assert.ok(/#topbar \.brand small,#topbar #location\{display:none!important\}/.test(css), '모바일 부제 숨겨 1줄 알약');
+  assert.ok(/#topbar \.impact\{[^}]*height:36px[^}]*white-space:nowrap/.test(css), 'CO₂ 칩 36px 1줄');
+  assert.ok(/#topbar #langBtn,#topbar #loginBtn\{[^}]*width:36px![^}]*height:36px![^}]*border-radius:999px!important/.test(css), '언어·프로필 완전 원형 36px');
+  assert.ok(/#landBar \.pill,#landBar #orbitBtn\{[^}]*height:36px!important/.test(css), '#landBar 36px');
+  assert.ok(i18n.includes("b.textContent=lang==='ko'?'EN':'한';"), '언어 버튼 EN ↔ 한');
+  assert.ok(main.includes("el('loginBtn').textContent='👤'") && main.includes("el('loginBtn').setAttribute('aria-label',el('loginBtn').title)"), '닉네임은 title·aria-label 로');
+});
+
 test('초록숨별 풍경: 잔디 뭉치·들꽃 군락·둥근 돌길·꽃가루·따뜻한 햇살(림라이트)이 생기고 오브젝트 수는 상한(850) 안', () => {
   const forest = landEngine('forest');
   assert.ok(forest.objects.some(o => o.shape === 'tuft'), '잔디 뭉치');
@@ -284,13 +336,13 @@ test('뒤로가기: popstate 로 열린 창(내 집 꾸미기 → 내 집 → �
 });
 
 /* ── 11. 버전·불변 제약 ──────────────────────────────────────────────────── */
-test('버전 핀 1.6.2: main.js v82 · style.css v41 · engine.js v34 · wardrobe.js v3 · cozy-house.js v3 · trash.js v6 · i18n.js v54 · CACHE v85 · api 12개 유지', () => {
+test('버전 핀 1.6.3: main.js v83 · style.css v42 · engine.js v35 · wardrobe.js v3 · cozy-house.js v3 · trash.js v6 · i18n.js v55 · CACHE v86 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js');
-  assert.ok(html.includes('main.js?v=82') && html.includes('style.css?v=41'));
-  assert.ok(main.includes("from './engine.js?v=34'") && main.includes("from './wardrobe.js?v=3'") && main.includes("from './cozy-house.js?v=3'"));
-  assert.ok(main.includes("from './trash.js?v=6'") && main.includes("from './i18n.js?v=54'"));
+  assert.ok(html.includes('main.js?v=83') && html.includes('style.css?v=42'));
+  assert.ok(main.includes("from './engine.js?v=35'") && main.includes("from './wardrobe.js?v=3'") && main.includes("from './cozy-house.js?v=3'"));
+  assert.ok(main.includes("from './trash.js?v=6'") && main.includes("from './i18n.js?v=55'"));
   assert.ok(read('../game/engine.js').includes("from './wardrobe.js?v=3'"));
-  assert.ok(/pposong-live-v85-\d{8}/.test(sw), 'CACHE v85');
+  assert.ok(/pposong-live-v86-\d{8}/.test(sw), 'CACHE v86');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 화면이 부르는 스크립트·스타일 파일이 모두 실제로 있다 */
   const read2 = (p) => fs.existsSync(new URL(p, import.meta.url));

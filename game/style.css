@@ -1147,3 +1147,37 @@ input, textarea, .selectable, [contenteditable="true"] { -webkit-user-select:tex
 /* ═══════ 1.6.2(2027-01-02 · #87317/#87327) 다른 유저 머리 위 작은 반투명 닉네임 라벨 ═══════ */
 .visitor-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .visitor-label{position:absolute;left:0;top:0;display:none;align-items:center;gap:4px;padding:2px 7px 2px 5px;border-radius:9px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.75);color:var(--a-forest,#1f4a3c);font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);will-change:transform;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   1.6.3(2027-01-02 사용자 지시 "맨위 메뉴 조잡해 ... 정렬. 완전동그랗게. 잉글리시 e 동그랗게 조그맣게 하든가 깔끔하게")
+   상단 HUD 정리 — 1행(브랜드·CO₂·EN·👤)은 모두 36px 높이 일직선 + 완전 원형 버튼,
+   2행(#landBar: 우주로·내 집·자동 수확)도 36px 동일 높이. 브랜드 부제는 숨겨 1줄 알약으로.
+   ══════════════════════════════════════════════════════════════════════════════ */
+#topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between;gap:6px!important;padding:calc(10px + env(safe-area-inset-top)) 10px 6px!important;overflow:visible!important}
+#topbar .brand,#brand{display:inline-flex!important;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;height:36px;min-height:36px;max-height:36px;padding:0 12px 0 9px!important;border-radius:999px!important;white-space:nowrap;overflow:hidden;flex:0 1 auto;min-width:0}
+#topbar .brand .emblem{font-size:17px!important;line-height:1!important;flex:0 0 auto}
+#topbar .brand strong{font-size:14.5px!important;font-weight:800;line-height:1!important;letter-spacing:-.03em;white-space:nowrap}
+#topbar .brand small,#topbar #location{display:none!important}
+#topbar .topright{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;height:36px;min-width:0;flex:0 1 auto}
+#topbar .impact{display:inline-flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center;gap:4px!important;height:36px!important;min-height:36px;max-height:36px;padding:0 11px!important;border-radius:999px!important;font-size:10px!important;font-weight:700;line-height:1!important;white-space:nowrap;overflow:hidden;flex:0 1 auto;min-width:0}
+#topbar .impact span{display:inline-block;line-height:1!important;white-space:nowrap}
+#topbar .impact span[hidden]{display:none!important}
+#topbar .impact span+span::before{content:'·';margin-right:4px;color:var(--a-mute);font-weight:800}
+#topbar .chip{height:36px!important;min-height:36px!important;max-height:36px!important;padding:0 12px!important;border-radius:999px!important;font-size:11px!important;font-weight:800;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap}
+#topbar #langBtn,#topbar #loginBtn{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:0!important;border-radius:999px!important;display:grid!important;place-items:center!important;line-height:1!important;letter-spacing:0;text-align:center;overflow:visible!important;text-overflow:clip!important;flex:0 0 36px}
+#topbar #langBtn{font-size:11px!important;font-weight:800!important}
+#topbar #loginBtn{font-size:16px!important}
+#landBar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;top:calc(58px + env(safe-area-inset-top))!important;left:10px!important;height:36px}
+#landBar .pill,#landBar #orbitBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:0 13px!important;border-radius:999px!important;font-size:12px!important;line-height:1!important;white-space:nowrap;margin:0}
+@media(max-width:650px){
+  #topbar{padding:calc(9px + env(safe-area-inset-top)) 10px 6px!important;gap:6px!important}
+  #topbar .brand,#brand{height:36px;padding:0 10px 0 8px!important;gap:4px}
+  #topbar .brand strong{font-size:14px!important}
+  #topbar .brand .emblem{font-size:16px!important}
+  #topbar .topright{gap:6px!important}
+  #topbar .impact{height:36px!important;padding:0 9px!important;font-size:9.5px!important;gap:3px!important}
+  #allCo2Number{display:none!important}
+  #topbar .chip{height:36px!important;padding:0 12px!important}
+  #topbar #langBtn,#topbar #loginBtn{width:36px!important;min-width:36px!important;max-width:36px!important;padding:0!important}
+  #landBar{top:calc(56px + env(safe-area-inset-top))!important;left:10px!important}
+}

@@ -85,13 +85,37 @@ export function trashStockOf(bag){return stockCount(bag&&bag.trashStock)}
 export function addTrashStock(bag,n=1){if(!bag||typeof bag!=='object')return 0;const add=Math.max(0,Math.floor(Number(n)||0));bag.trashStock=stockCount(bag.trashStock)+add;return bag.trashStock}
 export function spendTrashStock(bag,n){const cost=Math.max(0,Math.floor(Number(n)||0));if(!bag||typeof bag!=='object')return false;const cur=stockCount(bag.trashStock);if(cur<cost)return false;bag.trashStock=cur-cost;return true}
 function normStock(v){return stockCount(v)}
-function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,neighborhood:normNeighborhood(r.neighborhood)}}
+/* 2.0(2027-01-02): 🏡 3D 내 집 배치 — bag.cozyLayout = { [itemId]: { x, z, rot } }.
+   방은 10×10 유닛, 가운데가 (0,0), 바닥은 -4.4..4.4 안쪽. rot 은 90°씩 0~3(시계 반대 방향 회전).
+   normBag 이 필드를 하나씩 복사하는 구조라 여기서 normCozyLayout 을 반드시 챙겨야 저장 후 로드에서 사라지지 않습니다. */
+export const COZY_ROOM_BOUNDS=Object.freeze({min:-4.4,max:4.4});
+function clampRoom(n){const v=Number(n);if(!Number.isFinite(v))return 0;return Math.round(Math.max(COZY_ROOM_BOUNDS.min,Math.min(COZY_ROOM_BOUNDS.max,v))*100)/100}
+function normRot(n){const v=Math.round(Number(n)||0);return ((v%4)+4)%4}
+export function normCozyLayout(v){
+ const out={};
+ if(!v||typeof v!=='object')return out;
+ for(const [id,pos] of Object.entries(v)){
+  if(!id||!pos||typeof pos!=='object')continue;
+  const x=Number(pos.x),z=Number(pos.z);
+  if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+  out[id]={x:clampRoom(x),z:clampRoom(z),rot:normRot(pos.rot)};
+ }
+ return out;
+}
+export function setCozySpot(layout,id,x,z,rot){
+ if(!layout||typeof layout!=='object'||!id)return null;
+ const cur=layout[id]&&typeof layout[id]==='object'?layout[id]:{x:0,z:0,rot:0};
+ const next={x:clampRoom(x),z:clampRoom(z),rot:rot===undefined?normRot(cur.rot):normRot(rot)};
+ layout[id]=next;return next;
+}
+function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,/* 2.0: 🏡 3D 내 집 가구 배치 좌표·각도 */cozyLayout:normCozyLayout(r.cozyLayout),/* 2.0: 별별 특색 활동 하루 1회 기록 */activity:normActivity(r.activity)}}
 export function loadBag(uid){try{return normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{return normBag({})}}
-/* 1.7.1: 🏫 학교 · 🧺 전통시장 · 🚦 횡단보도 — 하루 1회 1탭 미니 미션 기록(이 기기에만 저장). */
-export const NEIGHBORHOOD_IDS=Object.freeze(['school','market','crosswalk']);
-function normNeighborhood(v){const n=v&&typeof v==='object'?v:{};const done={};if(n.done&&typeof n.done==='object')for(const id of NEIGHBORHOOD_IDS)if(n.done[id]===true)done[id]=true;return {day:typeof n.day==='string'?n.day:'',done}}
-export function neighborhoodSpotDone(bag,id,day){const n=bag&&bag.neighborhood;return !!(n&&n.day===day&&n.done&&n.done[id]===true)}
-export function markNeighborhoodSpot(bag,id,day){if(!bag||typeof bag!=='object'||!NEIGHBORHOOD_IDS.includes(id))return false;const cur=normNeighborhood(bag.neighborhood);if(cur.day!==day){bag.neighborhood={day:String(day||''),done:{}}}else bag.neighborhood=cur;bag.neighborhood.done[id]=true;return true}
+/* 2.0(2027-01-02 · #88337/#88368): 별마다 특색 활동 1개 — 하루 1회 1탭 활동 기록(이 기기에만 저장).
+   학교·전통시장·횡단보도 같은 공통 동네 명소를 없애고, 일곱 별의 테마에 딱 맞는 활동만 남깁니다. */
+export const STAR_ACTIVITY_IDS=Object.freeze(['forest','ocean','wind','home','food','sharing','quiet']);
+function normActivity(v){const n=v&&typeof v==='object'?v:{};const done={};if(n.done&&typeof n.done==='object')for(const id of STAR_ACTIVITY_IDS)if(n.done[id]===true)done[id]=true;return {day:typeof n.day==='string'?n.day:'',done}}
+export function starActivityDone(bag,worldId,day){const n=bag&&bag.activity;return !!(n&&n.day===day&&n.done&&n.done[worldId]===true)}
+export function markStarActivity(bag,worldId,day){if(!bag||typeof bag!=='object'||!STAR_ACTIVITY_IDS.includes(worldId))return false;const cur=normActivity(bag.activity);if(cur.day!==day){bag.activity={day:String(day||''),done:{}}}else bag.activity=cur;bag.activity.done[worldId]=true;return true}
 export function emptyBag(){return normBag({})}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
 export function findDecor(id){return DECOR.find(x=>x.id===id)}

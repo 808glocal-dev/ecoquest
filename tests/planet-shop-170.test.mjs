@@ -158,7 +158,7 @@ test('상점 모달 openPlanetShop: 🗑️ 보유 쓰레기 · 가구 교환/�
   assert(main.includes('exchangeMaterial(bag,m.id)') && main.includes('MATERIAL_EXCHANGE'), '재료 교환 탭 동작');
   assert(main.includes("if(kind==='planetshop'){openPlanetShop(engine?.world?.id);return}"), '입구 station → 상점 모달');
   assert(main.includes("station?.kind==='planetshop'?'🛍️ 상점 들어가기'"), '입구 버튼 문구');
-  assert(main.includes('onShopTap:(wid)=>openPlanetShop('), '건물 클릭 → 상점 모달');
+  assert(main.includes('onShopTap:(wid)=>openNpcDialog('), '건물 클릭 → 점원 대화창(2.0)');
   assert(main.includes('if(shopHost&&!shopHost.hidden){closePlanetShop();return true}'), '뒤로가기로 상점 닫기');
   assert(css.includes('.planet-shop .ps-stock') && css.includes('.planet-shop .ps-tabs') && css.includes('.planet-shop .ps-grid'), '상점 스타일');
   /* 쓰레기 패널 · HUD 에도 보유 쓰레기 표시 */
@@ -174,10 +174,10 @@ test('상점 모달 openPlanetShop: 🗑️ 보유 쓰레기 · 가구 교환/�
 /* ── 6. 버전 핀 ──────────────────────────────────────────────────────── */
 test('버전 핀 1.7.0: main.js v86 · style.css v44 · engine.js v37 · items.js v13 · trash.js v8 · cozy-house.js v4 · i18n.js v56 · CACHE v89 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert(html.includes('main.js?v=87') && html.includes('style.css?v=44'));
-  assert(main.includes("from './engine.js?v=38'") && main.includes("from './items.js?v=14'") && main.includes("from './cozy-house.js?v=5'"));
-  assert(main.includes("from './trash.js?v=9'") && main.includes("from './i18n.js?v=56'"));
-  assert(engine.includes("from './trash.js?v=9'"));
-  assert(/pposong-live-v90-\d{8}/.test(sw), 'CACHE v90');
+  assert(html.includes('main.js?v=88') && html.includes('style.css?v=45'));
+  assert(main.includes("from './engine.js?v=39'") && main.includes("from './items.js?v=15'") && main.includes("from './cozy-house.js?v=6'"));
+  assert(main.includes("from './trash.js?v=10'") && main.includes("from './i18n.js?v=57'"));
+  assert(engine.includes("from './trash.js?v=10'"));
+  assert(/pposong-live-v91-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

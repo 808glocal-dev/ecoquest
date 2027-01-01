@@ -12,7 +12,7 @@ import {
   cozyFood, familyOf, cozyBucket, pickCozyLine, decayCozy, resetCozyDay, cozyLineText, mountCozyHouse, mountDecorList,
 } from '../game/cozy-house.js';
 import { DECOR, loadBag, saveBag, emptyBag, normCozy } from '../game/items.js';
-import { WORLDS, OPEN_WORLD_IDS, WorldEngine } from '../game/engine.js';
+import { WORLDS, OPEN_WORLD_IDS, WORLD_LOCK_TEXT, WorldEngine } from '../game/engine.js';
 import { TRASH_SPAWN, TRASH_TARGET, trashForChunk } from '../game/trash.js';
 import { AD_REWARD, getRewardStatus, adBlockReason, adCooldownLeftMs, AD_LIMIT_TEXT, refreshRewardStatus } from '../game/ad-reward.js';
 import { createAdRewardHandler } from '../api/pposong-ad-reward.js';
@@ -291,15 +291,19 @@ test('items.js loadBag/saveBag 왕복에서 bag.cozy 가 그대로 보존된다(
 });
 
 /* ── 6. 전 별 오픈 · 쓰레기 증량 ───────────────────────────────────────── */
-test('🪐 모든 별 처음부터 오픈: OPEN_WORLD_IDS 가 일곱 별 전부(진행도·데이터 손상 없음)', () => {
-  assert.equal(WORLDS.length, 7);
-  assert.deepEqual([...OPEN_WORLD_IDS].sort(), WORLDS.map((w) => w.id).sort(), '일곱 별 모두 열림');
-  assert.equal(OPEN_WORLD_IDS.length, 7);
+test('🪐 2.0(#88488): 초록숨별만 오픈 · 나머지 6개 별은 준비 중 — 별 데이터·테이블은 그대로 유지', () => {
+  assert.equal(WORLDS.length, 7, '별 데이터 일곱 개는 그대로');
+  assert.deepEqual([...OPEN_WORLD_IDS], ['forest'], '지금은 초록숨별만 열림');
+  assert.equal(OPEN_WORLD_IDS.length, 1);
+  assert.equal(WORLD_LOCK_TEXT, '🚧 준비 중 · 곧 열려요');
   const engineSrc = read('../game/engine.js');
-  assert(engineSrc.includes('const OPEN_WORLD_IDS=WORLDS.map(w=>w.id);'), '잠금 목록이 아니라 전체 별 목록');
-  assert(!engineSrc.includes("const OPEN_WORLD_IDS=['forest']"), '초록숨별만 열던 옛 잠금 제거');
-  /* main.js 우주 화면 이름표: 열린 별이면 잠금 아이콘을 붙이지 않는다 */
-  assert(read('../game/main.js').includes("const open=OPEN_WORLD_IDS.includes(w.id);node.textContent=(open?'':'🔒 ')+w.name"));
+  assert(engineSrc.includes("const OPEN_WORLD_IDS=Object.freeze(['forest']);"), '초록숨별만 오픈');
+  /* 잠긴 별을 누르면 준비 중 안내 */
+  assert(engineSrc.includes('은 준비 중이에요 · 곧 열려요`'), '잠긴 별 클릭 안내 토스트');
+  /* main.js 우주 화면 이름표: 잠긴 별은 🚧 준비 중 */
+  const main = read('../game/main.js');
+  assert(main.includes("node.textContent=(open?'':'🚧 ')+w.name+(open?'':' · 준비 중')"), '잠긴 별 이름표');
+  assert(main.includes("if(world&&!OPEN_WORLD_IDS.includes(world.id)){notify(`🚧 ${world.name}은 준비 중이에요 · 곧 열려요`);return}"), '잠긴 별 착륙 차단');
 });
 
 test('쓰레기 스폰 증량: TRASH_SPAWN near 6 · far 3(전 3/2) → 가운데 3×3 구역 54개(전 27개), 10/10 완주 루프 유지', () => {
@@ -418,7 +422,7 @@ test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozy
   assert(main.includes("b.append(makeButton('🏡 내 집 들어가기',()=>openCozyHouse(),{className:'primary wide'}));"), '가방 > 내 쉼터 버튼');
   assert(main.includes('mountDecorList(b,'), 'renderHome 이 꾸미기 목록을 방과 함께 씁니다');
   assert(main.includes('document.documentElement.classList.add(\'cozy-open\')'));
-  assert(engine.includes('spawnCozySign(x,z){') && engine.includes("this.spawnCozySign(-1.2*S,4.4*S);this.addStation(93,[-1.2*S,4.4*S],null,'cozy');"), '나무 푯말 + 스테이션');
+  assert(engine.includes('spawnCozySign(x,z){') && engine.includes("this.spawnCozySign(2.4,8.8);this.addStation(93,[2.4,8.8],null,'cozy');"), '나무 푯말 + 스테이션(광장 바깥 2.4, 8.8)');
   assert(engine.includes("if(kind==='cozy')return;"), '푯말은 spawnCozySign 이 그리므로 addStation 이 겹쳐 그리지 않음');
   /* 로그인 유도: 포인트 적립·출석·초대·교환 */
   assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,createRabbitPreview'), '내 집에도 requireSignIn 전달');
@@ -428,16 +432,16 @@ test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=87'));
-  assert(html.includes('style.css?v=44'));
-  assert(main.includes("from './engine.js?v=38'"));
-  assert(main.includes("from './items.js?v=14'"));
-  assert(main.includes("from './i18n.js?v=56'"));
+  assert(html.includes('main.js?v=88'));
+  assert(html.includes('style.css?v=45'));
+  assert(main.includes("from './engine.js?v=39'"));
+  assert(main.includes("from './items.js?v=15'"));
+  assert(main.includes("from './i18n.js?v=57'"));
   assert(main.includes("from './invite.js?v=3'"));
-  assert(main.includes("from './trash.js?v=9'"));
+  assert(main.includes("from './trash.js?v=10'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=5'"));
-  assert(/pposong-live-v90-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=6'"));
+  assert(/pposong-live-v91-\d{8}/.test(sw));
 });
 
 test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {

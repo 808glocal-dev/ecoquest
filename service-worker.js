@@ -48,7 +48,8 @@
 // 2027-01-02: 뽀송별 1.6.4 — 상단 2행 #landBar 버튼(우주로·내 집·자동 수확)을 글자 없는 36×36 완전 원형 아이콘(🪐·🏡·⏳)으로 축소(aria-label·title 유지, 자동 수확 켜짐은 accent 강조) — main.js v84, style.css v43, CACHE v87.
 // 2027-01-02: 뽀송별 1.6.5 — 다른 여행자 구름 날개도 나와 똑같이 둥둥(hoverY)·날갯짓·이동 시 솜구름 잔상(#87741) + 자석 배낭·황금 에코백 20개 한도가 huntOf 기본 10으로 잘리던 버그 수정(#87751/#87768) — main.js v85, engine.js v36, trash.js v7, CACHE v88.
 // 2027-01-02: 뽀송별 1.7.0 — 별마다 큰 3D 상점(쓰레기 보유 재고 bag.trashStock · 한 바퀴 완주 후에도 안 사라짐) + 쓰레기로 가구 21종(총 30종)·제작 재료 7종 교환 + 내 집 꾸밈 슬롯 12곳 + 걷기 기본 5.0 m/s·꾹 눌러 손가락 따라 걷기 — main.js v86, style.css v44, engine.js v37, items.js v13, trash.js v8, cozy-house.js v4, i18n.js v56, CACHE v89.
-const CACHE = 'pposong-live-v90-20270102-20270102';
+// 2027-01-02: 뽀송별 2.0 — 🏡 3D 내 집(원목 방 10×10·3D 가구 30종·끌어 옮기기·↻ 90° 회전·아담한 토끼 바닥 탭 걷기) + 학교·전통시장·횡단보도 삭제→별별 특색 활동 1개(초록숨별 🪵 장작 줍기) + 별 상점 앞 동물 점원 NPC(도토리 등) 대화창 + 초록숨별만 오픈(나머지 6개 별 🚧 준비 중) + 광장 정비(3갈래 디딤돌 길·나무 이정표·상점 정면 가림 제거) + 걷기 반경 65m·쓰레기 r ≤ 62m — main.js v88, style.css v45, engine.js v39, items.js v15, trash.js v10, cozy-house.js v6, i18n.js v57, CACHE v91.
+const CACHE = 'pposong-live-v91-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

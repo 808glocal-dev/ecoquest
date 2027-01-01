@@ -1087,6 +1087,20 @@ const EXACT={
  '한 바퀴를 완주해도 0으로 사라지지 않고 계속 쌓이는':'keeps piling up even after a round ends, never resetting to 0',
  '내 집 꾸밈 자리가 가득 찼어요. 내 집에서 하나를 치우고 놓아 주세요.':'Your cozy house is full. Put one item away and place this one.',
  '쓰레기가 조금 더 필요해요. 별을 걸으며 모아 보세요.':'You need a little more trash. Keep walking the stars to collect some.',
+ /* 2.0 3D 내 집 · 별별 특색 활동 · 점원 NPC 대화 */
+ '가구 꾸미기':'Furniture options',
+ '↻ 90° 회전':'↻ Rotate 90°',
+ '↩️ 치우기':'↩️ Put away',
+ '선택 해제':'Deselect',
+ '가구를 방에서 치웠어요. 꾸미기에서 다시 놓을 수 있어요.':'Furniture put away. You can place it again from Decorate.',
+ '3D 내 집 방 — 가구를 끌어 옮기고 바닥을 눌러 토끼를 걸어 보내요':'3D cozy room — drag furniture and tap the floor to walk the bunny',
+ '🛍️ 구경할래요':'🛍️ Let me look around',
+ '다음에 올게':'Maybe next time',
+ '상점 점원 대화':'Chat with the shopkeeper',
+ '🚧 준비 중 · 곧 열려요':'🚧 Coming soon',
+ '완료하면 🗑️ 쓰레기 재고 +3 · 별방울 +1 을 받아요. 하루에 한 번이에요.':'Finish to get 🗑️ +3 trash in stock · +1 star drop. Once a day.',
+ '오늘은 이미 해냈어요! 내일 다시 만나요. 🌙':'Done for today! See you again tomorrow. 🌙',
+ '오늘은 이미 해냈어요! 내일 다시 만나요.':'Done for today! See you again tomorrow.',
  ...MISSION_KEYWORDS,
  ...NAMES,
 };
@@ -1344,6 +1358,17 @@ const PATTERNS=[
  ['^🛍️ (.+?) 큰 상점$', (a)=>`🛍️ ${tr(a)} Big Shop`],
  ['^🛍️ (.+?) 큰 상점에서 바꾸기$', (a)=>`🛍️ Trade at the ${tr(a)} Big Shop`],
  ['^🗑️ 한 바퀴 다 주웠어요! 앱에서 광고를 보면 \\+(\\d+)P 보너스를 받을 수 있어요\\.$', '🗑️ Round complete! In the app, watch an ad to get a +{1}P bonus.'],
+ /* 2.0(2027-01-02): 별별 특색 활동 · 점원 NPC · 준비 중 별 */
+ ['^🚧 (.+?)은 준비 중이에요 · 곧 열려요$', (a)=>`🚧 ${tr(a)} is coming soon`],
+ ['^1탭! (.+)$', (a)=>`One tap! ${tr(a)}`],
+ ['^(.+?) 점원$', (a)=>`${tr(a)} the shopkeeper`],
+ ['^(.+?) 상점 · (.+?) 점원$', (a,b)=>`${tr(a)} shop · ${tr(b)} shopkeeper`],
+ ['^(.+?) 특색 활동$', (a)=>`${tr(a)} special activity`],
+ ['^(.+?)에만 있는 특색 활동이에요!$', (a)=>`A special activity only on ${tr(a)}!`],
+ ['^오늘의 1탭 활동 · (.+)$', (a)=>`Today's one-tap activity · ${tr(a)}`],
+ ['^(.+?)이 기다리고 있어요\\. 1탭 활동을 해 볼까요\\?$', (a)=>`${tr(a)} is waiting. Try the one-tap activity?`],
+ ['^(.+?): 다음에 또 오세요!$', (a)=>`${a}: See you next time!`],
+ ['^🚧 (.+?) · 준비 중$', (a)=>`🚧 ${tr(a)} · coming soon`],
  /* 안내 문단처럼 앞에 '✦ '이 붙은 글 */
  ['^✦ (.+)$', (a)=>`✦ ${tr(a)}`],
 ];

@@ -135,7 +135,7 @@ test('엔진: 끄면 끌려오던 쓰레기는 제자리·원래 크기로 돌�
 });
 
 test('엔진·화면 배선: 자동 수확 켜짐일 때만 흡입 · 도착 즉시 +1/팝/가방 톡 피드백 · OFF 는 광고 0회', () => {
-  assert(engineSrc.includes("from './trash.js?v=9'"), 'engine.js 가 trash.js v9 의 자석 도우미를 씁니다');
+  assert(engineSrc.includes("from './trash.js?v=10'"), 'engine.js 가 trash.js v9 의 자석 도우미를 씁니다');
   assert(engineSrc.includes('setAutoHarvest(on)'), '엔진 자석 흡입 스위치');
   assert(engineSrc.includes('if(this.autoHarvest&&this.trash&&this.trash.length)'), '켜짐일 때만 흡입 시작');
   assert(engineSrc.includes('TRASH_MAGNET.burstRadius:TRASH_MAGNET.radius'), '흡입 반경은 trash.js 한 곳의 값(평소 7.5 · 버스트 16)');
@@ -143,7 +143,7 @@ test('엔진·화면 배선: 자동 수확 켜짐일 때만 흡입 · 도착 즉
   assert(engineSrc.includes('this.spawnPickBurst('), '도착 반짝 이펙트');
   assert(/if\(!s\.sucking&&Math\.hypot/.test(engineSrc) || engineSrc.includes('!t.sucking&&Math.hypot'), '빨려오는 중에는 밟기 수거와 겹치지 않는다');
 
-  assert(main.includes("from './engine.js?v=38'") && main.includes("from './trash.js?v=9'"), 'main.js 모듈 버전 갱신');
+  assert(main.includes("from './engine.js?v=39'") && main.includes("from './trash.js?v=10'"), 'main.js 모듈 버전 갱신');
   assert(main.includes("try{engine?.setAutoHarvest?.(autoWalkState.on)}catch(e){}"), '토글·착륙 때 엔진에 자동 수확 상태를 넘김');
   assert(main.includes('TRASH_MAGNET.radius') === false, '반경 숫자는 trash.js 한 곳에만');
   assert(main.includes('function pulseTrashPickup('), '+1 배지·가방 톡 헬퍼');

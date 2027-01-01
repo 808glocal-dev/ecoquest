@@ -115,5 +115,6 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   assert(main.includes("from './app-login.js?v=7'"),'main.js app-login.js v7');
   assert(main.includes("from './steps-reward.js?v=1'"),'main.js steps-reward.js v1');
   assert(main.includes("from './gifticon.js?v=2'"),'main.js gifticon.js v2');
-  assert(/pposong-live-v72-\d{8}/.test(sw),'service-worker CACHE v72');
+  /* 2027-01-01: English(Puffstar) 기프티콘 교환 화면 Tremendous 8개국 분리 — gifticon.js 내용 갱신, CACHE v73 */
+  assert(/pposong-live-v73-\d{8}/.test(sw),'service-worker CACHE v73');
 });

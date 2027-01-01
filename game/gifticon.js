@@ -1,15 +1,31 @@
-/* 뽀송별 포인트 기프티콘 교환 (2026-12-29) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
+/* 뽀송별 포인트 기프티콘 교환 (2026-12-29 / 2027-01-01 해외(Tremendous) 화면 분리) — 웹 game/ 과 앱 www/ 에 같은 파일입니다.
    ──────────────────────────────────────────────────────────────────────
-   · 모은 포인트로 다이소·CU·올리브영·투썸플레이스·GS차지비·샐러디 기프티콘(PIN)을 받습니다.
-   · 상품 목록·교환가(P)·한도는 서버(ecoquest/api/aicon-exchange.js · lib/aicon-products.js)가 정하고,
+   · 화면 언어가 한국어(ko)이면: 지금처럼 모은 포인트로 다이소·CU·올리브영·투썸플레이스·GS차지비·샐러디 기프티콘(PIN)을 받습니다.
+     상품 목록·교환가(P)·한도는 서버(ecoquest/api/aicon-exchange.js · lib/aicon-products.js)가 정하고,
      이 화면은 그 목록을 받아 그립니다. 숫자를 여기에 적지 않습니다.
+   · 화면 언어가 English(en, Puffstar)이면: 한국 다이소 대신 **해외 기프트카드(Tremendous, 8개국: US·GB·DE·FR·SG·JP·AU·CA)**
+     화면을 그립니다(https://eco-quest.kr/api/tremendous-exchange). 상품·한도·게이트 판정은 서버(lib/tremendous-products.js·
+     lib/tremendous-gate.js)가 정합니다. 게이트가 닫혀 있으면(open:false·sandboxAllowed:false) 카탈로그만 보여 주고
+     교환 버튼은 잠급니다. 여는 조건은 서버 응답의 open·sandboxAllowed 뿐입니다.
    · 포인트 차감·복구는 서버 트랜잭션으로만 합니다. 이 화면은 요청을 보내고 결과를 보여 줄 뿐입니다.
    · 같은 교환을 다시 보내도 두 번 차감되지 않도록 요청마다 requestId 를 하나 만들어 보냅니다.
-   · 받은 PIN 은 교환 내역에 남아 다시 볼 수 있고, 사용 안내·바코드는 couponViewUrl(쿠폰 확인 페이지)에서 봅니다. */
+   · 받은 PIN 은 교환 내역에 남아 다시 볼 수 있고, 사용 안내·바코드는 couponViewUrl(쿠폰 확인 페이지)에서 봅니다.
+     해외 기프트카드는 받은 링크(link)를 복사하거나 열어 받는 사람에게 보냅니다. */
 export const GIFT_EXCHANGE = Object.freeze({
   apiUrl: 'https://eco-quest.kr/api/aicon-exchange',
+  globalApiUrl: 'https://eco-quest.kr/api/tremendous-exchange',
   requestTimeoutMs: 30000,
 });
+
+/* 지금 화면 언어 — i18n 이 <html lang> 을 ko|en 으로 맞춰 둡니다(game/i18n.js applyLanguage).
+   점검에서는 deps.getLang 으로 바꿔 끼울 수 있습니다. */
+function currentLang(deps) {
+  try {
+    if (deps && typeof deps.getLang === 'function') return deps.getLang() === 'en' ? 'en' : 'ko';
+    const l = String((typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('lang')) || '').toLowerCase();
+    return l.startsWith('en') ? 'en' : 'ko';
+  } catch (e) { return 'ko'; }
+}
 
 function fmtNum(n) { return (Number(n) || 0).toLocaleString('ko-KR'); }
 function fmtP(n) { return fmtNum(n) + 'P'; }
@@ -41,7 +57,7 @@ function openExternal(url) {
   try { window.open(url, '_blank', 'noopener'); } catch (e) { try { location.href = url; } catch (e2) { /* 무시 */ } }
 }
 
-async function postGift(user, body) {
+async function postGift(user, body, apiUrl) {
   const headers = { 'Content-Type': 'application/json' };
   if (user && typeof user.getIdToken === 'function') {
     try { const token = await user.getIdToken(); if (token) headers.Authorization = 'Bearer ' + token; } catch (e) { /* 토큰 없이: catalog 만 열림 */ }
@@ -49,7 +65,7 @@ async function postGift(user, body) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* 무시 */ } }, GIFT_EXCHANGE.requestTimeoutMs) : null;
   try {
-    const res = await fetch(GIFT_EXCHANGE.apiUrl, {
+    const res = await fetch(apiUrl || GIFT_EXCHANGE.apiUrl, {
       method: 'POST', headers, body: JSON.stringify(body || {}),
       ...(ctrl ? { signal: ctrl.signal } : {}),
     });
@@ -78,10 +94,25 @@ export async function reconcileGifts(user) {
   return r.data;
 }
 
+/* 해외 기프트카드(Tremendous) 목록(+로그인했으면 내 포인트·사용량·최근 해외 교환) */
+export async function loadGlobalCatalog(user) {
+  const r = await postGift(user, { action: 'catalog' }, GIFT_EXCHANGE.globalApiUrl);
+  if (!r.ok || !r.data.ok) throw Object.assign(new Error(r.data.error || 'Could not load overseas gift cards.'), { status: r.status, code: r.data.code });
+  return r.data;
+}
+
+/* 해외 기프트카드 교환 요청: 서버가 포인트 차감 → Tremendous LINK 주문 → 링크 반환 */
+export async function redeemGlobalGift(user, offerId, requestId) {
+  return postGift(user, { action: 'redeem', offerId, requestId: requestId || newRequestId() }, GIFT_EXCHANGE.globalApiUrl);
+}
+
 /* 지갑 · 기프티콘 교환 화면을 container 에 그립니다.
    deps: makeElement · makeButton · makeParagraph · notify · getSession · ensureGuestSession · fetchProfile */
 export function mountGiftExchange(container, deps = {}) {
   if (!container) return null;
+  /* English(Puffstar) 화면은 해외(Tremendous) 기프트카드 화면으로 — 한국어 화면만 기존 aicon 국내 교환. */
+  if (currentLang(deps) === 'en') return mountGlobalGiftExchange(container, deps);
+  try { container.removeAttribute('data-i18n-skip'); } catch (e) { /* 무시 */ }
   const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });
   const mkBtn = deps.makeButton || ((label, cb, o = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = o.className || 'item'; b.textContent = label; b.disabled = !!o.disabled; b.addEventListener('click', cb); return b; });
   const mkP = deps.makeParagraph || ((text, cls = 'note') => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; });
@@ -244,4 +275,214 @@ export function mountGiftExchange(container, deps = {}) {
 
   load();
   return { reload: load, state };
+}
+
+/* ── English(Puffstar) 화면: 해외 기프트카드(Tremendous · 8개국) (2027-01-01) ───────────────
+   · 한국어 화면의 다이소(aicon) 목록 대신 영어 화면에서만 이 화면을 그립니다(mountGiftExchange 가 갈라 줍니다).
+   · 카탈로그는 서버 POST /api/tremendous-exchange {action:'catalog'} 응답 — allOffers(8개국 공개 목록)를 씁니다.
+     (접속 나라가 한국이면 서버 route 는 domestic 이라 offers 는 비어 있고 allOffers 만 8개국 전체를 담아 옵니다.)
+   · 교환 버튼은 서버 응답의 open 또는 sandboxAllowed 일 때만 살아납니다. 막히면 이유만 보여 줍니다.
+   · 여기 적힌 문구는 data-i18n-skip 으로 i18n 자동 번역을 건너뛰고, L(ko, en)로 직접 씁니다(실제로는 en 만 그려집니다). */
+export function mountGlobalGiftExchange(container, deps = {}) {
+  if (!container) return null;
+  const mk = deps.makeElement || ((tag, cls, txt) => { const e = document.createElement(tag); e.className = cls || ''; e.textContent = txt || ''; return e; });
+  const mkBtn = deps.makeButton || ((label, cb, o = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = o.className || 'item'; b.textContent = label; b.disabled = !!o.disabled; b.addEventListener('click', cb); return b; });
+  const mkP = deps.makeParagraph || ((text, cls = 'note') => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; });
+  const say = (msg) => { try { if (typeof deps.notify === 'function') deps.notify(msg); } catch (e) { /* 무시 */ } };
+  const getSession = () => { try { return (deps.getSession && deps.getSession()) || {}; } catch (e) { return {}; } };
+  const currentUser = () => getSession().user || null;
+  const isEn = () => currentLang(deps) === 'en';
+  const L = (ko, en) => (isEn() ? en : ko);
+  try { container.setAttribute('data-i18n-skip', ''); } catch (e) { /* 무시 */ }
+
+  const state = { loading: true, data: null, loadError: '', notice: '', confirmId: '', busy: '', result: null };
+
+  function allOffers(d) {
+    if (Array.isArray(d.allOffers) && d.allOffers.length) return d.allOffers;
+    return Array.isArray(d.offers) ? d.offers : [];
+  }
+  /* 해외 교환을 지금 할 수 있는지 — 서버 응답의 open·sandboxAllowed 만 따릅니다(최종 판정은 서버). */
+  function availability(d) {
+    if (!d.configured) return { can: false, note: L('지금은 해외 기프트카드 교환을 준비하고 있어요. 조금 뒤 다시 열어 주세요.', 'Overseas gift card exchange is being prepared. Please check back soon.') };
+    if (d.open) return { can: true, note: '' };
+    if (d.sandboxAllowed) return { can: true, note: L('테스트(샌드박스) 모드예요 — 실제 돈은 결제되지 않고 받는 링크도 시험용이에요.', 'Test (sandbox) mode — no real money is charged and the link is for testing only.') };
+    return { can: false, note: L('해외 기프트카드는 광고 수익이 확인되면 열려요. 지금은 나라별 상품만 미리 볼 수 있어요.', 'Overseas gift cards will open once ad revenue is confirmed. For now you can preview the gift cards by country.') };
+  }
+  function blockReason(d, o) {
+    if (!d.configured) return L('준비 중', 'Coming soon');
+    if (!availability(d).can) return L('아직 교환할 수 없어요', 'Not available yet');
+    if (!d.loggedIn) return L('기록 필요', 'Sign in first');
+    const u = d.usage || {}, l = d.limits || {};
+    if (Number(u.dayCount || 0) >= l.dailyMax) return L('오늘 한도 초과', 'Daily limit reached');
+    if (Number(u.monthCount || 0) >= l.monthlyMax) return L('이 달 한도 초과', 'Monthly limit reached');
+    const used = u.combinedMonthPoints != null ? Number(u.combinedMonthPoints) : Number(u.monthPoints || 0);
+    if (used + Number(o.points || 0) > Number(l.monthlyMaxPoints || 0)) return L('이 달 한도 초과', 'Monthly limit reached');
+    if (Number(d.balance || 0) < Number(o.points || 0)) return L('포인트 부족', 'Not enough points');
+    return '';
+  }
+  /* 서버 오류 코드 → English 안내(서버 문구는 한국어라 코드로 바꿔 보여 줍니다) */
+  const ERROR_EN = Object.freeze({
+    NOT_MEMBER: 'Please load your record first.',
+    ACCOUNT_TOO_NEW: 'Overseas gift cards are available for accounts more than 14 days old.',
+    INSUFFICIENT_POINTS: 'Not enough points for this gift card.',
+    LIMIT_DAILY: 'You already received an overseas gift card today.',
+    LIMIT_MONTHLY_COUNT: "This month's overseas gift card limit is used up.",
+    LIMIT_MONTHLY_POINTS: "This would go over this month's combined gift card limit.",
+    GATE_CLOSED: 'Overseas gift cards will open once ad revenue is confirmed.',
+    SANDBOX_NOT_ALLOWED: 'Overseas gift card exchange is in test mode right now.',
+    FUNDING_LOW: 'Overseas gift cards are temporarily unavailable. Please try again later.',
+    FUNDING_UNKNOWN: 'Overseas gift cards are temporarily unavailable. Please try again later.',
+    OFFER_NOT_AVAILABLE: 'This gift card cannot be sent right now.',
+    USE_DOMESTIC: 'In Korea, please switch to Korean to use domestic gift cards.',
+  });
+  const errorText = (data, fallback) => (data && data.code && ERROR_EN[data.code]) || fallback;
+
+  function recordCard(rec, { fresh = false } = {}) {
+    const d = state.data || {};
+    const offer = allOffers(d).find((o) => o.id === rec.offerId);
+    const title = offer ? `${offer.countryName || offer.country} · ${offer.label}` : (rec.offerId || 'Gift card');
+    const box = mk('div', fresh ? 'item gift-result' : 'item');
+    box.append(mk('strong', '', `🌍 ${title} · ${fmtP(rec.points)}`));
+    if (rec.status === 'issued') {
+      if (fresh) box.append(mk('small', '', L('기프트카드 링크를 받았어요!', 'You got your gift card link!')));
+      if (rec.link) {
+        box.append(mk('div', 'invite-link', rec.link));
+        const row = mk('div', 'gift-actions');
+        row.append(mkBtn(L('링크 열기', 'Open link'), () => openExternal(rec.link), { className: 'pill' }));
+        row.append(mkBtn(L('복사', 'Copy'), () => { copyText(rec.link).then(() => say(L('기프트카드 링크를 복사했어요', 'Gift card link copied'))); }, { className: 'pill' }));
+        box.append(row);
+        if (rec.expiresAt) box.append(mk('small', '', L('유효기간 ', 'Valid until ') + String(rec.expiresAt).slice(0, 10)));
+      }
+      if (d.sandbox) box.append(mk('small', '', L('테스트(샌드박스) 링크예요 — 실제 금액은 결제되지 않았어요.', 'This is a sandbox test link — no real money was charged.')));
+    } else if (rec.status === 'pending') {
+      box.append(mk('small', '', L('확인 중', 'Checking')));
+    } else {
+      box.append(mk('small', '', L('발급 실패 · 포인트를 돌려드렸어요', 'Issue failed · points refunded')));
+    }
+    return box;
+  }
+
+  function render() {
+    container.replaceChildren();
+    if (state.loading) { container.append(mkP(L('해외 기프트카드를 불러오고 있어요…', 'Loading overseas gift cards…'))); return; }
+    if (state.loadError && !state.data) {
+      container.append(mkP(state.loadError));
+      container.append(mkBtn(L('다시 불러오기', 'Try again'), load, { className: 'primary' }));
+      return;
+    }
+    const d = state.data;
+    if (!d) return;
+    const av = availability(d);
+
+    if (state.result) container.append(recordCard(state.result, { fresh: true }));
+
+    container.append(mk('div', 'metric', d.loggedIn ? `${L('내 포인트', 'My points')} ${fmtP(d.balance)}` : L('기록을 준비하고 있어요…', 'Preparing your record…')));
+    if (d.loggedIn && d.usage) {
+      const u = d.usage, l = d.limits || {};
+      const used = u.combinedMonthPoints != null ? Number(u.combinedMonthPoints) : Number(u.monthPoints || 0);
+      container.append(mkP(L(
+        `오늘 ${u.dayCount || 0}/${l.dailyMax}건 · 이번 달 ${u.monthCount || 0}/${l.monthlyMax}건 · 이번 달 ${fmtNum(used)}/${fmtNum(l.monthlyMaxPoints)}P`,
+        `Today ${u.dayCount || 0}/${l.dailyMax} · this month ${u.monthCount || 0}/${l.monthlyMax} · ${fmtNum(used)}/${fmtNum(l.monthlyMaxPoints)}P this month`
+      )));
+    }
+    container.append(mkP(L('해외 기프트카드는 나라별로 준비돼 있어요. 받는 사람이 링크를 열어 그 나라에서 쓸 수 있는 기프트카드 중에서 골라요.', 'Overseas gift cards are available by country. The recipient opens the link and picks a gift card usable in that country.')));
+    if (d.sandbox) container.append(mkP(L('지금은 해외 기프트카드 시험(샌드박스) 환경이에요 — 실제 돈은 결제되지 않아요.', 'Currently in the overseas gift card test (sandbox) environment — no real money is charged.')));
+    if (av.note) container.append(mkP(av.note));
+    if (!d.loggedIn) {
+      container.append(mkBtn(L('기록 불러오기', 'Load my record'), async () => {
+        try { if (typeof deps.ensureGuestSession === 'function') await deps.ensureGuestSession(); } catch (e) { /* 무시 */ }
+        try { if (typeof deps.fetchProfile === 'function') await deps.fetchProfile(); } catch (e) { /* 무시 */ }
+        load();
+      }, { className: 'primary' }));
+    }
+
+    const list = mk('div', 'group');
+    allOffers(d).forEach((o) => {
+      const row = mk('div', 'item');
+      row.append(mk('strong', '', `🌍 ${o.countryName} (${o.country}) · ${o.label} · ${fmtP(o.points)}`));
+      row.append(mk('small', '', `${o.denomination} ${o.currency}`));
+      if ((o.brands || []).length) row.append(mk('small', '', L('받는 사람이 고르는 기프트카드: ', 'Recipient chooses from: ') + o.brands.join(' · ')));
+      const reason = blockReason(d, o);
+      if (state.confirmId === o.id && !reason) {
+        row.append(mkP(L('교환한 뒤에는 취소하거나 포인트로 되돌릴 수 없어요. 링크를 받는 사람에게 보내 주세요.', 'Once exchanged it cannot be cancelled or returned to points. Send the link to your recipient.'), 'note'));
+        const acts = mk('div', 'gift-actions');
+        const busy = state.busy === o.id;
+        acts.append(mkBtn(busy ? L('교환하고 있어요…', 'Exchanging…') : L('네, 교환할게요', 'Yes, exchange'), () => doRedeem(o), { className: 'primary', disabled: !!state.busy }));
+        acts.append(mkBtn(L('취소', 'Cancel'), () => { state.confirmId = ''; render(); }, { className: 'pill', disabled: !!state.busy }));
+        row.append(acts);
+      } else if (reason) {
+        row.append(mk('small', 'note', reason));
+      } else {
+        row.append(mkBtn(L('교환', 'Exchange'), () => { state.confirmId = o.id; state.result = null; render(); }, { className: 'primary', disabled: !!state.busy || !!state.confirmId }));
+      }
+      list.append(row);
+    });
+    container.append(list);
+
+    if (d.loggedIn) {
+      container.append(mk('div', 'metric', L('내 해외 기프트카드', 'My overseas gift cards')));
+      const hist = d.history || [];
+      if (!hist.length) container.append(mkP(L('아직 받은 해외 기프트카드가 없어요.', 'No overseas gift cards yet.')));
+      else {
+        const hlist = mk('div', 'group');
+        hist.forEach((rec) => hlist.append(recordCard(rec)));
+        container.append(hlist);
+      }
+    }
+
+    container.append(mkP(L('포인트는 현금으로 환불되지 않아요. 교환이 끝난 기프트카드는 취소·환불·재발급이 안 돼요(발급 실패 시 포인트는 자동으로 돌려드려요).', 'Points cannot be refunded for cash. Exchanged gift cards cannot be cancelled, refunded, or reissued (points are returned automatically if issuing fails).')));
+    if (state.notice) container.append(mkP(state.notice));
+  }
+
+  async function load() {
+    state.loading = true;
+    render();
+    try {
+      const d = await loadGlobalCatalog(currentUser());
+      state.data = d; state.loadError = '';
+    } catch (e) {
+      state.loadError = (e && e.message) || L('해외 기프트카드 정보를 불러오지 못했어요.', 'Could not load overseas gift card information.');
+    }
+    state.loading = false;
+    render();
+  }
+
+  async function doRedeem(offer) {
+    if (state.busy) return;
+    let user = currentUser();
+    if (!user) {
+      try { if (typeof deps.ensureGuestSession === 'function') await deps.ensureGuestSession(); } catch (e) { /* 무시 */ }
+      user = currentUser();
+    }
+    if (!user) { say(L('지금은 기록을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Could not prepare your record. Please try again in a moment.')); return; }
+    state.busy = offer.id; state.notice = '';
+    render();
+    const requestId = newRequestId();
+    let message = '';
+    try {
+      const r = await redeemGlobalGift(user, offer.id, requestId);
+      const data = r.data || {};
+      if (r.status === 200 && data.ok && data.exchange) {
+        state.result = data.exchange; state.confirmId = '';
+        message = L('🎁 해외 기프트카드 링크를 받았어요! 받는 사람에게 보내 주세요.', '🎁 You got the overseas gift card link! Send it to your recipient.');
+      } else if (r.status === 202 || data.pending) {
+        state.confirmId = ''; state.result = data.exchange || null;
+        message = L('주문 결과를 확인하고 있어요. 잠시 뒤 내역에서 다시 확인해 주세요.', 'We are confirming your order. Please check your history shortly.');
+      } else {
+        state.confirmId = '';
+        message = errorText(data, L('교환하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Could not exchange. Please try again in a moment.'));
+      }
+    } catch (e) {
+      state.confirmId = '';
+      message = L('인터넷 연결을 확인해 주세요. 교환이 됐는지는 잠시 뒤 내역에서 다시 확인해 주세요.', 'Please check your internet connection. Check your history in a moment to see if it went through.');
+    }
+    say(message);
+    state.busy = '';
+    try { if (typeof deps.fetchProfile === 'function') await deps.fetchProfile(); } catch (e) { /* 무시 */ }
+    await load();
+    state.notice = message; render();
+  }
+
+  load();
+  return { reload: load, state, offers: () => allOffers(state.data || {}) };
 }

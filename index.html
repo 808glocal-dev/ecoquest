@@ -89,6 +89,39 @@
 </script>
 <link rel="stylesheet" href="/site.css?v=4">
 <script src="/i18n.js" defer></script>
+<style>
+/* 2027-01-02: 탄소감축·dMRV 섹션과 조명 교체 배출권 예상금액 계산기 (index.html 전용) */
+.stats.three{margin-top:22px}
+.calc{display:grid;gap:16px;margin-top:22px}
+.calc-form{display:grid;gap:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.calc-field{display:grid;gap:5px}
+.calc-label{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.5}
+.calc-hint{font-size:12.5px;color:#5f6b64;line-height:1.5}
+.calc-field input{width:100%;min-height:48px;padding:10px 14px;border:1px solid #c9d6cd;border-radius:10px;background:#fbfcfa;color:var(--ink);font:inherit;font-size:17px;font-weight:700}
+.calc-field input:focus{outline:3px solid #bfe0cc;outline-offset:1px;border-color:var(--green);background:#fff}
+.calc-result{display:grid;gap:12px;align-content:start}
+.calc-out{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.tint .calc-out{background:#fbfcfa}
+.calc-out-label{margin:0;font-size:14px;font-weight:700;color:var(--ink);line-height:1.5}
+.calc-out-num{margin:6px 0 0;font-size:clamp(22px,5.6vw,30px);font-weight:800;letter-spacing:-.02em;color:var(--green);line-height:1.25}
+.calc-unit{font-size:.55em;font-weight:700;color:var(--body);letter-spacing:0}
+.calc-out-note{margin:4px 0 0;font-size:12.5px;color:#5f6b64;line-height:1.5}
+.calc-disclaimer{margin:16px 0 0;font-size:13.5px;line-height:1.75;color:#5f6b64}
+.calc-disclaimer strong{color:var(--ink)}
+.calc-cta{margin-top:18px;background:var(--ink);color:#fff;border-radius:18px;padding:24px;display:grid;gap:16px;align-items:center}
+.calc-cta strong{display:block;font-size:18px;margin-bottom:4px;color:#fff}
+.calc-cta p{margin:0;color:#cfd8d2;font-size:14.5px;line-height:1.65}
+.calc-cta .btn{background:#fff;color:var(--ink);min-height:50px;font-size:15.5px;justify-self:start;text-align:center}
+.calc-cta .btn:hover{background:#e9efe6}
+.calc-note{margin:14px 0 0;font-size:13px;line-height:1.7;color:#5f6b64}
+@media(min-width:720px){
+  .stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:760px){
+  .calc{grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  .calc-cta{grid-template-columns:1fr auto;padding:28px 30px}
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -172,7 +205,7 @@
         <span class="tag">탄소 감축사업</span>
         <h3>배출권 외부사업</h3>
         <p>방법론 선정부터 검증·감축실적 발행까지 지원</p>
-        <p class="card-links"><a href="/business.html#carbon">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=배출권%20외부사업%20문의">문의</a></p>
+        <p class="card-links"><a href="/business.html#carbon">자세히 보기</a> · <a href="#calculator">조명 교체 계산기</a> · <a href="mailto:info@eco-quest.kr?subject=배출권%20외부사업%20문의">문의</a></p>
       </div>
       <div class="card">
         <span class="tag">태양광 발전사업</span>
@@ -181,6 +214,154 @@
         <p class="card-links"><a href="/business.html#solar">자세히 보기</a> · <a href="mailto:info@eco-quest.kr?subject=태양광%20발전사업%20문의">문의</a></p>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="carbon-dmrv" class="band" aria-labelledby="carbon-dmrv-title">
+  <div class="wrap">
+    <p class="eyebrow">탄소감축 사업개발 · dMRV · 선도매매 매칭 연계</p>
+    <h2 id="carbon-dmrv-title">Scope 1·2·3 탄소감축 사업개발과 dMRV</h2>
+    <p class="biz-lead">에코퀘스트코리아는 기업·기관의 감축 활동을 탄소감축 사업으로 기획하고, 활동 자료를 디지털로 기록·검증하는 dMRV(디지털 측정·보고·검증)로 감축실적(KOC) 발행까지 연결합니다. 설비·차량을 바꿔 줄어든 실물 감축(Scope 1·2)과 시민·소상공인의 행동·소비 데이터(Scope 3)를 함께 다룹니다.</p>
+
+    <div class="biz-block">
+      <h3>무엇을 다루나요</h3>
+      <div class="who-grid">
+        <div class="who">
+          <p class="num">Scope 1·2</p>
+          <h4>설비·차량의 실물 감축</h4>
+          <p>고효율 조명 교체, 전력 건설기계 전환, 고효율 설비·창호, 태양광 같은 설비와 차량의 감축 활동을 온실가스 배출권거래제 외부사업으로 기획합니다. 방법론 선정부터 사업계획서 작성, 모니터링, 제3자 검증 대응까지 맡습니다.</p>
+        </div>
+        <div class="who">
+          <p class="num">Scope 3</p>
+          <h4>행동·소비 데이터</h4>
+          <p>뽀송별 앱에 쌓이는 환경 실천 기록과 탄소감축 전자영수증을 활동 자료로 정리해 시민과 소상공인의 감축 데이터를 만듭니다. 전자영수증은 매장 결제 한 건을 소상공인의 Scope 3 활동자료 한 건으로 잇는 방식이며, 연동을 준비하고 있습니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="biz-block">
+      <h3>이렇게 진행합니다</h3>
+      <ul class="do-list">
+        <li>
+          <strong>신청비 0원 · 수익 발생 시만 수수료</strong>
+          <span>사업 발굴과 사업계획서 작성, 등록·검증 대행까지 참여자가 먼저 비용을 내지 않습니다. 감축실적이 팔려 수익이 발생할 때만 수수료를 받습니다.</span>
+        </li>
+        <li>
+          <strong>미래배출권 선도매매 매칭 연계 (준비 중)</strong>
+          <span>사업계획 승인 뒤 예상 감축량을 미리 사고파는 미래배출권 선도매매에 참여할 수 있도록 매칭을 검토하고 있습니다. 아직 체결된 계약이나 제휴는 없습니다.</span>
+        </li>
+        <li>
+          <strong>신청 · 승인 · 인증을 구분해 표기</strong>
+          <span>외부사업은 신청, 정부 승인, 제3자 검증을 거친 감축실적 인증(발행)이 서로 다른 단계입니다. 승인된 물량을 발행 실적처럼 세지 않습니다.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="biz-block">
+      <h3>에코퀘스트코리아의 차별화</h3>
+      <div class="grid">
+        <div class="card">
+          <span class="tag">뽀송별 자동 dMRV</span>
+          <h3>앱에서 바로 쌓이는 실천 기록</h3>
+          <p>미션 사진 인증, 걸음, 통행 기록을 앱에서 모으고 해시로 묶어 위조하기 어렵게 남깁니다. 시민의 하루가 그대로 활동자료가 됩니다.</p>
+        </div>
+        <div class="card">
+          <span class="tag">전자영수증 Scope 3</span>
+          <h3>소상공인의 소비 데이터</h3>
+          <p>매장 결제를 탄소감축 전자영수증으로 바꿔 소상공인의 Scope 3 활동자료로 쌓습니다. 전자영수증 연동은 준비 중입니다.</p>
+        </div>
+        <div class="card">
+          <span class="tag">해외 VCM · PoA</span>
+          <h3>해외 시장으로 확장</h3>
+          <p>국내 배출권거래제(K-ETS)를 넘어 해외 자발적 탄소시장(VCM)과 프로그램 감축사업(PoA)으로의 확장을 검토하고 있습니다. 해외 등록은 지원사업 확보 등 조건이 갖춰질 때 추진합니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="biz-block">
+      <h3>숫자로 보는 에코퀘스트</h3>
+      <div class="stats three">
+        <div class="stat">
+          <p class="num">0건</p>
+          <p class="stat-label">외부사업 등록·발행 실적</p>
+          <p class="stat-note">신청·승인·인증을 모두 포함해 0건</p>
+        </div>
+        <div class="stat">
+          <p class="num">약 2 tCO₂e</p>
+          <p class="stat-label">자체 앱 추정 감축량</p>
+          <p class="stat-note">뽀송별 누적 실천 기준 자체 추정치 · 제3자 검증기관(VVB) 미검증</p>
+        </div>
+        <div class="stat">
+          <p class="num">22곳</p>
+          <p class="stat-label">지자체·기관 제안 파이프라인</p>
+          <p class="stat-note">제안·협의 단계로 계약·승인 전</p>
+        </div>
+      </div>
+      <p class="biz-aside">※ 2027년 1월 2일 기준입니다. 신청, 정부 승인, 인증(발행)은 서로 다른 단계이며 승인을 발행으로 세지 않습니다. 앱 추정 감축량 약 2 tCO₂e는 자체 추정치로 제3자 검증기관(VVB)의 검증을 받지 않았고, 현재 외부사업 등록·발행 실적은 0건입니다.</p>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#calculator">조명 교체 배출권 예상금액 계산하기</a>
+      <a class="btn btn-quiet" href="/business.html#carbon">배출권 외부사업 자세히 보기</a>
+    </div>
+  </div>
+</section>
+
+<section id="calculator" class="tint" aria-labelledby="calculator-title">
+  <div class="wrap">
+    <p class="eyebrow">무료 계산기</p>
+    <h2 id="calculator-title">조명 교체 배출권 예상금액 계산기</h2>
+    <p class="biz-lead">조명을 고효율 LED로 바꿨을 때 한 해 동안 아끼는 전력량과 예상 감축량, 배출권 예상금액을 계산해 봅니다. 가입이나 연락처 입력 없이 바로 쓸 수 있고, 입력한 값은 어디에도 저장되지 않습니다.</p>
+
+    <div class="calc">
+      <div class="calc-form">
+        <label class="calc-field" for="calc-count">
+          <span class="calc-label">교체 등기구 수량 (등)</span>
+          <input id="calc-count" type="number" inputmode="numeric" min="0" step="1" value="1000" autocomplete="off">
+        </label>
+        <label class="calc-field" for="calc-watt">
+          <span class="calc-label">기존·교체 조명 소비전력 차이 (W)</span>
+          <span class="calc-hint">예: 50W 형광등을 20W LED로 바꾸면 30</span>
+          <input id="calc-watt" type="number" inputmode="decimal" min="0" step="1" value="30" autocomplete="off">
+        </label>
+        <label class="calc-field" for="calc-hours">
+          <span class="calc-label">하루 평균 점등시간 (h)</span>
+          <span class="calc-hint">사무실 기준 연 약 4,055시간(하루 11시간)을 기본값으로 두었습니다</span>
+          <input id="calc-hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="11" autocomplete="off">
+        </label>
+        <label class="calc-field" for="calc-price">
+          <span class="calc-label">배출권 참고 단가 (원/톤)</span>
+          <span class="calc-hint">기본값 12,000원 · 직접 바꿔 볼 수 있습니다</span>
+          <input id="calc-price" type="number" inputmode="numeric" min="0" step="1000" value="12000" autocomplete="off">
+        </label>
+      </div>
+      <div class="calc-result">
+        <div class="calc-out">
+          <p class="calc-out-label">연간 절감 전력량</p>
+          <p class="calc-out-num"><span id="calc-kwh" data-i18n-skip>0</span> <span class="calc-unit">kWh</span></p>
+        </div>
+        <div class="calc-out">
+          <p class="calc-out-label">예상 연간 감축량</p>
+          <p class="calc-out-num"><span id="calc-ton" data-i18n-skip>0</span> <span class="calc-unit">tCO₂e</span></p>
+          <p class="calc-out-note">전력 1MWh = 0.433 tCO₂eq 적용</p>
+        </div>
+        <div class="calc-out">
+          <p class="calc-out-label">예상 연간 크레딧 금액</p>
+          <p class="calc-out-num"><span id="calc-krw" data-i18n-skip>0</span> <span class="calc-unit">원</span></p>
+        </div>
+      </div>
+    </div>
+
+    <p class="calc-disclaimer"><strong>참고 추정치이며 실제 등록·검증·단가에 따라 달라집니다.</strong> 실제 발행량과 시세를 보장하지 않으며, 공시·인증용 산정을 대신하지 않습니다. 계산식은 수량 × 소비전력 차이(W) × 하루 점등시간(h) × 365 ÷ 1,000이고, 계수는 온실가스종합정보센터 「2025년 승인 국가 온실가스 배출·흡수계수」의 전력 배출계수(2021~2023년 평균 0.433 tCO₂eq/MWh)를 참고값으로 쓴 것입니다. 실제 사업에서는 방법론(예: 03A-005 고효율 조명 교체)과 최신 계수로 다시 산정합니다.</p>
+
+    <div class="calc-cta">
+      <div>
+        <strong>무료로 검토해 드립니다</strong>
+        <p>등기구 수량과 대략의 소비전력만 알려 주셔도 외부사업으로 진행할 수 있는지 검토해 드립니다. 신청비는 0원이고, 수익이 발생할 때만 수수료를 받습니다.</p>
+      </div>
+      <a class="btn btn-primary" href="mailto:info@eco-quest.kr?subject=%EC%A1%B0%EB%AA%85%20%EA%B5%90%EC%B2%B4%20%EB%B0%B0%EC%B6%9C%EA%B6%8C%20%EB%AC%B4%EB%A3%8C%20%EA%B2%80%ED%86%A0%20%EB%AC%B8%EC%9D%98">info@eco-quest.kr로 무료 검토 문의</a>
+    </div>
+    <p class="calc-note">계산은 이 브라우저 안에서만 이루어지며 입력한 값은 서버로 전송되거나 저장되지 않습니다. 전화 문의 <a href="tel:+8250219217739">0502-1921-7739</a></p>
   </div>
 </section>
 
@@ -230,6 +411,33 @@
    Vercel 이 https://eco-quest.kr 로 308 넘깁니다(쿼리 유지). 뽀송별 카카오 로그인(state 가 app_ 또는 web_)이면
    /kakao-auth.html 로 넘겨 로그인을 마칩니다. */
 (function(){try{var q=new URLSearchParams(location.search);var s=q.get('state')||'';if(q.get('code')&&/^(app|web)_[A-Za-z0-9-]{8,64}$/.test(s)){location.replace('/kakao-auth.html'+location.search);}}catch(e){}})();
+</script>
+<script>
+/* 2027-01-02: 조명 교체 배출권 예상금액 계산기 — 순수 브라우저 계산(서버 전송·저장 없음).
+   연간 절감 전력량(kWh) = 수량 × 소비전력 차이(W) × 하루 점등시간(h) × 365 ÷ 1,000
+   예상 연간 감축량(tCO2eq) = kWh × EF ÷ 1,000 (EF = 0.433 tCO2eq/MWh, GIR 2025 승인 국가배출계수 2021~2023 평균 참고값)
+   예상 연간 크레딧 금액(원) = 감축량 × 참고 단가(원/톤)
+   결과 숫자만 결과 상자(data-i18n-skip)에 넣고, 언어 전환 때 번역층이 건드리지 않게 한다. */
+(function(){
+  var ids=['calc-count','calc-watt','calc-hours','calc-price'];
+  var outKwh=document.getElementById('calc-kwh'),outTon=document.getElementById('calc-ton'),outKrw=document.getElementById('calc-krw');
+  if(!outKwh||!outTon||!outKrw)return;
+  var EF=0.433;
+  function val(id){var el=document.getElementById(id);var v=el?parseFloat(el.value):NaN;return (isFinite(v)&&v>0)?v:0;}
+  function fmt(n,d){try{return n.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});}catch(e){return n.toFixed(d);}}
+  function run(){
+    var count=val('calc-count'),watt=val('calc-watt'),hours=val('calc-hours'),price=val('calc-price');
+    if(hours>24)hours=24;
+    var kwh=count*watt*hours*365/1000;
+    var ton=kwh*EF/1000;
+    var krw=ton*price;
+    outKwh.textContent=fmt(Math.round(kwh),0);
+    outTon.textContent=fmt(ton,2);
+    outKrw.textContent=fmt(Math.round(krw),0);
+  }
+  ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;el.addEventListener('input',run);el.addEventListener('change',run);});
+  run();
+})();
 </script>
 </body>
 </html>

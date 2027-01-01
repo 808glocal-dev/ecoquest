@@ -430,8 +430,12 @@ export function createAiconExchangeHandler(deps = {}) {
           /* 보류 교환 확인은 짧게만 기다립니다. 실패·지연돼도 상품 목록은 그대로 나갑니다. */
           const rec = reconcilePending(store, getAicon(), uid, day, nowMs, 2).catch((e) => { console.warn('aicon reconcile skipped', e.message); return null; });
           await raceShort(rec, CATALOG_RECONCILE_WAIT_MS);
-          /* Firestore 할당량 초과 등으로 내 기록을 못 읽어도 상품 목록은 보여 줍니다(degraded:true → 화면은 목록+재시도 안내). */
-          try { ov = await store.loadOverview(uid, { historyLimit: HISTORY_LIMIT }); } catch (e) { degraded = true; console.error('aicon catalog overview failed', e.code || e.message); }
+          /* Firestore 할당량 초과 등으로 내 기록을 못 읽어도 상품 목록은 보여 줍니다(degraded:true → 화면은 목록+재시도 안내).
+             Firestore SDK 가 재시도를 오래 물고 늘어질 수 있어 읽기도 짧게만 기다립니다. */
+          try {
+            const o = await raceShort(store.loadOverview(uid, { historyLimit: HISTORY_LIMIT }), CATALOG_RECONCILE_WAIT_MS);
+            if (o) ov = o; else degraded = true;
+          } catch (e) { degraded = true; console.error('aicon catalog overview failed', e.code || e.message); }
         }
         return res.status(200).json({
           ok: true, loggedIn: !!uid, degraded, configured: !!key, testMode: !!key && /^test_/.test(key),

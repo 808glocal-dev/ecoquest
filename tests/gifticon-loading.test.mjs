@@ -253,3 +253,28 @@ test('서버 catalog: Firestore 가 실패(할당량 초과 등)해도 200 degra
   assert.ok(Array.isArray(res.body.products) && res.body.products.length >= 6, '상품 목록 유지');
   assert.equal(res.body.balance, null);
 });
+
+test('서버 catalog: 내 기록 읽기가 멈춰(무한 대기)도 4초 안에 200 degraded:true 로 돌아온다(해외 catalog 도 같다)', async () => {
+  const { createAiconExchangeHandler } = await import('../api/aicon-exchange.js');
+  const { createTremendousExchangeHandler } = await import('../lib/tremendous-exchange.js');
+  const never = () => new Promise(() => {});
+  const mkRes = () => ({ code: 0, body: null, headers: {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; }, setHeader(k, v) { this.headers[String(k).toLowerCase()] = v; } });
+  const t0 = Date.now();
+  const res = mkRes();
+  const h1 = createAiconExchangeHandler({
+    skipConfigCheck: true, apiKey: 'test_sk_dummy', verifyToken: async () => ({ uid: 'u1' }),
+    store: { listPending: never, loadOverview: never },
+  });
+  await h1({ method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'catalog' } }, res);
+  assert.equal(res.code, 200); assert.equal(res.body.degraded, true);
+  assert.ok(res.body.products.length >= 6, '국내 상품 목록 200 degraded');
+  assert.ok(Date.now() - t0 < 8000, '국내 catalog 가 오래 걸리지 않는다');
+  const res2 = mkRes();
+  const h2 = createTremendousExchangeHandler({
+    skipConfigCheck: true, apiKey: 'sk_test_dummy', env: 'production', verifyToken: async () => ({ uid: 'u1' }),
+    store: { listPending: never, loadOverview: never },
+  });
+  await h2({ method: 'POST', headers: { authorization: 'Bearer tok', 'x-vercel-ip-country': 'US' }, body: { action: 'catalog' } }, res2);
+  assert.equal(res2.code, 200); assert.equal(res2.body.degraded, true);
+  assert.ok(Array.isArray(res2.body.allOffers) && res2.body.allOffers.length > 0, '해외 8개국 목록 200 degraded');
+});

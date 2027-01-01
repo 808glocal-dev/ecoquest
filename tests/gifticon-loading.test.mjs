@@ -204,3 +204,52 @@ test('CORS 동작: OPTIONS(preflight) 에 Origin 을 되돌려 주고, 허용 �
   await handler({ method: 'OPTIONS', headers: { origin: 'https://evil.example' } }, bad);
   assert.equal(bad.headers['access-control-allow-origin'], undefined, '허용 밖 출처는 ACAO 없음');
 });
+
+/* ── 2027-01-01 버그 수정(1.3.0): 자동 번역 차단 · degraded 목록 · 서버 방어 ── */
+test('자동 번역 차단: game/index.html 이 notranslate(translate="no" + google meta)이고, gifticon.js?v=4 를 부른다', () => {
+  const html = read('../game/index.html');
+  assert.ok(/<html[^>]*lang="ko"[^>]*translate="no"/.test(html), 'html translate="no"');
+  assert.ok(/<html[^>]*class="notranslate"|<html[^>]*notranslate/.test(html), 'html notranslate');
+  assert.ok(html.includes('<meta name="google" content="notranslate">'), 'google notranslate meta');
+  const main = read('../game/main.js');
+  assert.ok(main.includes("from './gifticon.js?v=4'"), 'main.js gifticon.js v4');
+});
+
+test('화면(국내): 서버가 degraded(내 기록을 못 읽음)를 돌려주면 상품 목록은 보여 주고 [다시 불러오기] 를 둔다', SKIP, async () => {
+  const dom = new JSDOM('<div id="root"></div>');
+  const doc = dom.window.document; const root = doc.getElementById('root');
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonRes({ ...DOMESTIC_CATALOG, loggedIn: true, degraded: true, balance: null, usage: null });
+  try {
+    const { mountGiftExchange } = await import('../game/gifticon.js');
+    const ui = mountGiftExchange(root, {
+      ...helpers(doc), getLang: () => 'ko', notify: () => {},
+      getSession: () => ({ user: { uid: 'u1', getIdToken: async () => 'tok' } }),
+      fetchProfile: async () => {}, ensureGuestSession: async () => {},
+    });
+    await tick(60);
+    assert.equal(ui.state.loading, false);
+    assert.match(root.textContent, /다이소 모바일금액권/, '상품 목록은 그대로 보인다');
+    assert.match(root.textContent, /지금은 내 포인트를 불러오지 못했어요/, '솔직한 안내');
+    assert.ok([...root.querySelectorAll('button')].some((b) => b.textContent === '다시 불러오기'), '[다시 불러오기] 버튼');
+    assert.ok(![...root.querySelectorAll('button')].some((b) => b.textContent === '교환'), '교환 버튼은 잠겨 있다');
+  } finally { globalThis.fetch = prevFetch; dom.window.close(); }
+});
+
+test('서버 catalog: Firestore 가 실패(할당량 초과 등)해도 200 degraded:true + 상품 목록을 돌려준다', async () => {
+  const { createAiconExchangeHandler } = await import('../api/aicon-exchange.js');
+  const handler = createAiconExchangeHandler({
+    skipConfigCheck: true, apiKey: 'test_sk_dummy', verifyToken: async () => ({ uid: 'u1' }),
+    store: {
+      listPending: async () => [],
+      loadOverview: async () => { throw Object.assign(Error('Quota exceeded.'), { code: 8 }); },
+    },
+  });
+  const res = { code: 0, body: null, headers: {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; }, setHeader(k, v) { this.headers[String(k).toLowerCase()] = v; } };
+  await handler({ method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'catalog' } }, res);
+  assert.equal(res.code, 200, '상품 목록은 즉시 200');
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.degraded, true);
+  assert.ok(Array.isArray(res.body.products) && res.body.products.length >= 6, '상품 목록 유지');
+  assert.equal(res.body.balance, null);
+});

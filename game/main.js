@@ -18,7 +18,7 @@ import {AD_REWARD,SHOP_ITEMS,adRewardAvailable,isAdPlaying,onAdPlayingChange,get
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
 import {mountStepsPanel,STEP_REWARD,initHealthAutoSync} from './steps-reward.js?v=4';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
-import {mountGiftExchange} from './gifticon.js?v=3';
+import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

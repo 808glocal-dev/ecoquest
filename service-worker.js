@@ -36,7 +36,8 @@
 // 2027-01-01: 뽀송별 1.1.0 A안 — Forest·토스 미니멀 UI 리뉴얼(밝은 하늘·프로스티드 화이트 글래스·숲녹색 CTA·플로팅 독·바텀시트) + 흑자 단가(광고 1회 2P·미션 2P·걸음 1/2P·초대 3P) — main.js v72, style.css v33, engine.js v28, ad-reward.js v4(같은 주소), steps-reward.js v1(같은 주소), invite.js v1(같은 주소), CACHE v75.
 // 2027-01-01: 뽀송별 1.2.0 — 팀 걷기(최대 5명 합산·10k~50k 구간 +1P·광고 2배·박수) + 건강 앱 자동 연동 브리지(HealthKit·Health Connect, NATIVE-SETUP.md) + 자동 수확 자석 흡입·' +1' 수거 피드백 + 기프티콘 로딩 멈춤 수정(토큰 3.5초 타임아웃·finally) — main.js v74, style.css v34, engine.js v29, trash.js v4, gifticon.js v3, i18n.js v50, steps-reward.js v2, team-steps.js v1, steps-health.js v1, CACHE v76.
 // 2027-01-01: 뽀송별 1.2.0 — 팀 걷기 정원 5명 → 50명 + 모임 이름 직접 짓기(만들 때 2~20자·빈 값이면 '우리 걷기 모임')·방장 이름 수정(team_rename) + 팀원 걸음 수 내림차순 정렬·목록 스크롤 — main.js v75, style.css v35, i18n.js v51, steps-reward.js v4, team-steps.js v2, CACHE v77.
-const CACHE = 'pposong-live-v77-20270101-20270101';
+// 2027-01-01: 기프티콘 교환 버그 수정 — Chrome 자동 번역 차단(notranslate) + 언어 판정을 앱 언어 우선으로 + gifticon.js?v=4(목록 하드 데드라인·서버 degraded 대응·외부조회 대기 2.5초) — main.js v76, gifticon.js v4, CACHE v78.
+const CACHE = 'pposong-live-v78-20270101-20270101';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

@@ -584,7 +584,7 @@ test('화면: gifticon.js — 상품·포인트를 그리고, 교환 → 확인 
   try {
     const { mountGiftExchange } = await import('../game/gifticon.js');
     mountGiftExchange(root, {
-      makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: (m) => notices.push(m),
+      getLang: () => 'ko', makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: (m) => notices.push(m),
       getSession: () => ({ user: { uid: 'u1', getIdToken: async () => 'tok-123' } }),
       fetchProfile: async () => {}, ensureGuestSession: async () => {},
     });
@@ -632,7 +632,7 @@ test('화면: gifticon.js — 발급이 실패하면(환불) 서버 안내를 �
   try {
     const { mountGiftExchange } = await import('../game/gifticon.js');
     mountGiftExchange(root, {
-      makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: (m) => notices.push(m),
+      getLang: () => 'ko', makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: (m) => notices.push(m),
       getSession: () => ({ user: { uid: 'u1', getIdToken: async () => 'tok' } }), fetchProfile: async () => {}, ensureGuestSession: async () => {},
     });
     await tick();
@@ -653,7 +653,7 @@ test('화면: gifticon.js — 설정 전(configured:false)이면 상품마다 �
   globalThis.fetch = async () => jsonRes({ ...CATALOG, configured: false, testMode: false });
   try {
     const { mountGiftExchange } = await import('../game/gifticon.js');
-    mountGiftExchange(root, { makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: () => {}, getSession: () => ({ user: null }), fetchProfile: async () => {}, ensureGuestSession: async () => {} });
+    mountGiftExchange(root, { getLang: () => 'ko', makeElement: mkEl, makeButton: mkBtn, makeParagraph: (t, c = 'note') => mkEl('p', c, t), notify: () => {}, getSession: () => ({ user: null }), fetchProfile: async () => {}, ensureGuestSession: async () => {} });
     await tick();
     assert.match(root.textContent, /지금은 기프티콘 교환을 준비하고 있어요/);
     assert.ok(![...root.querySelectorAll('button')].some((b) => b.textContent === '교환'), '교환 버튼이 열리지 않는다');

@@ -14,7 +14,9 @@
 export const GIFT_EXCHANGE = Object.freeze({
   apiUrl: 'https://eco-quest.kr/api/aicon-exchange',
   globalApiUrl: 'https://eco-quest.kr/api/tremendous-exchange',
-  requestTimeoutMs: 30000,
+  requestTimeoutMs: 10000,
+  /* 2027-01-01(1.3.0 버그 수정): 목록 요청은 이 시간 안에 반드시 끝냅니다(그 뒤에는 [다시 불러오기] 를 보여 줌). */
+  catalogDeadlineMs: 15000,
   /* 2027-01-01(1.2.0): iOS 1.0.8 에서 '기프티콘 목록을 불러오고 있어요…' 에서 멈추던 버그 —
      Firebase 토큰 갱신(getIdToken)이 WKWebView 안에서 끝나지 않으면 요청 자체가 시작되지 않았습니다.
      토큰은 최대 3.5초만 기다리고, 늦거나 실패하면 토큰 없이 catalog 를 진행합니다(서버가 비로그인 목록을 돌려줌). */
@@ -23,13 +25,19 @@ export const GIFT_EXCHANGE = Object.freeze({
   retryDelayMs: 400,
 });
 
-/* 지금 화면 언어 — i18n 이 <html lang> 을 ko|en 으로 맞춰 둡니다(game/i18n.js applyLanguage).
-   점검에서는 deps.getLang 으로 바꿔 끼울 수 있습니다. */
+/* 지금 화면 언어 — i18n 의 실제 언어 상태를 먼저 읽습니다.
+   Chrome/Google 자동 번역이 <html lang> 을 바꿔 놓아도(2027-01-01 사용자 신고: 한국어 화면에서 해외 기프트카드가 열림)
+   여기서는 <html lang> 을 마지막에만 보고, deps.getLang() → 앱 언어 저장값(pposong.lang.v1) → 주소 ?lang= → 기기 언어 순으로
+i18n.js 의 detectInitial 과 같은 규칙으로 고릅니다. */
 function currentLang(deps) {
   try {
-    if (deps && typeof deps.getLang === 'function') return deps.getLang() === 'en' ? 'en' : 'ko';
-    const l = String((typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('lang')) || '').toLowerCase();
-    return l.startsWith('en') ? 'en' : 'ko';
+    if (deps && typeof deps.getLang === 'function') { const g = deps.getLang(); if (g === 'en' || g === 'ko') return g; }
+  } catch (e) { /* 아래로 */ }
+  try { const saved = localStorage.getItem('pposong.lang.v1'); if (saved === 'en' || saved === 'ko') return saved; } catch (e) { /* 아래로 */ }
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'ko') return q; } catch (e) { /* 아래로 */ }
+  try {
+    const primary = (navigator.languages && navigator.languages[0]) || navigator.language || 'ko';
+    return String(primary).toLowerCase().startsWith('ko') ? 'ko' : 'en';
   } catch (e) { return 'ko'; }
 }
 
@@ -70,6 +78,14 @@ function withTimeout(promise, ms, fallback = null) {
     const finish = (v) => { if (done) return; done = true; clearTimeout(timer); resolve(v); };
     const timer = setTimeout(() => finish(fallback), Math.max(1, Number(ms) || 1));
     Promise.resolve(promise).then((v) => finish(v), () => finish(fallback));
+  });
+}
+/* 전체 데드라인 — 이 시간 안에 끝나지 않으면 TIMEOUT 오류로 끊습니다(거부는 그대로 전달). */
+function withDeadline(promise, ms) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => { if (!done) { done = true; reject(Object.assign(new Error('응답이 오지 않아요.'), { code: 'TIMEOUT' })); } }, Math.max(1, Number(ms) || 1));
+    Promise.resolve(promise).then((v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } }, (e) => { if (!done) { done = true; clearTimeout(timer); reject(e); } });
   });
 }
 /* Firebase 토큰 얻기 — 짧게만 기다립니다(멈춘 토큰 갱신에 화면이 갇히지 않게). 실패·시간 초과면 빈 문자열. */
@@ -170,6 +186,7 @@ export function mountGiftExchange(container, deps = {}) {
 
   function blockReason(d, p) {
     if (!d.configured) return '준비 중';
+    if (d.degraded) return '잠시 뒤 다시';
     if (!d.loggedIn) return '기록 필요';
     const u = d.usage || { dayCount: 0, monthCount: 0, monthPoints: 0 };
     if (u.dayCount >= d.limits.dailyMax) return '오늘 한도 초과';
@@ -213,7 +230,11 @@ export function mountGiftExchange(container, deps = {}) {
 
     if (state.result) container.append(giftCard(state.result, { fresh: true }));
 
-    container.append(mk('div', 'metric', d.loggedIn ? `내 포인트 ${fmtP(d.balance)}` : '기록을 준비하고 있어요…'));
+    container.append(mk('div', 'metric', (d.loggedIn && !d.degraded) ? `내 포인트 ${fmtP(d.balance)}` : (d.degraded ? '내 포인트를 불러오지 못했어요' : '기록을 준비하고 있어요…')));
+    if (d.degraded) {
+      container.append(mkP('지금은 내 포인트를 불러오지 못했어요. 상품 목록만 먼저 보여 드려요. 잠시 뒤 다시 불러와 주세요.'));
+      container.append(mkBtn('다시 불러오기', load, { className: 'primary' }));
+    }
     if (d.loggedIn && d.usage) {
       const u = d.usage;
       container.append(mkP(`오늘 ${u.dayCount}/${d.limits.dailyMax}건, 이번 달 ${u.monthCount}/${d.limits.monthlyMax}건, 이번 달 ${fmtNum(u.monthPoints)}/${fmtNum(d.limits.monthlyMaxPoints)}P`));
@@ -273,7 +294,7 @@ export function mountGiftExchange(container, deps = {}) {
     state.loading = true;
     render();
     try {
-      const d = await loadGiftCatalog(currentUser());
+      const d = await withDeadline(loadGiftCatalog(currentUser()), GIFT_EXCHANGE.catalogDeadlineMs);
       state.data = d; state.loadError = '';
     } catch (e) {
       state.loadError = (e && e.code === 'NETWORK') ? '연결이 잠시 끊겼어요. 다시 불러와 주세요.'
@@ -360,6 +381,7 @@ export function mountGlobalGiftExchange(container, deps = {}) {
   }
   function blockReason(d, o) {
     if (!d.configured) return L('준비 중', 'Coming soon');
+    if (d.degraded) return L('잠시 뒤 다시', 'Try again shortly');
     if (!availability(d).can) return L('아직 교환할 수 없어요', 'Not available yet');
     if (!d.loggedIn) return L('기록 필요', 'Sign in first');
     const u = d.usage || {}, l = d.limits || {};
@@ -426,7 +448,11 @@ export function mountGlobalGiftExchange(container, deps = {}) {
 
     if (state.result) container.append(recordCard(state.result, { fresh: true }));
 
-    container.append(mk('div', 'metric', d.loggedIn ? `${L('내 포인트', 'My points')} ${fmtP(d.balance)}` : L('기록을 준비하고 있어요…', 'Preparing your record…')));
+    container.append(mk('div', 'metric', (d.loggedIn && !d.degraded) ? `${L('내 포인트', 'My points')} ${fmtP(d.balance)}` : (d.degraded ? L('내 포인트를 불러오지 못했어요', 'Could not load your points') : L('기록을 준비하고 있어요…', 'Preparing your record…'))));
+    if (d.degraded) {
+      container.append(mkP(L('지금은 내 포인트를 불러오지 못했어요. 상품 목록만 먼저 보여 드려요. 잠시 뒤 다시 불러와 주세요.', 'Could not load your points right now. Here are the gift cards first — please try again shortly.')));
+      container.append(mkBtn(L('다시 불러오기', 'Try again'), load, { className: 'primary' }));
+    }
     if (d.loggedIn && d.usage) {
       const u = d.usage, l = d.limits || {};
       const used = u.combinedMonthPoints != null ? Number(u.combinedMonthPoints) : Number(u.monthPoints || 0);
@@ -488,7 +514,7 @@ export function mountGlobalGiftExchange(container, deps = {}) {
     state.loading = true;
     render();
     try {
-      const d = await loadGlobalCatalog(currentUser());
+      const d = await withDeadline(loadGlobalCatalog(currentUser()), GIFT_EXCHANGE.catalogDeadlineMs);
       state.data = d; state.loadError = '';
     } catch (e) {
       state.loadError = (e && e.code === 'NETWORK') ? L('연결이 잠시 끊겼어요. 다시 불러와 주세요.', 'The connection dropped for a moment. Please try again.')

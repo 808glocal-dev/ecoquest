@@ -33,6 +33,17 @@ import { EXCHANGE, PRODUCTS, publicProduct, findProduct } from '../lib/aicon-pro
 import { createTremendousExchangeHandler } from '../lib/tremendous-exchange.js';
 
 const AICON_TIMEOUT_MS = 15000;
+/* 2027-01-01(1.3.0 버그 수정): catalog 는 보류(pending) 교환 확인을 이만큼만 기다리고 상품 목록을 먼저 돌려줍니다.
+   외부 발급 조회가 느리거나 Firestore 할당량이 소진돼도 기프티콘 화면이 오래 멈추지 않게 합니다. */
+const CATALOG_RECONCILE_WAIT_MS = 2500;
+function raceShort(promise, ms) {
+  return new Promise((resolve) => {
+    let done = false;
+    const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, Math.max(1, Number(ms) || 1));
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    Promise.resolve(promise).then((v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } }, () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } });
+  });
+}
 const HISTORY_LIMIT = 20;
 const PENDING_CHECK_LIMIT = 5;
 const PENDING_MESSAGE = '발급 결과를 확인하고 있어요. 잠시 뒤 교환 내역에서 다시 확인해 주세요.';
@@ -414,10 +425,16 @@ export function createAiconExchangeHandler(deps = {}) {
       /* ── ① catalog: 상품 목록 · 내 포인트 · 사용량 · 최근 교환 ── */
       if (action === 'catalog') {
         const key = apiKeyNow();
-        if (uid) { try { await reconcilePending(store, getAicon(), uid, day, nowMs, 2); } catch (e) { console.warn('aicon reconcile skipped', e.message); } }
-        const ov = uid ? await store.loadOverview(uid, { historyLimit: HISTORY_LIMIT }) : null;
+        let ov = null, degraded = false;
+        if (uid) {
+          /* 보류 교환 확인은 짧게만 기다립니다. 실패·지연돼도 상품 목록은 그대로 나갑니다. */
+          const rec = reconcilePending(store, getAicon(), uid, day, nowMs, 2).catch((e) => { console.warn('aicon reconcile skipped', e.message); return null; });
+          await raceShort(rec, CATALOG_RECONCILE_WAIT_MS);
+          /* Firestore 할당량 초과 등으로 내 기록을 못 읽어도 상품 목록은 보여 줍니다(degraded:true → 화면은 목록+재시도 안내). */
+          try { ov = await store.loadOverview(uid, { historyLimit: HISTORY_LIMIT }); } catch (e) { degraded = true; console.error('aicon catalog overview failed', e.code || e.message); }
+        }
         return res.status(200).json({
-          ok: true, loggedIn: !!uid, configured: !!key, testMode: !!key && /^test_/.test(key),
+          ok: true, loggedIn: !!uid, degraded, configured: !!key, testMode: !!key && /^test_/.test(key),
           pointValueKrw: EXCHANGE.pointValueKrw,
           limits: { dailyMax: EXCHANGE.dailyMax, monthlyMax: EXCHANGE.monthlyMax, monthlyMaxPoints: EXCHANGE.monthlyMaxPoints },
           balance: ov ? ov.balance : null,

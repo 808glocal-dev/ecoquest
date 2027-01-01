@@ -207,22 +207,32 @@ test('한국어 화면 — 기존 국내 교환(aicon·다이소) 그대로', SK
   } finally { globalThis.fetch = prevFetch; dom.window.close(); }
 });
 
-test('언어 판단 — deps.getLang 이 없으면 <html lang> 을 읽는다(i18n 이 맞춰 둔 값)', SKIP, async () => {
+test('언어 판단 — 앱 언어(저장값)를 먼저 읽고, Chrome 자동 번역으로 오염된 <html lang> 에 속지 않는다', SKIP, async () => {
   const dom = new JSDOM('<div id="root"></div>');
   const doc = dom.window.document; doc.documentElement.setAttribute('lang', 'en');
   const root = doc.getElementById('root');
   const h = helpers(doc);
   const calls = []; const prevFetch = globalThis.fetch; const prevDoc = globalThis.document;
   globalThis.document = doc;
+  const saved = { v: 'ko' };
+  const prevLs = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  globalThis.localStorage = { getItem: (k) => (k === 'pposong.lang.v1' ? saved.v : null), setItem: () => {} };
   globalThis.fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return jsonRes(GLOBAL_CATALOG); };
   try {
     const { mountGiftExchange } = await import('../game/gifticon.js');
+    /* 앱 언어가 한국어인데 <html lang> 만 'en'(자동 번역 오염) → 국내 화면이어야 한다 */
     mountGiftExchange(root, { ...h, notify: () => {}, getSession: () => ({ user: null }), fetchProfile: async () => {}, ensureGuestSession: async () => {} });
     await tick();
-    assert.equal(calls[0].url, 'https://eco-quest.kr/api/tremendous-exchange', '<html lang="en"> 이면 해외 화면');
-    doc.documentElement.setAttribute('lang', 'ko'); calls.length = 0;
+    assert.equal(calls[0].url, 'https://eco-quest.kr/api/aicon-exchange', '앱 언어 ko + 오염된 html lang=en 이어도 국내 화면');
+    /* 앱 언어가 English → 해외 화면 */
+    saved.v = 'en'; calls.length = 0;
     mountGiftExchange(root, { ...h, notify: () => {}, getSession: () => ({ user: null }), fetchProfile: async () => {}, ensureGuestSession: async () => {} });
     await tick();
-    assert.equal(calls[0].url, 'https://eco-quest.kr/api/aicon-exchange', '<html lang="ko"> 이면 국내 화면');
-  } finally { globalThis.fetch = prevFetch; if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; dom.window.close(); }
+    assert.equal(calls[0].url, 'https://eco-quest.kr/api/tremendous-exchange', '앱 언어 en 이면 해외 화면');
+    /* deps.getLang 이 있으면 그것이 최우선(저장값·html lang 보다 먼저) */
+    saved.v = 'en'; calls.length = 0;
+    mountGiftExchange(root, { ...h, getLang: () => 'ko', notify: () => {}, getSession: () => ({ user: null }), fetchProfile: async () => {}, ensureGuestSession: async () => {} });
+    await tick();
+    assert.equal(calls[0].url, 'https://eco-quest.kr/api/aicon-exchange', 'deps.getLang ko 가 최우선');
+  } finally { globalThis.fetch = prevFetch; if (prevLs) Object.defineProperty(globalThis, 'localStorage', prevLs); else delete globalThis.localStorage; if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; dom.window.close(); }
 });

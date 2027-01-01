@@ -47,7 +47,8 @@
 // 2027-01-02: 뽀송별 1.6.3 — 구름 날개 비행 높이·날갯짓·솜구름 잔상 상향(서 있기 0.56·이동 0.82 둥둥) + 상단 HUD 정리(1행 브랜드·CO₂·EN·👤 36px 원형 정렬, 2행 우주로·내 집·자동 수확 36px) — main.js v83, style.css v42, engine.js v35, i18n.js v55, CACHE v86.
 // 2027-01-02: 뽀송별 1.6.4 — 상단 2행 #landBar 버튼(우주로·내 집·자동 수확)을 글자 없는 36×36 완전 원형 아이콘(🪐·🏡·⏳)으로 축소(aria-label·title 유지, 자동 수확 켜짐은 accent 강조) — main.js v84, style.css v43, CACHE v87.
 // 2027-01-02: 뽀송별 1.6.5 — 다른 여행자 구름 날개도 나와 똑같이 둥둥(hoverY)·날갯짓·이동 시 솜구름 잔상(#87741) + 자석 배낭·황금 에코백 20개 한도가 huntOf 기본 10으로 잘리던 버그 수정(#87751/#87768) — main.js v85, engine.js v36, trash.js v7, CACHE v88.
-const CACHE = 'pposong-live-v88-20270102-20270102';
+// 2027-01-02: 뽀송별 1.7.0 — 별마다 큰 3D 상점(쓰레기 보유 재고 bag.trashStock · 한 바퀴 완주 후에도 안 사라짐) + 쓰레기로 가구 21종(총 30종)·제작 재료 7종 교환 + 내 집 꾸밈 슬롯 12곳 + 걷기 기본 5.0 m/s·꾹 눌러 손가락 따라 걷기 — main.js v86, style.css v44, engine.js v37, items.js v13, trash.js v8, cozy-house.js v4, i18n.js v56, CACHE v89.
+const CACHE = 'pposong-live-v89-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

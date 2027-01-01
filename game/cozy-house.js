@@ -9,9 +9,9 @@
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
-import { COLLECT, DECOR, findDecor, normCozy } from './items.js?v=12';
+import { COLLECT, DECOR, findDecor, normCozy, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=13';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=54';
+import { getLang } from './i18n.js?v=56';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
@@ -26,7 +26,9 @@ export const COZY_FOOD = Object.freeze([
 ]);
 export function cozyFood(id) { return COZY_FOOD.find((f) => f.id === id) || null; }
 
-/* ── 꾸밈 슬롯 6곳 (무대 % 좌표, anchor = 소품 바닥 가운데) ─────────────── */
+/* ── 꾸밈 슬롯 12곳 (무대 % 좌표, anchor = 소품 바닥 가운데) ───────────────
+   1.7.0: 가구가 30종으로 늘어나 방 안을 더 풍성하게 꾸밀 수 있도록 슬롯을 6 → 12곳으로 확장했습니다.
+   앞 6곳(S0~S5)은 기존 자리 그대로, 뒤 6곳은 벽 선반·벽걸이·창가·앞줄 가장자리 자리입니다. */
 export const COZY_SLOTS = Object.freeze([
   { id: 'S0', x: 22, y: 77, scale: 0.86 },
   { id: 'S1', x: 76, y: 77, scale: 0.86 },
@@ -34,12 +36,18 @@ export const COZY_SLOTS = Object.freeze([
   { id: 'S3', x: 68, y: 63, scale: 0.74 },
   { id: 'S4', x: 30, y: 91, scale: 1.00 },
   { id: 'S5', x: 70, y: 91, scale: 1.00 },
+  { id: 'S6', x: 84, y: 44, scale: 0.80 },
+  { id: 'S7', x: 58, y: 34, scale: 0.74 },
+  { id: 'S8', x: 20, y: 44, scale: 0.78 },
+  { id: 'S9', x: 87, y: 61, scale: 0.70 },
+  { id: 'S10', x: 10, y: 74, scale: 0.70 },
+  { id: 'S11', x: 91, y: 74, scale: 0.70 },
 ]);
 /* 스프라이트 가로 크기(무대 가로 기준 %, scale 1.0). 세로는 SVG viewBox 비율대로 자동. */
-export const COZY_SPRITE_W = Object.freeze({ rug: 34, lamp: 22, chair: 24, plant: 21 });
+export const COZY_SPRITE_W = Object.freeze({ rug: 34, lamp: 22, chair: 24, plant: 21, small: 17, shelf: 19, table: 24, wall: 17, cushion: 18, sofa: 28, tank: 23 });
 export const COZY_BUNNY = Object.freeze({ x: 50, y: 86, w: 19.5 });
 export const COZY_BUBBLE = Object.freeze({ x: 50, y: 61 });
-export const COZY_MAX_DECOR = 6;
+export const COZY_MAX_DECOR = COZY_SLOTS.length;
 
 /* ── 츠키 감성 랜덤 대사 ────────────────────────────────────────────────── */
 export const COZY_LINES = Object.freeze({
@@ -195,12 +203,223 @@ export const SPRITE = {
     <rect x="20" y="76" width="50" height="11" rx="5" fill="#a5dbe7"/>
     <path d="M25 97 q10 -6 20 0 q10 6 20 0" stroke="#eef9fc" stroke-width="3" fill="none" stroke-linecap="round"/>
   </svg>`,
+  /* ── 1.7.0 별 상점 가구 21종 스프라이트 ── */
+  'monstera-pot': () => `<svg viewBox="0 0 110 140">
+    <ellipse cx="55" cy="133" rx="27" ry="6" fill="rgba(40,25,15,.18)"/>
+    <path d="M55 106 c1 -30 -2 -48 2 -70" stroke="#4f9b6b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M57 72 c-26 -2 -36 -20 -34 -38 c20 0 34 14 34 38z" fill="#4f9b6b"/>
+    <path d="M57 62 c25 -6 35 -24 33 -42 c-21 2 -34 18 -33 42z" fill="#6cbb84"/>
+    <path d="M56 92 c-20 0 -29 -13 -28 -27 c17 0 27 11 28 27z" fill="#7cc990"/>
+    <path d="M56 86 c20 -2 29 -14 28 -27 c-16 1 -27 11 -28 27z" fill="#5aa877"/>
+    <path d="M30 82 l50 0 l-6 41 a7 7 0 0 1 -7 6 l-24 0 a7 7 0 0 1 -7 -6z" fill="#d8966a"/>
+    <rect x="26" y="76" width="58" height="12" rx="6" fill="#e7ac84"/>
+    <ellipse cx="55" cy="82" rx="20" ry="4" fill="#8a5f46"/>
+  </svg>`,
+  'moss-terrarium': () => `<svg viewBox="0 0 100 100">
+    <ellipse cx="50" cy="91" rx="27" ry="5" fill="rgba(40,25,15,.18)"/>
+    <path d="M28 38 h44 v35 a14 14 0 0 1 -14 14 h-16 a14 14 0 0 1 -14 -14z" fill="#dff3f1" opacity=".82"/>
+    <path d="M28 38 h44 v35 a14 14 0 0 1 -14 14 h-16 a14 14 0 0 1 -14 -14z" fill="none" stroke="#a9d2d1" stroke-width="2.5"/>
+    <rect x="36" y="29" width="28" height="11" rx="5" fill="#c49a6c"/>
+    <ellipse cx="42" cy="76" rx="16" ry="12" fill="#74b987"/>
+    <ellipse cx="60" cy="78" rx="15" ry="11" fill="#95d09a"/>
+    <ellipse cx="51" cy="68" rx="12" ry="10" fill="#5ea677"/>
+    <circle cx="42" cy="72" r="3" fill="#ffe39a"/><circle cx="61" cy="73" r="2.5" fill="#ffd1dc"/>
+    <path d="M50 79 q2 -9 7 -12 q1 8 -7 12z" fill="#f4e2c2"/>
+  </svg>`,
+  'wood-bookshelf': () => `<svg viewBox="0 0 100 140">
+    <ellipse cx="50" cy="133" rx="35" ry="6" fill="rgba(40,25,15,.18)"/>
+    <rect x="13" y="14" width="74" height="114" rx="8" fill="#c89d78"/>
+    <rect x="19" y="20" width="62" height="31" rx="4" fill="#f5e7d2"/>
+    <rect x="19" y="57" width="62" height="31" rx="4" fill="#f5e7d2"/>
+    <rect x="19" y="94" width="62" height="28" rx="4" fill="#f5e7d2"/>
+    <rect x="24" y="27" width="8" height="24" fill="#e47c6a"/><rect x="34" y="24" width="9" height="27" fill="#6aa6d8"/><rect x="45" y="29" width="8" height="22" fill="#f0c15b"/><rect x="55" y="26" width="10" height="25" fill="#7cc48d"/>
+    <rect x="23" y="68" width="9" height="20" fill="#b493d8"/><rect x="34" y="65" width="8" height="23" fill="#f19b8b"/><rect x="44" y="70" width="10" height="18" fill="#6ab5a5"/>
+    <circle cx="72" cy="31" r="7" fill="#8dc99a"/><rect x="69" y="36" width="6" height="8" rx="2" fill="#d9966a"/>
+    <rect x="24" y="101" width="46" height="8" rx="3" fill="#d9b38d"/><circle cx="70" cy="104" r="7" fill="#f5d277"/>
+  </svg>`,
+  'shell-lamp': () => `<svg viewBox="0 0 100 150">
+    <defs><radialGradient id="gl-shell"><stop offset="0" stop-color="#ffe7c2" stop-opacity=".8"/><stop offset="1" stop-color="#ffe7c2" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="50" cy="143" rx="23" ry="5" fill="rgba(40,25,15,.18)"/>
+    <circle cx="50" cy="52" r="42" fill="url(#gl-shell)"/>
+    <rect x="46" y="76" width="8" height="62" rx="4" fill="#c9a78f"/>
+    <rect x="31" y="136" width="38" height="8" rx="4" fill="#b28d77"/>
+    <path d="M50 24 c24 10 34 34 26 54 h-52 c-8 -20 2 -44 26 -54z" fill="#f7c8cf"/>
+    <path d="M50 28 v50 M31 39 l8 39 M69 39 l-8 39 M22 52 l10 26 M78 52 l-10 26" stroke="#e79aa9" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="79" rx="27" ry="6" fill="#ffeed2"/>
+    <circle cx="50" cy="70" r="8" fill="#fff3d6" opacity=".9"/>
+  </svg>`,
+  'coral-tank': () => `<svg viewBox="0 0 130 120">
+    <ellipse cx="65" cy="112" rx="44" ry="6" fill="rgba(40,25,15,.18)"/>
+    <rect x="22" y="26" width="86" height="72" rx="14" fill="#cdeef7" opacity=".85"/>
+    <rect x="22" y="26" width="86" height="72" rx="14" fill="none" stroke="#8fc9dd" stroke-width="3"/>
+    <path d="M24 72 q16 -7 32 0 t32 0 t20 -2 v18 a12 12 0 0 1 -12 12 h-60 a12 12 0 0 1 -12 -12z" fill="#7cc7e3" opacity=".7"/>
+    <path d="M46 86 c-2 -15 -9 -22 -13 -28 c5 -2 9 0 11 5 c-1 -9 -1 -15 3 -22 c4 6 5 15 4 24 c4 -7 10 -9 15 -8 c-3 9 -9 17 -14 23z" fill="#f29aa9"/>
+    <path d="M74 86 c2 -12 5 -21 11 -27 c4 4 3 10 1 15 c5 -5 11 -5 16 -2 c-5 7 -13 11 -22 14z" fill="#ffb6c1"/>
+    <path d="M64 84 q3 -9 8 -4 q3 5 8 1 q2 6 -5 7 h-7 q-5 -1 -4 -4z" fill="#f5a65b"/>
+    <circle cx="70" cy="80" r="1.5" fill="#3b3b48"/><circle cx="88" cy="54" r="2.5" fill="#fff" opacity=".8"/><circle cx="96" cy="44" r="1.8" fill="#fff" opacity=".8"/>
+    <rect x="18" y="96" width="94" height="11" rx="4" fill="#9a775e"/>
+    <rect x="24" y="103" width="8" height="10" rx="3" fill="#7f614e"/><rect x="98" y="103" width="8" height="10" rx="3" fill="#7f614e"/>
+  </svg>`,
+  'wave-rug': () => `<svg viewBox="0 0 160 60">
+    <ellipse cx="80" cy="32" rx="76" ry="25" fill="#4d9fca"/>
+    <ellipse cx="80" cy="29" rx="76" ry="24" fill="#6dc1e0"/>
+    <path d="M14 29 q14 -10 28 0 t28 0 t28 0 t28 0 t18 -2" stroke="#e8fbff" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M22 40 q12 -7 24 0 t24 0 t24 0 t24 0" stroke="#bfeaf7" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="42" cy="22" r="4" fill="#fff" opacity=".8"/><circle cx="104" cy="21" r="3" fill="#fff" opacity=".8"/>
+  </svg>`,
+  'cloud-cushion': () => `<svg viewBox="0 0 110 100">
+    <ellipse cx="55" cy="91" rx="35" ry="6" fill="rgba(40,25,15,.16)"/>
+    <g fill="#fdfdff"><circle cx="31" cy="62" r="20"/><circle cx="55" cy="48" r="25"/><circle cx="80" cy="62" r="20"/><rect x="24" y="60" width="62" height="24" rx="12"/></g>
+    <path d="M33 53 q9 -8 19 -4 M58 52 q10 -5 19 3" stroke="#d9e2f0" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M42 68 q5 5 10 0 q5 5 10 0" stroke="#9aa9bf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <circle cx="42" cy="66" r="1.8" fill="#7b8ba2"/><circle cx="65" cy="66" r="1.8" fill="#7b8ba2"/>
+    <path d="M30 84 l-3 7 M80 84 l3 7 M55 86 v6" stroke="#e7c78f" stroke-width="3" stroke-linecap="round"/>
+  </svg>`,
+  'wind-chime': () => `<svg viewBox="0 0 90 140">
+    <path d="M45 4 v24" stroke="#b8a48f" stroke-width="2.4"/>
+    <ellipse cx="45" cy="31" rx="23" ry="7" fill="#d7b58e"/>
+    <ellipse cx="45" cy="29" rx="22" ry="5" fill="#ecd0aa"/>
+    <path d="M33 36 v34 M45 38 v46 M57 36 v38" stroke="#c9a979" stroke-width="2"/>
+    <rect x="29" y="70" width="8" height="34" rx="4" fill="#9ec9d8"/><rect x="41" y="84" width="8" height="38" rx="4" fill="#c7b0e3"/><rect x="53" y="74" width="8" height="34" rx="4" fill="#f3c98e"/>
+    <circle cx="45" cy="66" r="5" fill="#fff2c2"/><path d="M45 86 v30" stroke="#d9c3a1" stroke-width="1.6"/>
+    <path d="M37 118 h16 l-3 12 h-10z" fill="#f5d98f"/>
+  </svg>`,
+  'sky-curtain': () => `<svg viewBox="0 0 110 150">
+    <rect x="8" y="12" width="94" height="7" rx="3.5" fill="#b38d6d"/>
+    <path d="M14 22 h38 c-3 28 4 48 10 66 c-14 14 -34 14 -48 0 c6 -18 13 -38 0 -66z" fill="#e4f0ff"/>
+    <path d="M58 22 h38 c-13 28 -6 48 0 66 c-14 14 -34 14 -48 0 c6 -18 13 -38 10 -66z" fill="#d2e6fb"/>
+    <path d="M24 30 q8 24 4 52 M88 30 q-8 24 -4 52" stroke="#b5d2f0" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g fill="#fff3b0"><path d="M34 42l1.8 3.8 4 .6-3 2.7.7 4-3.5-2-3.5 2 .7-4-3-2.7 4-.6z"/><path d="M70 52l1.5 3.2 3.4.5-2.5 2.3.6 3.4-3-1.7-3 1.7.6-3.4-2.5-2.3 3.4-.5z"/></g>
+    <path d="M18 92 q14 8 28 0 M64 92 q14 8 28 0" stroke="#f5d98f" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  'tea-table': () => `<svg viewBox="0 0 140 100">
+    <ellipse cx="70" cy="91" rx="45" ry="6" fill="rgba(40,25,15,.18)"/>
+    <path d="M27 55 h86 l-6 13 h-74z" fill="#c69a72"/>
+    <ellipse cx="70" cy="52" rx="49" ry="15" fill="#e4c39c"/>
+    <ellipse cx="70" cy="50" rx="45" ry="12" fill="#f0d5b3"/>
+    <rect x="34" y="64" width="9" height="27" rx="4" fill="#a77f5e"/><rect x="97" y="64" width="9" height="27" rx="4" fill="#a77f5e"/>
+    <path d="M84 44 c0 -13 7 -20 18 -20 c8 0 10 6 10 12 c0 8 -6 13 -13 13z" fill="#fbf3e4"/>
+    <path d="M112 32 q9 2 6 10 q-4 3 -9 0" stroke="#fbf3e4" stroke-width="4" fill="none"/>
+    <path d="M92 24 q4 -4 8 0" stroke="#e7d6bf" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="52" cy="43" r="10" fill="#d9e6cf"/><ellipse cx="52" cy="42" rx="6" ry="3" fill="#9db58e"/>
+    <path d="M52 30 q3 -4 6 -2" stroke="#e7d6bf" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  'wall-shelf': () => `<svg viewBox="0 0 120 90">
+    <path d="M10 54 h100 v10 h-100z" fill="#b98f6c"/>
+    <path d="M22 64 l0 12 M98 64 l0 12" stroke="#9c7657" stroke-width="6" stroke-linecap="round"/>
+    <rect x="27" y="22" width="22" height="32" rx="5" fill="#d9eef0" opacity=".85"/><rect x="27" y="22" width="22" height="32" rx="5" fill="none" stroke="#9ec8cd" stroke-width="2"/>
+    <circle cx="38" cy="42" r="8" fill="#7cc18c"/><circle cx="35" cy="36" r="4" fill="#94d2a0"/><rect x="34" y="18" width="8" height="6" rx="2" fill="#c49a6c"/>
+    <rect x="66" y="28" width="12" height="26" rx="4" fill="#fff4d4"/><path d="M72 18 q4 -5 0 -9 q-4 5 0 9z" fill="#ffd067"/>
+    <rect x="88" y="24" width="18" height="24" rx="3" fill="#f0e3cd" stroke="#b78f6c" stroke-width="2"/><circle cx="97" cy="36" r="4" fill="#e9a1ae"/>
+  </svg>`,
+  'fabric-sofa': () => `<svg viewBox="0 0 150 110">
+    <ellipse cx="75" cy="102" rx="58" ry="6" fill="rgba(40,25,15,.18)"/>
+    <rect x="18" y="34" width="114" height="48" rx="18" fill="#e8a48f"/>
+    <rect x="28" y="42" width="46" height="28" rx="10" fill="#f3c1ad"/><rect x="76" y="42" width="46" height="28" rx="10" fill="#f0b8a3"/>
+    <rect x="10" y="56" width="24" height="38" rx="11" fill="#dd937d"/><rect x="116" y="56" width="24" height="38" rx="11" fill="#dd937d"/>
+    <rect x="26" y="78" width="98" height="14" rx="7" fill="#cc856f"/>
+    <rect x="28" y="91" width="10" height="9" rx="4" fill="#8f6a55"/><rect x="112" y="91" width="10" height="9" rx="4" fill="#8f6a55"/>
+    <path d="M54 50 q6 4 12 0 q6 4 12 0" stroke="#d5856e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="92" cy="58" rx="14" ry="10" fill="#a9c9b2"/><path d="M82 58 q10 -5 20 0" stroke="#8eb19a" stroke-width="2" fill="none"/>
+  </svg>`,
+  'picnic-basket': () => `<svg viewBox="0 0 110 100">
+    <ellipse cx="55" cy="92" rx="34" ry="5" fill="rgba(40,25,15,.18)"/>
+    <path d="M24 46 q31 -58 62 0" fill="none" stroke="#b9875d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M20 46 h70 l-8 42 a6 6 0 0 1 -6 5 h-42 a6 6 0 0 1 -6 -5z" fill="#cf9f6f"/>
+    <path d="M24 58 h62 M26 70 h58 M29 81 h52" stroke="#ad7e54" stroke-width="2.2"/>
+    <path d="M20 46 h70 l-3 14 q-12 8 -24 0 q-10 8 -20 0 q-10 6 -18 0z" fill="#f0d8c2"/>
+    <rect x="42" y="24" width="10" height="26" rx="5" fill="#f7e3c0"/><rect x="50" y="22" width="10" height="28" rx="5" fill="#efc9a0"/>
+    <path d="M76 44 q4 -14 12 -18 q4 8 0 18z" fill="#e8896f"/><path d="M80 24 q3 -5 6 -3" stroke="#7cb886" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  'teacup-set': () => `<svg viewBox="0 0 120 90">
+    <ellipse cx="60" cy="82" rx="46" ry="6" fill="rgba(40,25,15,.18)"/>
+    <ellipse cx="60" cy="75" rx="41" ry="8" fill="#d9c2a0"/>
+    <ellipse cx="60" cy="72" rx="40" ry="7" fill="#f1dfc2"/>
+    <path d="M42 44 c0 -14 8 -22 22 -22 c13 0 20 8 20 20 c0 11 -8 18 -20 18 c-12 0 -22 -5 -22 -16z" fill="#fbf8ee"/>
+    <path d="M84 34 q11 3 7 13 q-5 4 -12 1" fill="none" stroke="#fbf8ee" stroke-width="5" stroke-linecap="round"/>
+    <path d="M50 26 q10 -8 22 0" fill="none" stroke="#9fc8b5" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="62" cy="17" r="4" fill="#9fc8b5"/>
+    <ellipse cx="26" cy="64" rx="12" ry="4" fill="#dbe8dd"/><path d="M16 50 h20 l-3 12 a5 5 0 0 1 -5 4 h-4 a5 5 0 0 1 -5 -4z" fill="#dbe8dd"/><ellipse cx="26" cy="50" rx="10" ry="3" fill="#7fae96"/>
+    <path d="M88 58 q-5 -8 -10 -4 q-3 4 2 7 M100 61 q4 -7 9 -4 q2 4 -2 6" stroke="#c5d6cf" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  'fruit-basket': () => `<svg viewBox="0 0 110 100">
+    <ellipse cx="55" cy="91" rx="35" ry="6" fill="rgba(40,25,15,.18)"/>
+    <circle cx="37" cy="42" r="15" fill="#ec7c6c"/><circle cx="33" cy="38" r="4" fill="#ffb0a1"/>
+    <circle cx="60" cy="36" r="16" fill="#f2a25c"/><circle cx="56" cy="31" r="4" fill="#ffd09b"/>
+    <circle cx="80" cy="44" r="13" fill="#e36b7e"/><circle cx="77" cy="40" r="3.5" fill="#ffa9b7"/>
+    <path d="M55 22 q8 -8 16 -4 q-4 8 -16 4z" fill="#7dbb80"/>
+    <path d="M20 50 h70 l-8 32 a7 7 0 0 1 -7 5 h-40 a7 7 0 0 1 -7 -5z" fill="#cfa071"/>
+    <path d="M24 62 h64 M28 74 h55" stroke="#aa7c55" stroke-width="2.4"/>
+    <rect x="18" y="46" width="74" height="10" rx="5" fill="#e0b488"/>
+  </svg>`,
+  'flower-vase': () => `<svg viewBox="0 0 90 130">
+    <ellipse cx="45" cy="122" rx="21" ry="5" fill="rgba(40,25,15,.18)"/>
+    <path d="M45 78 c-9 -16 -14 -24 -16 -38 M45 78 c5 -18 12 -26 14 -42 M45 78 c-2 -20 1 -34 0 -48" stroke="#5da878" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M33 55 c-9 -3 -12 -10 -12 -10 c7 -1 12 3 12 10z" fill="#7fcb95"/><path d="M57 48 c8 -4 11 -11 11 -11 c-7 -1 -12 3 -11 11z" fill="#68b984"/>
+    <circle cx="28" cy="32" r="9" fill="#f6a4b8"/><circle cx="28" cy="32" r="3.5" fill="#ffe27a"/>
+    <circle cx="60" cy="28" r="9" fill="#c6a9ef"/><circle cx="60" cy="28" r="3.5" fill="#ffe27a"/>
+    <circle cx="45" cy="22" r="10" fill="#ffd479"/><circle cx="45" cy="22" r="3.5" fill="#f19b62"/>
+    <path d="M32 78 h26 l5 26 c-2 11 -10 16 -18 16 c-8 0 -16 -5 -18 -16z" fill="#a8d6e2"/>
+    <path d="M28 78 h34" stroke="#d7f0f5" stroke-width="5" stroke-linecap="round"/>
+    <path d="M37 92 q8 6 16 0" stroke="#effafd" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  'arch-lamp': () => `<svg viewBox="0 0 100 150">
+    <defs><radialGradient id="gl-arch"><stop offset="0" stop-color="#ffe9b5" stop-opacity=".82"/><stop offset="1" stop-color="#ffe9b5" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="50" cy="143" rx="30" ry="5" fill="rgba(40,25,15,.18)"/>
+    <circle cx="62" cy="40" r="36" fill="url(#gl-arch)"/>
+    <path d="M40 136 v-28 a30 30 0 0 1 60 0 v10" fill="none" stroke="#b9976f" stroke-width="5" stroke-linecap="round"/>
+    <rect x="26" y="132" width="32" height="9" rx="4.5" fill="#9e7d5c"/>
+    <path d="M44 84 h38 l8 26 h-54z" fill="#f6d79a"/>
+    <path d="M50 110 h26" stroke="#e3b974" stroke-width="3" stroke-linecap="round"/>
+    <path d="M63 52 v26" stroke="#b9976f" stroke-width="4" stroke-linecap="round"/>
+  </svg>`,
+  'postbox-decor': () => `<svg viewBox="0 0 100 130">
+    <ellipse cx="50" cy="121" rx="24" ry="5" fill="rgba(40,25,15,.18)"/>
+    <rect x="40" y="102" width="7" height="17" rx="3" fill="#8d6a58"/><rect x="53" y="102" width="7" height="17" rx="3" fill="#8d6a58"/>
+    <path d="M24 40 q0 -24 26 -24 q26 0 26 24 v58 h-52z" fill="#e26f5e"/>
+    <path d="M24 46 h52" stroke="#c9584a" stroke-width="3"/>
+    <rect x="33" y="56" width="34" height="7" rx="3.5" fill="#5f3d38"/>
+    <rect x="30" y="72" width="22" height="15" rx="3" fill="#fff4e2"/><path d="M30 73 l11 8 l11 -8" stroke="#d9bfa3" stroke-width="2" fill="none"/>
+    <circle cx="64" cy="80" r="3.5" fill="#f6d277"/>
+    <path d="M38 34 q12 -8 24 0" stroke="#ffb3a3" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M50 14 v-6" stroke="#c9584a" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="4" fill="#f6d277"/>
+  </svg>`,
+  'star-mobile': () => `<svg viewBox="0 0 100 140">
+    <path d="M50 4 v16 M50 20 l-24 12 M50 20 l24 12 M50 20 v24" stroke="#c9b9a2" stroke-width="2"/>
+    <ellipse cx="50" cy="20" rx="20" ry="5" fill="#d7b991"/>
+    <path d="M26 34 v18 M74 34 v26 M50 46 v16" stroke="#cfc3b0" stroke-width="1.8"/>
+    <path d="M26 52 l3.6 7.4 8.2 1.1-6 5.7 1.5 8.1-7.3-3.9-7.3 3.9 1.5-8.1-6-5.7 8.2-1.1z" fill="#f6d36e"/>
+    <path d="M74 60 l3.6 7.4 8.2 1.1-6 5.7 1.5 8.1-7.3-3.9-7.3 3.9 1.5-8.1-6-5.7 8.2-1.1z" fill="#cbb0e8"/>
+    <path d="M50 62 c9 -1 13 7 13 12 c-8 2 -16 -3 -13 -12z" fill="#ffeaa0"/>
+    <circle cx="50" cy="88" r="5" fill="#fff3c2"/><circle cx="26" cy="82" r="4" fill="#f3b8c8"/><circle cx="74" cy="94" r="4" fill="#a9cfe8"/>
+  </svg>`,
+  'constellation-frame': () => `<svg viewBox="0 0 110 110">
+    <rect x="10" y="12" width="90" height="82" rx="8" fill="#b98f6c"/>
+    <rect x="18" y="20" width="74" height="66" rx="4" fill="#2f436b"/>
+    <path d="M30 68 l14 -18 l16 8 l14 -22 l10 6" stroke="#9fc4ee" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+    <g fill="#fff3c2"><circle cx="30" cy="68" r="3"/><circle cx="44" cy="50" r="3.4"/><circle cx="60" cy="58" r="2.8"/><circle cx="74" cy="36" r="3.4"/><circle cx="84" cy="42" r="2.5"/></g>
+    <path d="M70 64 a9 9 0 1 0 0 14 a7 7 0 1 1 0 -14z" fill="#f8d87d"/>
+    <circle cx="34" cy="36" r="1.8" fill="#fff" opacity=".8"/><circle cx="52" cy="30" r="1.5" fill="#fff" opacity=".8"/>
+    <path d="M40 16 v6 M70 16 v6" stroke="#8f6b4c" stroke-width="3" stroke-linecap="round"/>
+  </svg>`,
+  'crescent-lamp': () => `<svg viewBox="0 0 100 140">
+    <defs><radialGradient id="gl-crescent"><stop offset="0" stop-color="#fff0b3" stop-opacity=".85"/><stop offset="1" stop-color="#fff0b3" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="50" cy="132" rx="27" ry="5" fill="rgba(40,25,15,.18)"/>
+    <circle cx="50" cy="54" r="42" fill="url(#gl-crescent)"/>
+    <path d="M34 108 h32 l6 17 h-44z" fill="#c59a73"/>
+    <rect x="30" y="124" width="40" height="8" rx="4" fill="#a98060"/>
+    <path d="M58 18 a30 30 0 1 0 0 66 a24 24 0 1 1 0 -66z" fill="#ffe27d"/>
+    <path d="M58 18 a30 30 0 0 1 14 28 a24 24 0 0 0 -14 -28z" fill="#fff0aa"/>
+    <path d="M78 30 l2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9z" fill="#fff6c9"/>
+    <circle cx="82" cy="58" r="2.2" fill="#fff6c9"/><circle cx="20" cy="42" r="2" fill="#e8d3a0"/>
+    <rect x="44" y="88" width="12" height="22" rx="4" fill="#9d8aa6"/>
+  </svg>`,
 };
 /* 1.6.2(2027-01-02 · #87369/#87389): 납작한 2D 흰 SVG 토끼(BUNNY_SVG)를 없앴습니다.
    대신 engine.js createRabbitPreview 로 내 3D 토끼(현재 색·왕관·망토·신발·가방·미니 펫 그대로)를
    투명 배경 실시간 WebGL 캔버스(cozy-bunny3d)에 그려 방 가운데 바닥 위에 올립니다. */
 /* 3D(engine.setHomeDecor)와 같은 규칙의 종류 판정 */
-export function familyOf(id) { return id.includes('mat') ? 'rug' : id.includes('lamp') ? 'lamp' : id.includes('chair') ? 'chair' : 'plant'; }
+export function familyOf(id) { const def = findDecor(id); if (def && def.family) return def.family; return id.includes('mat') ? 'rug' : id.includes('lamp') ? 'lamp' : id.includes('chair') ? 'chair' : 'plant'; }
 /* KST 시각 → 시간대(아침 05–10:59 · 낮 11–16:59 · 밤 그 외) */
 export function cozyBucket(hour) { const h = Number(hour); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'day' : 'night'; }
 /* 최근 4개(같은 대사 연속 금지)를 빼고 뽑기. 남는 게 없으면 전체에서. */
@@ -259,18 +478,25 @@ export function mountDecorList(container, deps = {}, opts = {}) {
   const mkP = d.makeParagraph || ((text, cls = 'note') => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; });
   const say = (msg) => { try { if (typeof d.notify === 'function') d.notify(msg); } catch (e) { /* 무시 */ } };
   function render() {
+    const wrap = mk('div', 'cozy-decor-wrap');
+    const meta = mk('div', 'cozy-decor-meta');
+    const mats = Object.values(COLLECT).filter((c) => !c.hidden).map((c) => `${c.emoji} ${c.name.replace(' ', ' ')} ${bag.materials?.[c.id] || 0}`).join(' · ');
+    meta.append(mk('strong', '', `🗑️ 보유 쓰레기 ${trashStockOf(bag)}개`), mk('small', '', `보유 재료 — ${mats}`));
+    meta.append(mk('small', '', '✨ 재료로 꾸미기 아이템을 만들 수 있고, 🛋️ 쓰레기 가구는 별 상점에서 쓰레기로 교환해요.'));
+    wrap.append(meta);
     const items = mk('div', 'group cozy-decor-list');
     for (const item of DECOR) {
       const box = mk('div', 'item');
       box.append(mk('strong', '', `${item.emoji} ${item.name}`), mk('small', '', item.desc));
       if (item.kind === 'explore') box.append(mk('small', '', `재료: ${Object.entries(item.cost).map(([k, v]) => `${Object.values(COLLECT).find((i) => i.id === k)?.emoji || '✦'} ${v}`).join(' · ')}`));
       else if (item.kind === 'shop') box.append(mk('small', '', `작은 별상점 · ${item.pointCost || 0}P`));
+      else if (item.kind === 'recycle') box.append(mk('small', '', `🗑️ 별 상점 · 쓰레기 ${item.trashCost || 0}개 교환`));
       else box.append(mk('small', '', '환경미션 AI 인증 성공으로 얻는 아이템'));
       const owned = (bag.owned || []).includes(item.id), placed = (bag.placed || []).includes(item.id);
       if (owned) box.append(mkBtn(placed ? '↩️ 쉼터에서 치우기' : '🏡 쉼터에 놓기', () => {
         if (placed) bag.placed = bag.placed.filter((id) => id !== item.id);
         else if ((bag.placed || []).length < COZY_MAX_DECOR) bag.placed.push(item.id);
-        else { say('쉼터에는 여섯 개까지만 놓을 수 있어요.'); return; }
+        else { say('쉼터에는 열두 개까지만 놓을 수 있어요.'); return; }
         try { if (typeof d.storeBag === 'function') d.storeBag(); } catch (e) { /* 무시 */ }
         try { d.engine?.setHomeDecor?.(bag.placed); } catch (e) { /* 무시 */ }
         try { if (typeof opts.onChange === 'function') opts.onChange(); } catch (e) { /* 무시 */ }
@@ -281,10 +507,12 @@ export function mountDecorList(container, deps = {}, opts = {}) {
         else if (d.craft) { /* 재료 부족 */ }
       }, { className: 'pill', disabled: d.canCraft ? !d.canCraft(bag, item) : false }));
       else if (item.kind === 'shop') box.append(mkP(`🌟 작은 별상점에서 포인트 ${item.pointCost || 0}P로 받을 수 있어요.`, 'note'));
+      else if (item.kind === 'recycle') box.append(mkP(`🛍️ 별 상점에서 쓰레기 ${item.trashCost || 0}개로 교환할 수 있어요.`, 'note'));
       else box.append(mkP('🔒 실천 인증을 통해 발견할 수 있어요.', 'note'));
       items.append(box);
     }
-    container.replaceChildren(items);
+    wrap.append(items);
+    container.replaceChildren(wrap);
   }
   render();
   return { render };
@@ -397,7 +625,7 @@ export function mountCozyHouse(host, deps = {}) {
     return Math.max(0, Number(rs && rs.balance) || 0);
   }
   function paintStars() { starsChip.textContent = `🪙 ${fmtNum(pointBalance())}P`; starsChip.title = T('내 포인트 — 토끼집 음식·꾸미기에 쓰는 포인트(1P=1원 · 기프티콘 교환 가능)', 'Points — for cozy house food and decor (1P = ₩1, also good for gift cards)'); }
-  function paintWorld() { const w = d.engine && d.engine.world ? d.engine.world.name : ''; sub.textContent = `${w || T('작은 별', 'a little star')} · ${T('아늑한 토끼집', 'a cozy rabbit house')}`; }
+  function paintWorld() { const w = d.engine && d.engine.world ? d.engine.world.name : ''; sub.textContent = `${w || T('작은 별', 'a little star')} · ${T('아늑한 토끼집', 'a cozy rabbit house')} · 🗑️ ${trashStockOf(bag)}개`; }
   function redrawGauges() {
     const f = Math.max(0, Math.min(100, Number(cozy.fullness) || 0)), m = Math.max(0, Math.min(100, Number(cozy.mood) || 0));
     fullBar.style.width = f + '%'; fullNum.textContent = String(f);
@@ -412,10 +640,11 @@ export function mountCozyHouse(host, deps = {}) {
       const def = findDecor(id); if (!def) return;          /* 모르는 id → 빈 자리 유지(다음 슬롯을 당기지 않음) */
       const fam = familyOf(id);
       const sprite = SPRITE[id] || SPRITE['mission-plant'];
+      const spriteW = COZY_SPRITE_W[fam] || COZY_SPRITE_W.small;
       const el = h('div', 'cozy-slot' + (fam === 'rug' ? ' rug' : '') + ' fam-' + fam);
       el.dataset.slot = slot.id; el.dataset.decor = id;
       el.style.left = slot.x + '%'; el.style.top = slot.y + '%';
-      el.style.width = (COZY_SPRITE_W[fam] * slot.scale) + '%';
+      el.style.width = (spriteW * slot.scale) + '%';
       el.style.zIndex = String(Math.round(slot.y * 10) + (fam === 'rug' ? -5 : 0));
       el.innerHTML = sprite();
       slotsLayer.append(el);
@@ -575,7 +804,7 @@ export function mountCozyHouse(host, deps = {}) {
   }
   return {
     close, cleanup,
-    refresh: () => { if (!closed) { preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); redrawSlots(); redrawGauges(); renderTray(); } },
+    refresh: () => { if (!closed) { preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
     /* 1.6.2: 뒤로가기(popstate)가 오면 꾸미기 시트를 먼저 닫습니다(열려 있으면 true). */
     backClose: () => { if (!sheet.hidden) { sheet.hidden = true; return true; } return false; },
     preview, el: { top, stage, tray, sheet, bunnyCanvas },

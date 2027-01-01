@@ -1183,3 +1183,57 @@ input, textarea, .selectable, [contenteditable="true"] { -webkit-user-select:tex
   #topbar #langBtn,#topbar #loginBtn{width:36px!important;min-width:36px!important;max-width:36px!important;padding:0!important}
   #landBar{top:calc(56px + env(safe-area-inset-top))!important;left:10px!important}
 }
+
+/* ═══════════ 1.7.0(2027-01-02) 🛍️ 별마다 큰 상점 모달 · 쓰레기 가구/재료 교환 ═══════════ */
+.planet-shop{position:absolute;inset:0;z-index:58;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,32,26,.46);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.planet-shop[hidden]{display:none!important}
+.planet-shop .ps-card{width:min(480px,100%);max-height:90%;display:flex;flex-direction:column;background:linear-gradient(180deg,#fffdf7,#f7f2e6);color:var(--a-ink);border-radius:26px 26px 0 0;box-shadow:0 -16px 44px rgba(15,35,27,.3);overflow:hidden;animation:ps-rise .24s ease-out}
+@keyframes ps-rise{from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}}
+@media(min-width:720px){.planet-shop{align-items:center}.planet-shop .ps-card{border-radius:26px;max-height:86%}}
+.planet-shop .ps-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.planet-shop .ps-headtitle{flex:1;min-width:0;line-height:1.2}
+.planet-shop .ps-headtitle strong{display:block;font-size:17px;font-weight:800;letter-spacing:-.03em}
+.planet-shop .ps-headtitle small{display:block;font-size:10.5px;font-weight:700;color:var(--a-mute);margin-top:3px}
+.planet-shop .ps-close{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--a-line);background:#fff;color:var(--a-ink);font-size:14px;font-weight:800;display:grid;place-items:center}
+.planet-shop .ps-stock{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:5px;margin:2px 14px 10px;padding:11px 14px;border-radius:18px;background:linear-gradient(135deg,#e6f5eb,#f8fcf5);border:1px solid #cbe3d1;box-shadow:0 6px 16px rgba(27,77,62,.08)}
+.planet-shop .ps-stock-emoji{grid-row:span 2;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:25px;background:#fff;border:1px solid #d7ebdc}
+.planet-shop .ps-stock-body{display:flex;align-items:baseline;gap:7px;min-width:0}
+.planet-shop .ps-stock-label{font-size:11.5px;font-weight:800;color:#3d6152}
+.planet-shop .ps-stock-num{font-size:25px;font-weight:800;letter-spacing:-.03em;color:var(--a-forest);font-variant-numeric:tabular-nums;line-height:1}
+.planet-shop .ps-stock-note{grid-column:1/-1;margin:0;font-size:10px;line-height:1.45;color:var(--a-mute)}
+.planet-shop .ps-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0 14px 10px;padding:4px;background:#edf2ec;border-radius:16px}
+.planet-shop .ps-tab{border:0;background:transparent;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;color:#4e675c;min-height:40px}
+.planet-shop .ps-tab.on{background:var(--a-forest);color:#fff;box-shadow:0 6px 14px rgba(27,77,62,.24)}
+.planet-shop .ps-body{flex:1;min-height:0;overflow:auto;padding:0 14px 10px;-webkit-overflow-scrolling:touch}
+.planet-shop .ps-toast{margin:0 0 8px;padding:8px 11px;border-radius:12px;background:#eaf6ec;border:1px solid #cde4d2;color:#1c5a42;font-size:11.5px;font-weight:800;line-height:1.45}
+.planet-shop .ps-filter{display:flex;gap:6px;margin:0 0 9px}
+.planet-shop .ps-filter-btn{flex:1;border:1px solid var(--a-line);background:#fff;color:#4e675c;border-radius:999px;padding:8px 8px;font-size:11px;font-weight:800;min-height:36px}
+.planet-shop .ps-filter-btn.on{background:#eaf6ec;border-color:#bcd9c3;color:var(--a-forest)}
+.planet-shop .ps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.planet-shop .ps-item{display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #e4e9df;border-radius:18px;padding:10px 11px;box-shadow:0 4px 10px rgba(23,53,44,.05);min-width:0}
+.planet-shop .ps-item.owned{border-color:#c8dfcd;background:linear-gradient(180deg,#fbfff9,#fff)}
+.planet-shop .ps-item-ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:23px;background:linear-gradient(160deg,#f0f8ee,#fff);border:1px solid #dcebdc}
+.planet-shop .ps-item-name strong{font-size:12.5px;font-weight:800;display:block;line-height:1.3;letter-spacing:-.02em}
+.planet-shop .ps-item-desc{font-size:10px;color:var(--a-mute);line-height:1.4;min-height:28px;display:block}
+.planet-shop .ps-cost{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#3e5d4f;background:#eef7f0;border-radius:999px;padding:3px 8px;align-self:flex-start;font-variant-numeric:tabular-nums}
+.planet-shop .ps-btn{width:100%;border:0;border-radius:12px;padding:9px 8px;font-size:11px;font-weight:800;background:var(--a-forest);color:#fff;min-height:38px;line-height:1.3}
+.planet-shop .ps-btn:disabled{background:#e3e8e2;color:#8a9a91}
+.planet-shop .ps-btn.secondary{background:#eef7f0;color:var(--a-forest);border:1px solid #cfe2d2}
+.planet-shop .ps-btn.placed{background:#eaf6ec;color:#2a614a;border:1px solid #c9e3d0}
+.planet-shop .ps-mat-list{display:grid;gap:8px}
+.planet-shop .ps-material{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;background:#fff;border:1px solid #e4e9df;border-radius:16px;padding:10px 11px}
+.planet-shop .ps-mat-left{display:flex;align-items:center;gap:10px;min-width:0}
+.planet-shop .ps-mat-ico{flex:0 0 auto;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(160deg,#f5f9ef,#fff);border:1px solid #e1ead8}
+.planet-shop .ps-mat-info{display:grid;gap:2px;min-width:0}
+.planet-shop .ps-mat-name{font-size:12.5px;font-weight:800;line-height:1.3}
+.planet-shop .ps-mat-sub{font-size:10px;color:var(--a-mute);font-variant-numeric:tabular-nums}
+.planet-shop .ps-mat-btn{width:auto;min-width:104px;padding:9px 10px}
+.planet-shop .ps-note{margin:11px 2px 2px;font-size:10.5px;line-height:1.55;color:var(--a-mute)}
+.planet-shop .ps-foot{display:flex;gap:8px;padding:9px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ebe6d8;background:#fffdf8}
+.planet-shop .ps-foot .ps-btn{flex:1;min-height:44px;font-size:12px}
+/* 내 집 꾸미기 목록 맨 위의 보유 쓰레기·재료 요약 */
+.cozy-decor-meta{display:grid;gap:3px;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#f4f8f2;border:1px solid var(--a-line)}
+.cozy-decor-meta strong{font-size:13px;font-weight:800;color:var(--a-forest)}
+.cozy-decor-meta small{font-size:10.5px;line-height:1.45;color:var(--a-mute)}
+body, .planet-shop { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+@media (prefers-reduced-motion:reduce){.planet-shop .ps-card{animation:none}}

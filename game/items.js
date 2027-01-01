@@ -9,6 +9,8 @@ export const COLLECT={
  quiet:{id:'star',name:'별빛 조각',emoji:'✨',description:'밤길에서 반짝인 조각'},
  dew:{id:'dew',name:'이슬방울',emoji:'💧',description:'목마른 나무에 물을 주고 받은 고마운 이슬',hidden:true}
 };
+/* 1.7.0(2027-01-02): 별마다 큰 3D 상점 — 쓰레기 N개로 교환하는 집 꾸미기 가구 21종을 새로 넣어
+   기존 9종과 합쳐 모두 30종이 됩니다. 새 가구는 kind:'recycle' · trashCost · world(별 테마) · family(방 스프라이트 크기 종류)를 가집니다. */
 export const DECOR=[
  {id:'mat',name:'꽃무늬 돗자리',emoji:'🧺',kind:'explore',cost:{leaf:2,flower:1},desc:'나만의 쉼터에 포근한 돗자리'},
  {id:'sea-pot',name:'바다빛 화분',emoji:'🪸',kind:'explore',cost:{shell:2,feather:1},desc:'물결을 닮은 작은 화분'},
@@ -20,7 +22,47 @@ export const DECOR=[
  {id:'shop-mat',name:'별빛 돗자리',emoji:'🌟',kind:'shop',pointCost:30,desc:'작은 별상점에서 포인트로 받는 돗자리'},
  {id:'shop-lamp',name:'달빛 조명',emoji:'🌙',kind:'shop',pointCost:50,desc:'작은 별상점에서 포인트로 받는 조명'},
  {id:'shop-chair',name:'구름 의자',emoji:'☁️',kind:'shop',pointCost:80,desc:'작은 별상점에서 포인트로 받는 의자'},
+ /* ── 🌿 초록숨별 ── */
+ {id:'monstera-pot',name:'몬스테라 화분',emoji:'🪴',kind:'recycle',trashCost:5,world:'forest',family:'plant',desc:'큼직한 잎이 방 안에 싱그러움을 더해요'},
+ {id:'moss-terrarium',name:'이끼 테라리움',emoji:'🌿',kind:'recycle',trashCost:8,world:'forest',family:'small',desc:'유리병 속 작은 이끼 정원'},
+ {id:'wood-bookshelf',name:'원목 책장',emoji:'📚',kind:'recycle',trashCost:12,world:'forest',family:'shelf',desc:'좋아하는 책과 작은 화분을 올려 두는 책장'},
+ /* ── 🌊 물결퐁별 ── */
+ {id:'shell-lamp',name:'조개 전등',emoji:'🐚',kind:'recycle',trashCost:8,world:'ocean',family:'lamp',desc:'조개껍데기 안에서 은은한 불빛이 새어 나와요'},
+ {id:'coral-tank',name:'산호 수조',emoji:'🐠',kind:'recycle',trashCost:15,world:'ocean',family:'tank',desc:'분홍 산호와 작은 물고기가 노는 유리 수조'},
+ {id:'wave-rug',name:'파도 러그',emoji:'🌊',kind:'recycle',trashCost:10,world:'ocean',family:'rug',desc:'발밑에 잔잔한 파도가 밀려와요'},
+ /* ── ☁️ 바람솜별 ── */
+ {id:'cloud-cushion',name:'구름 쿠션',emoji:'☁️',kind:'recycle',trashCost:5,world:'wind',family:'cushion',desc:'폭신폭신 구름처럼 부드러운 쿠션'},
+ {id:'wind-chime',name:'풍경 종',emoji:'🎐',kind:'recycle',trashCost:8,world:'wind',family:'wall',desc:'바람이 불 때마다 맑은 소리가 나요'},
+ {id:'sky-curtain',name:'하늘 커튼',emoji:'🪟',kind:'recycle',trashCost:12,world:'wind',family:'wall',desc:'창가에 하늘빛이 사르르 흘러내려요'},
+ /* ── 🏠 반짝집별 ── */
+ {id:'tea-table',name:'티테이블',emoji:'🫖',kind:'recycle',trashCost:10,world:'home',family:'table',desc:'따뜻한 차 한 잔을 올려 두는 낮은 탁자'},
+ {id:'wall-shelf',name:'벽 선반',emoji:'🕯️',kind:'recycle',trashCost:10,world:'home',family:'shelf',desc:'작은 소품과 촛불을 올려 두는 벽 선반'},
+ {id:'fabric-sofa',name:'패브릭 소파',emoji:'🛋️',kind:'recycle',trashCost:20,world:'home',family:'sofa',desc:'푹 파묻혀 쉬고 싶은 포근한 소파'},
+ /* ── 🍎 소풍식탁별 ── */
+ {id:'picnic-basket',name:'피크닉 바구니',emoji:'🧺',kind:'recycle',trashCost:5,world:'food',family:'small',desc:'과일과 간식이 소복한 피크닉 바구니'},
+ {id:'teacup-set',name:'찻잔 세트',emoji:'☕',kind:'recycle',trashCost:8,world:'food',family:'small',desc:'향긋한 차를 나누는 머그와 찻잔 세트'},
+ {id:'fruit-basket',name:'과일 바구니',emoji:'🍎',kind:'recycle',trashCost:10,world:'food',family:'small',desc:'잘 익은 사과와 귤이 가득한 바구니'},
+ /* ── 🏘️ 나눔마을별 ── */
+ {id:'flower-vase',name:'꽃병',emoji:'💐',kind:'recycle',trashCost:5,world:'sharing',family:'small',desc:'마을에서 꺾어 온 들꽃을 꽂아 둔 꽃병'},
+ {id:'arch-lamp',name:'아치 램프',emoji:'💡',kind:'recycle',trashCost:10,world:'sharing',family:'lamp',desc:'둥근 아치가 우아한 플로어 램프'},
+ {id:'postbox-decor',name:'우체통 장식',emoji:'📮',kind:'recycle',trashCost:12,world:'sharing',family:'small',desc:'마음까지 전해질 것 같은 빨간 우체통'},
+ /* ── ✨ 별빛산책별 ── */
+ {id:'star-mobile',name:'별빛 모빌',emoji:'🌟',kind:'recycle',trashCost:8,world:'quiet',family:'wall',desc:'천장에서 별과 달이 살랑살랑 흔들려요'},
+ {id:'constellation-frame',name:'별자리 액자',emoji:'🖼️',kind:'recycle',trashCost:10,world:'quiet',family:'wall',desc:'밤하늘 별자리를 담아 둔 액자'},
+ {id:'crescent-lamp',name:'초승달 무드등',emoji:'🌙',kind:'recycle',trashCost:15,world:'quiet',family:'lamp',desc:'초승달 모양 무드등이 방을 은은하게 밝혀요'},
 ];
+/* 별 상점 '재료 교환' 탭 — 쓰레기 2~3개를 기존 제작 재료 1개로 바꿔, 내 집에서 꾸미기 아이템을 만들 수 있게 합니다. */
+export const MATERIAL_EXCHANGE=Object.freeze([
+ {id:'leaf',trashCost:2,world:'forest'},
+ {id:'shell',trashCost:2,world:'ocean'},
+ {id:'feather',trashCost:2,world:'wind'},
+ {id:'ribbon',trashCost:3,world:'home'},
+ {id:'apple',trashCost:2,world:'food'},
+ {id:'flower',trashCost:2,world:'sharing'},
+ {id:'star',trashCost:3,world:'quiet'},
+]);
+export const RECYCLE_DECOR=DECOR.filter(x=>x.kind==='recycle');
+export const TRASH_SHOP_WORLDS=Object.freeze(['forest','ocean','wind','home','food','sharing','quiet']);
 function key(uid){return 'pposong-items-v4:'+String(uid||'guest')}
 /* 1.4.0: 미니 펫 입양(pets·equippedPet) · 옷장(wardrobe·equipped) · 출석 표시(checkin) — 기존 가방에 합치는 필드.
    입양·구매 여부의 기준은 서버(users/{uid}.shopOwned)이고, 여기는 화면 표시용 보관입니다. */
@@ -36,7 +78,14 @@ function cozyBar(v,fallback){const n=Math.floor(Number(v));return Number.isFinit
 function cozyCount(v){const n=Math.floor(Number(v));return Number.isFinite(n)&&n>0?n:0}
 export function normCozy(v){const c=v&&typeof v==='object'?v:{};const fed=c.fed&&typeof c.fed==='object'?c.fed:{};const outFed={};for(const k of COZY_FED_KEYS)outFed[k]=cozyCount(fed[k]);
  return {fullness:cozyBar(c.fullness,60),mood:cozyBar(c.mood,60),hearts:cozyCount(c.hearts),lastTickAt:cozyCount(c.lastTickAt),lastFedAt:cozyCount(c.lastFedAt),fedDay:typeof c.fedDay==='string'?c.fedDay:'',fed:outFed,visits:cozyCount(c.visits),lastVisitDay:typeof c.lastVisitDay==='string'?c.lastVisitDay:''}}
-function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy)}}
+/* 1.7.0: 🗑️ 보유 쓰레기 재고 — 한 바퀴(10/10·20/20)를 완주해도 0으로 사라지지 않고 계속 쌓이는 재활용 화폐/재고.
+   trashStockSeeded 는 예전 기록(hunt.total)에서 한 번만 안전하게 채워 넣기 위한 표시입니다. */
+function stockCount(v){const n=Math.floor(Number(v));return Number.isFinite(n)&&n>0?n:0}
+export function trashStockOf(bag){return stockCount(bag&&bag.trashStock)}
+export function addTrashStock(bag,n=1){if(!bag||typeof bag!=='object')return 0;const add=Math.max(0,Math.floor(Number(n)||0));bag.trashStock=stockCount(bag.trashStock)+add;return bag.trashStock}
+export function spendTrashStock(bag,n){const cost=Math.max(0,Math.floor(Number(n)||0));if(!bag||typeof bag!=='object')return false;const cur=stockCount(bag.trashStock);if(cur<cost)return false;bag.trashStock=cur-cost;return true}
+function normStock(v){return stockCount(v)}
+function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true}}
 export function loadBag(uid){try{return normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{return normBag({})}}
 export function emptyBag(){return normBag({})}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
@@ -45,3 +94,29 @@ export function canCraft(bag,item){return item.kind==='explore'&&Object.entries(
 export function craft(bag,item){if(bag.owned.includes(item.id)||!canCraft(bag,item))return false;Object.entries(item.cost).forEach(([k,n])=>bag.materials[k]-=n);bag.owned.push(item.id);return true}
 export function collect(bag,key,world){if(bag.collected.includes(key)||!COLLECT[world])return false;bag.collected.push(key);const item=COLLECT[world];bag.materials[item.id]=(bag.materials[item.id]||0)+1;return item}
 export function awardVerified(bag,missionId){if(bag.awards.includes(missionId))return null;bag.awards.push(missionId);const item=DECOR.filter(x=>x.kind==='mission')[bag.awards.length%2];if(!bag.owned.includes(item.id))bag.owned.push(item.id);return item}
+/* ── 1.7.0: 별 상점 쓰레기 교환 ─────────────────────────────────────────── */
+export function recycleDecorOf(world=null){return DECOR.filter(x=>x.kind==='recycle'&&(!world||x.world===world))}
+export function canExchangeDecor(bag,itemOrId){const item=typeof itemOrId==='string'?findDecor(itemOrId):itemOrId;if(!item||item.kind!=='recycle')return false;if(!bag||!Array.isArray(bag.owned))return false;if(bag.owned.includes(item.id))return false;return stockCount(bag.trashStock)>=(Number(item.trashCost)||0)}
+export function exchangeDecor(bag,itemOrId){
+ const item=typeof itemOrId==='string'?findDecor(itemOrId):itemOrId;
+ if(!item||item.kind!=='recycle')return {ok:false,reason:'unknown'};
+ if(!bag||typeof bag!=='object'||!Array.isArray(bag.owned))return {ok:false,reason:'bag'};
+ if(bag.owned.includes(item.id))return {ok:false,reason:'owned',item};
+ const cost=Math.max(0,Math.floor(Number(item.trashCost)||0));
+ if(stockCount(bag.trashStock)<cost)return {ok:false,reason:'stock',item,cost};
+ bag.trashStock=stockCount(bag.trashStock)-cost;
+ bag.owned.push(item.id);
+ return {ok:true,item,cost,stock:bag.trashStock};
+}
+export function findMaterialExchange(id){return MATERIAL_EXCHANGE.find(x=>x.id===id)||null}
+export function canExchangeMaterial(bag,materialId){const m=findMaterialExchange(materialId);if(!m||!bag)return false;return stockCount(bag.trashStock)>=m.trashCost}
+export function exchangeMaterial(bag,materialId){
+ const m=findMaterialExchange(materialId);
+ if(!m)return {ok:false,reason:'unknown'};
+ if(!bag||typeof bag!=='object')return {ok:false,reason:'bag'};
+ if(stockCount(bag.trashStock)<m.trashCost)return {ok:false,reason:'stock',material:m,cost:m.trashCost};
+ bag.trashStock=stockCount(bag.trashStock)-m.trashCost;
+ if(!bag.materials||typeof bag.materials!=='object')bag.materials={};
+ bag.materials[m.id]=(Number(bag.materials[m.id])||0)+1;
+ return {ok:true,material:m,cost:m.trashCost,stock:bag.trashStock,count:bag.materials[m.id]};
+}

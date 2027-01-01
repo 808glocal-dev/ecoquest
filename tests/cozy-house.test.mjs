@@ -161,17 +161,19 @@ test('별빛(starlight) 전용 재화는 없어졌고, 내 집 먹이·친구 �
   assert(wallet.includes('🧾 전자영수증 · 준비 중'), '전자영수증 · 준비 중 한 줄 유지');
 });
 
-/* ── 3. 슬롯 6곳 ───────────────────────────────────────────────────────── */
-test('COZY_SLOTS 6곳: S0…S5 순서 · 좌표 0~100 · scale>0 · 스프라이트 크기 4종', () => {
-  assert.equal(COZY_SLOTS.length, 6);
-  assert.deepEqual(COZY_SLOTS.map((s) => s.id), ['S0', 'S1', 'S2', 'S3', 'S4', 'S5']);
+/* ── 3. 슬롯 12곳(1.7.0 확장) ───────────────────────────────────────────── */
+test('COZY_SLOTS 12곳(1.7.0): S0…S11 순서 · 좌표 0~100 · scale>0 · 스프라이트 폭 · DECOR 30종 전부 SVG 연결', () => {
+  assert.equal(COZY_SLOTS.length, 12);
+  assert.deepEqual(COZY_SLOTS.map((s) => s.id), ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11']);
   for (const s of COZY_SLOTS) {
     assert(s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100, s.id + ' 좌표');
     assert(s.scale > 0, s.id + ' scale');
   }
   assert.equal(COZY_SPRITE_W.rug, 34); assert.equal(COZY_SPRITE_W.lamp, 22); assert.equal(COZY_SPRITE_W.chair, 24); assert.equal(COZY_SPRITE_W.plant, 21);
-  /* 기존 DECOR 9종 전부에 방 스프라이트가 있다(100% 연결) */
-  assert.equal(DECOR.length, 9);
+  assert(COZY_SPRITE_W.small > 0 && COZY_SPRITE_W.shelf > 0 && COZY_SPRITE_W.table > 0 && COZY_SPRITE_W.wall > 0 && COZY_SPRITE_W.cushion > 0 && COZY_SPRITE_W.sofa > 0 && COZY_SPRITE_W.tank > 0, '신규 가구 종류별 폭');
+  /* DECOR 30종(기존 9 + 별 상점 가구 21) 전부에 방 스프라이트가 있다(100% 연결) */
+  assert.equal(DECOR.length, 30);
+  assert.equal(DECOR.filter((d) => d.kind === 'recycle').length, 21, '별 상점 가구 21종');
   for (const d of DECOR) {
     assert.equal(typeof SPRITE[d.id], 'function', d.id + ' 스프라이트');
     assert(SPRITE[d.id]().includes('<svg'), d.id + ' SVG');
@@ -180,6 +182,7 @@ test('COZY_SLOTS 6곳: S0…S5 순서 · 좌표 0~100 · scale>0 · 스프라이
   assert.equal(familyOf('lamp'), 'lamp'); assert.equal(familyOf('mission-lamp'), 'lamp'); assert.equal(familyOf('shop-lamp'), 'lamp');
   assert.equal(familyOf('chair'), 'chair'); assert.equal(familyOf('shop-chair'), 'chair');
   assert.equal(familyOf('mission-plant'), 'plant'); assert.equal(familyOf('sea-pot'), 'plant'); assert.equal(familyOf('unknown'), 'plant');
+  assert.equal(familyOf('fabric-sofa'), 'sofa'); assert.equal(familyOf('coral-tank'), 'tank'); assert.equal(familyOf('wave-rug'), 'rug');
 });
 
 /* ── 4. 시간대 · 대사 ─────────────────────────────────────────────────── */
@@ -421,29 +424,32 @@ test('배선: index.html 의 #cozyHouse·#cozyBtn·#cozyStart / main.js openCozy
   assert(main.includes('function requireSignIn(scope=') && main.includes('requireSignIn,createRabbitPreview'), '내 집에도 requireSignIn 전달');
 });
 
-test('버전 핀: main.js v85 · style.css v43 · engine.js v36 · items.js v12 · i18n.js v55 · invite.js v3 · trash.js v7 · ad-reward.js v9 · cozy-house.js v3 · wardrobe.js v3 · CACHE v88', () => {
+test('버전 핀: main.js v86 · style.css v44 · engine.js v37 · items.js v13 · i18n.js v56 · invite.js v3 · trash.js v8 · ad-reward.js v9 · cozy-house.js v4 · wardrobe.js v3 · CACHE v89', () => {
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=85'));
-  assert(html.includes('style.css?v=43'));
-  assert(main.includes("from './engine.js?v=36'"));
-  assert(main.includes("from './items.js?v=12'"));
-  assert(main.includes("from './i18n.js?v=55'"));
+  assert(html.includes('main.js?v=86'));
+  assert(html.includes('style.css?v=44'));
+  assert(main.includes("from './engine.js?v=37'"));
+  assert(main.includes("from './items.js?v=13'"));
+  assert(main.includes("from './i18n.js?v=56'"));
   assert(main.includes("from './invite.js?v=3'"));
-  assert(main.includes("from './trash.js?v=7'"));
+  assert(main.includes("from './trash.js?v=8'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=3'"));
-  assert(/pposong-live-v88-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=4'"));
+  assert(/pposong-live-v89-\d{8}/.test(sw));
 });
 
-test('토끼 걷기 속도 약 1.5배(지시 #87002 "빨리빨리 걷게해"): 보통 1.95→2.9 · Shift 3.0→4.5 · 터치 한 걸음 1.05→1.55 · 수동·자동 모두 같은 speed', () => {
+test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {
   const engine = read('../game/engine.js');
-  assert(engine.includes("let speed=this.inputs.has('shift')?4.5:2.9;"), '키보드 수동·목적지 자동 이동 2.9(Shift 4.5)');
-  assert(engine.includes('const speed=1.55;'), '터치 패드 한 걸음 1.55');
-  assert(!engine.includes("?3.0:1.95"), '옛 속도(1.95/3.0) 제거');
+  assert(engine.includes("let speed=this.inputs.has('shift')?6.5:5.0;"), '기본 걷기 5.0 m/s(Shift 6.5)');
+  assert(engine.includes('const speed=2.6;'), '터치 패드 한 걸음 2.6');
   assert(engine.includes('speed*=1.75'), '광고 빠른 산책 1.75배는 그대로');
-  assert(Math.abs(2.9 / 1.95 - 1.5) < 0.02 && Math.abs(4.5 / 3.0 - 1.5) < 0.01 && Math.abs(1.55 / 1.05 - 1.5) < 0.03, '약 1.5배');
+  assert(engine.includes('if(this.look&&this.look.speedMul>1)speed*=this.look.speedMul;'), '날개 ×1.6·망토 ×2.0 배율 공식 유지');
+  assert(engine.includes('setTimeout(startHoldWalk,180)'), '180ms 이상 꾹 누르면 연속 걷기 시작');
+  assert(engine.includes("this._hold&&this._hold.active")) , '홀드 중 목표 갱신';
+  assert(engine.includes('const g=this.hitGround(np.gx,np.gy)') && engine.includes('const hg=this.hitGround(this._hold.u*this.w,this._hold.v*this.h)'), '매 프레임 포인터 아래 바닥 지점으로 목표 갱신');
+  assert(engine.includes('cancelHold()') && engine.includes('this.destination=null'), '손 떼면 걷기 멈춤');
 });
 
 test('모듈은 브라우저 없이도 불러올 수 있다(mountCozyHouse·mountDecorList 는 함수로 내보낸다)', () => {

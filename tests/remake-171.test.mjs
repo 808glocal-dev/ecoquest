@@ -7,10 +7,10 @@ import {
   TRASH_TYPES, TRASH_SPRITE_LABELS, TRASH_SPRITE_SIZE, trashSpriteCanvas,
 } from '../game/trash.js';
 import {
-  WorldEngine, WORLDS, NEIGHBORHOOD_SPOTS, PLANET_SIZE, PLANET_WALK_RADIUS, PLANET_SHOPS,
+  WorldEngine, WORLDS, STAR_ACTIVITIES, PLANET_SIZE, PLANET_WALK_RADIUS, PLANET_SHOPS,
 } from '../game/engine.js';
 import {
-  emptyBag, neighborhoodSpotDone, markNeighborhoodSpot, trashStockOf, addTrashStock,
+  emptyBag, starActivityDone, markStarActivity, trashStockOf, addTrashStock,
 } from '../game/items.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -87,76 +87,80 @@ test('1.7.1 엔진: 쓰레기는 3D 도형이 아니라 카메라를 바라보�
   assert.equal(eng.objects.filter((o) => o.trashKey === target.key).length, 0, '주운 스프라이트 사라짐');
 });
 
-/* ── 3. 아담해진 별(#88086) ─────────────────────────────────────────────── */
-test('1.7.1 별 20~25% 축소: PLANET_SIZE 0.78 · 시설 간격 축소 · 끝자락 clampWalk', () => {
-  assert.ok(PLANET_SIZE >= 0.75 && PLANET_SIZE <= 0.8, '약 20~25% 축소: ' + PLANET_SIZE);
-  assert.equal(PLANET_WALK_RADIUS, 40);
-  assert.ok(PLANET_SHOPS.x < 5.6 && PLANET_SHOPS.x > 1.2, '상점도 가까이');
+/* ── 3. 별 크기·걷기 반경 (2.0: 광장 정비 · 걷기 65m) ──────────────────── */
+test('2.0 별 반경 원복(PLANET_SIZE 1.0) · 걷기 반경 65m · 끝자락 clampWalk · 오브젝트 상한', () => {
+  assert.equal(PLANET_SIZE, 1.0, '광장 정비(#88456): PLANET_SIZE 를 1.0 으로 원복');
+  assert.equal(PLANET_WALK_RADIUS, 65, '걷기 반경 40 → 65m(#88411)');
+  assert.ok(PLANET_SHOPS.x < 5.6 && PLANET_SHOPS.x > 1.2, '상점은 오른쪽 가까이');
   for (const w of WORLDS) {
     const o = landed(w.id);
     const missions = o.stations.filter((s) => s.kind === 'mission');
     for (const s of missions) assert.ok(Math.hypot(s.x, s.z) < PLANET_WALK_RADIUS, w.id + ' 미션 장소가 걸을 수 있는 안쪽');
     assert.ok(o.planetShop && Math.hypot(o.planetShop.x, o.planetShop.z) < 8, w.id + ' 상점이 착륙 지점 가까이');
-    assert.ok(o.objects.length <= 850, w.id + ' 오브젝트 상한');
+    assert.ok(o.objects.length <= 850, w.id + ' 오브젝트 상한: ' + o.objects.length);
   }
   const o = landed('forest');
   o.avatar.x = 300; o.avatar.z = 0;
   const clamped = o.clampWalk(o.avatar);
   assert.equal(clamped, true);
-  assert.ok(Math.abs(Math.hypot(o.avatar.x, o.avatar.z) - PLANET_WALK_RADIUS) < 1e-6, '반경 40 에서 멈춤');
+  assert.ok(Math.abs(Math.hypot(o.avatar.x, o.avatar.z) - PLANET_WALK_RADIUS) < 1e-6, '반경 65 에서 멈춤');
   assert.ok(read('../game/engine.js').includes('this.clampWalk(a);'), '걷기 업데이트에 clampWalk');
 });
 
-/* ── 4. 학교 · 전통시장 · 횡단보도 3D 명소 + 1탭 미니 미션 ────────────────── */
-test('1.7.1 동네 명소 3곳: 🏫 학교 · 🧺 전통시장 · 🚦 횡단보도 — 3D 조형·스테이션·클릭 판정', () => {
-  assert.deepEqual(NEIGHBORHOOD_SPOTS.map((s) => s.id), ['school', 'market', 'crosswalk']);
-  assert.deepEqual(NEIGHBORHOOD_SPOTS.map((s) => s.emoji), ['🏫', '🧺', '🚦']);
-  for (const s of NEIGHBORHOOD_SPOTS) {
-    assert.ok(s.name && s.verb && s.praise, s.id + ' 문구');
-    assert.ok(Math.hypot(s.x, s.z) < 14, s.id + ' 착륙 지점 주변');
+/* ── 4. 2.0(#88337/#88368): 학교·전통시장·횡단보도 삭제 → 별별 특색 활동 1개 ─────────── */
+test('2.0 별별 특색 활동 1개: 학교·전통시장·횡단보도 삭제 · 일곱 별 각자 다른 활동(왼쪽 -6.5, 1.5) · 3D 조형·클릭 판정', () => {
+  const engine = read('../game/engine.js');
+  assert.ok(!engine.includes('NEIGHBORHOOD_SPOTS'), '동네 명소 목록 제거');
+  for (const gone of ['교실 불을 껐어요', '장바구니를 챙겼어요', '초록불에 안전하게 건넜어요']) assert.ok(!engine.includes(gone), '옛 명소 칭찬 문구 제거: ' + gone);
+  assert.equal(Object.keys(STAR_ACTIVITIES).length, 7, '별 7개 각각 특색 활동 1개');
+  const expect = { forest: ['🪵', '장작 줍기'], ocean: ['🎣', '낚시하기'], wind: ['🪁', '바람개비 돌리기'], home: ['💼', '아르바이트하기'], food: ['🧺', '과일 따기'], sharing: ['💌', '나눔 우체통 정리'], quiet: ['🔭', '별자리 관측하기'] };
+  for (const [id, [emoji, name]] of Object.entries(expect)) {
+    const a = STAR_ACTIVITIES[id];
+    assert.ok(a && a.emoji === emoji && a.name === name && a.verb && a.praise, id + ' 활동 문구');
+    assert.equal(a.x, -6.5); assert.equal(a.z, 1.5, id + ' 상점 반대편 왼쪽 고정 자리');
   }
   for (const w of WORLDS) {
     const o = landed(w.id);
     const stations = o.stations.filter((s) => s.kind === 'spot');
-    assert.equal(stations.length, 3, w.id + ' 명소 스테이션 3곳');
-    assert.deepEqual(stations.map((s) => s.spotId), ['school', 'market', 'crosswalk']);
-    for (const id of ['school', 'market', 'crosswalk']) assert.ok(o.objects.filter((x) => x.spot === id).length >= 5, w.id + ' ' + id + ' 3D 조형');
+    assert.equal(stations.length, 1, w.id + ' 특색 활동 스테이션 1곳만');
+    assert.equal(stations[0].spotId, w.id, w.id + ' 스테이션 = 이 별 활동');
+    assert.ok(o.objects.filter((x) => x.spot === w.id).length >= 5, w.id + ' 활동 3D 조형');
     o.w = 800; o.h = 600;
     const p = o.project(o.spots[0].anchor);
-    assert.equal(o.spotAtScreen(p.x, p.y)?.id, 'school', w.id + ' 클릭하면 학교 판정');
+    assert.equal(o.spotAtScreen(p.x, p.y)?.id, w.id, w.id + ' 클릭하면 이 별 활동 판정');
     assert.equal(o.spotAtScreen(p.x + 900, p.y), null);
   }
   /* 클릭 → cb.onSpotTap */
   const eng = landed('forest'); eng.w = 800; eng.h = 600;
   let tapped = null; eng.cb.onSpotTap = (id) => { tapped = id; };
-  const sp = eng.project(eng.spots[1].anchor);
+  const sp = eng.project(eng.spots[0].anchor);
   eng.chooseAt(sp.x, sp.y);
-  assert.equal(tapped, 'market', '명소 클릭 → 1탭 미니 미션 열기');
+  assert.equal(tapped, 'forest', '활동 클릭 → 1탭 특색 활동 열기');
 });
 
-test('1.7.1 1탭 미니 미션: 하루 1회만 보상(쓰레기 재고 +3) · 날짜가 바뀌면 다시 가능 · main 배선', () => {
+test('2.0 특색 활동: 하루 1회만 보상(쓰레기 재고 +3) · 날짜가 바뀌면 다시 가능 · main 배선', () => {
   const bag = emptyBag();
-  assert.equal(neighborhoodSpotDone(bag, 'school', '2027-01-02'), false);
-  assert.equal(markNeighborhoodSpot(bag, 'school', '2027-01-02'), true);
-  assert.equal(neighborhoodSpotDone(bag, 'school', '2027-01-02'), true);
-  assert.equal(neighborhoodSpotDone(bag, 'school', '2027-01-03'), false, '다음 날엔 다시 가능');
-  assert.equal(neighborhoodSpotDone(bag, 'market', '2027-01-02'), false, '다른 명소는 따로');
-  markNeighborhoodSpot(bag, 'market', '2027-01-03');
-  assert.equal(neighborhoodSpotDone(bag, 'school', '2027-01-03'), false, '날짜가 바뀌면 기록 새로');
-  assert.equal(markNeighborhoodSpot(bag, 'bogus', '2027-01-03'), false, '모르는 명소는 무시');
+  assert.equal(starActivityDone(bag, 'forest', '2027-01-02'), false);
+  assert.equal(markStarActivity(bag, 'forest', '2027-01-02'), true);
+  assert.equal(starActivityDone(bag, 'forest', '2027-01-02'), true);
+  assert.equal(starActivityDone(bag, 'forest', '2027-01-03'), false, '다음 날엔 다시 가능');
+  assert.equal(starActivityDone(bag, 'ocean', '2027-01-02'), false, '다른 별 활동은 따로');
+  markStarActivity(bag, 'ocean', '2027-01-03');
+  assert.equal(starActivityDone(bag, 'forest', '2027-01-03'), false, '날짜가 바뀌면 기록 새로');
+  assert.equal(markStarActivity(bag, 'bogus', '2027-01-03'), false, '모르는 별은 무시');
   addTrashStock(bag, 3);
   assert.equal(trashStockOf(bag), 3, '보상 쓰레기 +3');
-  /* 저장(normBag)에서도 neighborhood 가 사라지지 않는다 */
+  /* 저장(normBag)에서도 activity 가 사라지지 않는다 */
   const items = read('../game/items.js');
-  assert.ok(items.includes('neighborhood:normNeighborhood(r.neighborhood)'), '가방 저장에 명소 기록 포함');
+  assert.ok(items.includes('activity:normActivity(r.activity)'), '가방 저장에 특색 활동 기록 포함');
 
   const main = read('../game/main.js'), engine = read('../game/engine.js');
-  for (const s of ["function openNeighborhoodSpot(id)", "function doNeighborhoodSpot(id)", "markNeighborhoodSpot(bag,id,day);addTrashStock(bag,3);", "1탭! ${spot.verb}", "오늘은 이미 해냈어요! 내일 다시 만나요.", "onSpotTap:(id)=>openNeighborhoodSpot(id),", "if(kind==='spot'){openNeighborhoodSpot(nearStation.spotId);return}", "station?.kind==='spot'?"]) {
+  for (const s of ["function openStarActivity(id)", "function doStarActivity(id)", "markStarActivity(bag,id,day);addTrashStock(bag,3);", "1탭! ${spot.verb}", "오늘은 이미 해냈어요! 내일 다시 만나요. 🌙", "onSpotTap:(id)=>openStarActivity(id),", "if(kind==='spot'){openStarActivity(nearStation.spotId);return}", "station?.kind==='spot'?"]) {
     assert.ok(main.includes(s), 'main.js: ' + s);
   }
-  assert.ok(engine.includes("this.addStation(95+k,[spot.x,spot.z],null,'spot');"), '명소 스테이션');
-  assert.ok(engine.includes('this.cb.onSpotTap?.(spot.id);'), '명소 클릭 콜백');
-  assert.ok(engine.includes("praise:'교실 불을 껐어요!") && engine.includes("praise:'장바구니를 챙겼어요!") && engine.includes("praise:'초록불에 안전하게 건넜어요!"), '칭찬 토스트 문구');
+  assert.ok(engine.includes("this.addStation(95,[spot.x,spot.z],null,'spot');"), '특색 활동 스테이션');
+  assert.ok(engine.includes('this.cb.onSpotTap?.(spot.id);'), '활동 클릭 콜백');
+  assert.ok(engine.includes("praise:'장작을 주웠어요!") && engine.includes("praise:'물고기를 낚았어요!") && engine.includes("praise:'밤하늘 별자리를 관측했어요!"), '별별 칭찬 토스트 문구');
 });
 
 /* ── 5. 치명 버그 회귀(#88180): 내 집 > 꾸미기 '✨ 재료로 만들기' ───────────── */
@@ -182,10 +186,10 @@ test('1.7.1 회귀(#88180): openCozyHouse 가 craft·canCraft 를 mountCozyHouse
 /* ── 6. 버전 핀 ──────────────────────────────────────────────────────────── */
 test('버전 핀 1.7.1: main.js v87 · style.css v44 · engine.js v38 · items.js v14 · trash.js v9 · cozy-house.js v5 · wardrobe.js v4 · shop-pet-hub.js v3 · CACHE v90 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert.ok(html.includes('main.js?v=87') && html.includes('style.css?v=44'));
-  assert.ok(main.includes("from './engine.js?v=38'") && main.includes("from './items.js?v=14'") && main.includes("from './cozy-house.js?v=5'"));
-  assert.ok(main.includes("from './trash.js?v=9'") && main.includes("from './wardrobe.js?v=4'") && main.includes("from './shop-pet-hub.js?v=3'"));
-  assert.ok(engine.includes("from './trash.js?v=9'") && engine.includes("from './wardrobe.js?v=4'"));
-  assert.ok(/pposong-live-v90-\d{8}/.test(sw), 'CACHE v90');
+  assert.ok(html.includes('main.js?v=88') && html.includes('style.css?v=45'));
+  assert.ok(main.includes("from './engine.js?v=39'") && main.includes("from './items.js?v=15'") && main.includes("from './cozy-house.js?v=6'"));
+  assert.ok(main.includes("from './trash.js?v=10'") && main.includes("from './wardrobe.js?v=4'") && main.includes("from './shop-pet-hub.js?v=3'"));
+  assert.ok(engine.includes("from './trash.js?v=10'") && engine.includes("from './wardrobe.js?v=4'"));
+  assert.ok(/pposong-live-v91-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

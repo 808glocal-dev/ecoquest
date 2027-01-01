@@ -9,9 +9,9 @@
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
-import { COLLECT, DECOR, findDecor, normCozy, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=14';
+import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=15';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=56';
+import { getLang } from './i18n.js?v=57';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
@@ -48,6 +48,28 @@ export const COZY_SPRITE_W = Object.freeze({ rug: 34, lamp: 22, chair: 24, plant
 export const COZY_BUNNY = Object.freeze({ x: 50, y: 86, w: 19.5 });
 export const COZY_BUBBLE = Object.freeze({ x: 50, y: 61 });
 export const COZY_MAX_DECOR = COZY_SLOTS.length;
+/* 2.0(2027-01-02 · #88216/#88251/#88303): 3D 내 집 — 10×10 유닛 원목 방 안 배치 좌표·기본 자리.
+   bag.cozyLayout = { [itemId]: { x, z, rot } } (rot 0~3 = 90°씩 회전) 로 기기에 저장합니다.
+   기본 자리 12곳은 방 외곽을 따라 숲의 방처럼 여유롭게 펼쳐 둡니다(중앙은 토끼가 걸어 다닐 빈 공간). */
+export const COZY_ROOM = Object.freeze({ size: 10, half: 5, min: -4.3, max: 4.3, bunny: Object.freeze({ x: .9, z: 2.2 }) });
+export const COZY_DEFAULT_SPOTS = Object.freeze([
+  { x: -3.4, z: -3.8, rot: 0 }, { x: -1.2, z: -3.9, rot: 0 }, { x: 1.1, z: -3.8, rot: 0 }, { x: 3.4, z: -3.7, rot: 0 },
+  { x: -3.6, z: -1.9, rot: 1 }, { x: 3.6, z: -1.8, rot: 1 }, { x: -3.5, z: .9, rot: 1 },
+  { x: 3.5, z: 1.0, rot: 1 }, { x: -3.5, z: 3.2, rot: 0 }, { x: -1.0, z: 3.6, rot: 0 },
+  { x: 2.6, z: 3.5, rot: 0 }, { x: 3.7, z: 3.1, rot: 0 },
+]);
+export function defaultCozySpot(i = 0) { const n = COZY_DEFAULT_SPOTS.length; return COZY_DEFAULT_SPOTS[((Math.floor(Number(i) || 0) % n) + n) % n]; }
+/* placed 순서대로 빠진 배치를 기본 자리로 채워 돌려줍니다(원본은 건드리지 않음). */
+export function ensureCozyLayout(layout, placed) {
+  const out = normCozyLayout(layout);
+  (Array.isArray(placed) ? placed : []).slice(0, COZY_MAX_DECOR).forEach((id, i) => {
+    if (!id) return;
+    if (!out[id]) { const s = defaultCozySpot(i); out[id] = { x: s.x, z: s.z, rot: s.rot }; }
+  });
+  return out;
+}
+/* ↻ 90° 회전: rot 0→1→2→3→0 */
+export function nextCozyRot(rot) { return (((Math.round(Number(rot) || 0) + 1) % 4) + 4) % 4; }
 
 /* ── 츠키 감성 랜덤 대사 ────────────────────────────────────────────────── */
 export const COZY_LINES = Object.freeze({
@@ -559,8 +581,13 @@ export function mountCozyHouse(host, deps = {}) {
   const stageWrap = h('div', 'cozy-stage-wrap');
   const stage = h('div', 'cozy-stage');
   stage.id = 'cozyStage';
+  /* 2.0(2027-01-02 · #88207/#88251): 3D 미니어처 원목 방 캔버스(아이소메트릭 3/4 줌아웃) —
+     기존 2D 방 배경·납평한 SVG 스티커는 WebGL 이 없는 기기에서만 쓰는 대체 화면으로 물려주었습니다. */
+  const roomCanvas = h('canvas', 'cozy-room3d');
+  roomCanvas.setAttribute('role', 'img');
+  roomCanvas.setAttribute('aria-label', T('3D 내 집 방 — 가구를 끌어 옮기고 바닥을 눌러 토끼를 걸어 보내요', '3D cozy room — drag furniture and tap the floor to walk the bunny'));
   const slotsLayer = h('div', 'cozy-slots');
-  /* 1.6.2: 내 3D 토끼 미리보기 캔버스(투명 배경 WebGL) — 방 가운데 바닥 위 */
+  /* 1.6.2: 내 3D 토끼 미리보기 캔버스(투명 배경 WebGL) — 방 엔진을 못 쓸 때만 쓰는 2D 대체 방 */
   const bunny = h('div', 'cozy-bunny');
   const bunnyCanvas = h('canvas', 'cozy-bunny3d');
   bunnyCanvas.setAttribute('aria-hidden', 'true');
@@ -572,7 +599,12 @@ export function mountCozyHouse(host, deps = {}) {
   bubble.setAttribute('aria-live', 'polite');
   bubble.hidden = true;
   const fxLayer = h('div', 'cozy-fx');
-  stage.append(slotsLayer, bunny, bubble, fxLayer);
+  /* 2.0(#88216): 가구를 선택하면 뜨는 미니 바 — ↻ 90° 회전 · ↩️ 치우기 */
+  const decorBar = h('div', 'cozy-decor-bar');
+  decorBar.hidden = true;
+  decorBar.setAttribute('role', 'toolbar');
+  decorBar.setAttribute('aria-label', T('가구 꾸미기', 'Furniture options'));
+  stage.append(roomCanvas, slotsLayer, bunny, bubble, fxLayer, decorBar);
   stageWrap.append(stage);
 
   /* ── 하단 트레이 ── */
@@ -609,14 +641,82 @@ export function mountCozyHouse(host, deps = {}) {
 
   host.append(top, stageWrap, tray, sheet);
 
-  /* 1.6.2: 같은 engine.js 쇼룸 렌더러로 내 토끼(색·옷·미니 펫)를 방 안에 띄웁니다. WebGL을 못 쓰면 조용히 건너뜁니다. */
-  let preview = null;
+  /* 2.0(2027-01-02 · #88207/#88216/#88303): 🏡 3D 입체 방(원목 바닥 10×10 · 크림 벽 두 면 · 햇살 창문 · 줄전구)
+     + 아담한 3D 토끼(바닥 탭 이동) + 보유 가구 30종 3D 입체 모델(끌어 옮기기 · ↻ 90° 회전).
+     배치 좌표·각도는 bag.cozyLayout = { [id]: { x, z, rot } } 로 기기에 저장합니다.
+     WebGL 을 못 쓰면 조용히 예전 2D 방(room-bg-cozy + createRabbitPreview)으로 물러납니다. */
+  let room = null, preview = null, decorListCtl = null, decorSel = null, bubbleRaf = 0;
+  let layout = ensureCozyLayout(bag.cozyLayout, bag.placed);
+  bag.cozyLayout = layout;
+  function hideDecorBar() { decorSel = null; decorBar.hidden = true; try { room?.selectItem?.(null); } catch (e) { /* 무시 */ } }
+  function paintDecorBar() {
+    decorBar.replaceChildren();
+    if (!decorSel) { decorBar.hidden = true; return; }
+    const def = findDecor(decorSel) || { emoji: '🪑', name: decorSel };
+    decorBar.hidden = false;
+    decorBar.append(h('span', 'cozy-decor-name', `${def.emoji} ${def.name}`));
+    const rotBtn = h('button', 'cozy-chip cozy-decor-rot', T('↻ 90° 회전', '↻ Rotate 90°'));
+    rotBtn.type = 'button';
+    rotBtn.addEventListener('click', () => {
+      if (!decorSel) return;
+      const cur = layout[decorSel] || { x: 0, z: 0, rot: 0 };
+      const nr = nextCozyRot(cur.rot);
+      setCozySpot(layout, decorSel, cur.x, cur.z, nr);
+      bag.cozyLayout = layout;
+      try { room?.rotateItem?.(decorSel, nr); } catch (e) { /* 무시 */ }
+      try { d.storeBag?.(); } catch (e) { /* 무시 */ }
+    });
+    const putBtn = h('button', 'cozy-chip cozy-decor-put', T('↩️ 치우기', '↩️ Put away'));
+    putBtn.type = 'button';
+    putBtn.addEventListener('click', () => {
+      if (!decorSel) return;
+      bag.placed = (bag.placed || []).filter((x) => x !== decorSel);
+      try { d.storeBag?.(); } catch (e) { /* 무시 */ }
+      try { d.engine?.setHomeDecor?.(bag.placed); } catch (e) { /* 무시 */ }
+      hideDecorBar(); syncRoom(); redrawSlots();
+      try { decorListCtl?.render?.(); } catch (e) { /* 무시 */ }
+      say(T('가구를 방에서 치웠어요. 꾸미기에서 다시 놓을 수 있어요.', 'Furniture put away. You can place it again from Decorate.'));
+    });
+    const closeBtn = h('button', 'cozy-chip cozy-decor-close', '✕');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', T('선택 해제', 'Deselect'));
+    closeBtn.addEventListener('click', hideDecorBar);
+    decorBar.append(rotBtn, putBtn, closeBtn);
+  }
+  function selectDecor(id) {
+    if (!id || !(bag.placed || []).includes(id)) { hideDecorBar(); return; }
+    decorSel = id; try { room?.selectItem?.(id); } catch (e) { /* 무시 */ } paintDecorBar();
+  }
+  function syncRoom() {
+    layout = ensureCozyLayout(bag.cozyLayout, bag.placed);
+    bag.cozyLayout = layout;
+    try { room?.setLayout?.(layout, bag.placed || []); } catch (e) { /* 무시 */ }
+  }
   try {
-    if (typeof d.createRabbitPreview === 'function') {
-      preview = d.createRabbitPreview(bunnyCanvas, { color: typeof d.myColor === 'function' ? d.myColor() : null, equipped: bag.equipped || {}, pet: bag.equippedPet || '', onStatus: () => {} });
+    if (typeof d.createCozyRoom === 'function') {
+      room = d.createCozyRoom(roomCanvas, {
+        color: typeof d.myColor === 'function' ? d.myColor() : null, equipped: bag.equipped || {}, pet: bag.equippedPet || '',
+        layout, placed: bag.placed || [],
+        onSelect: (id) => { if (id) selectDecor(id); else hideDecorBar(); },
+        onMove: (id, x, z) => { setCozySpot(layout, id, x, z); bag.cozyLayout = layout; },
+        onDrop: (id) => { setCozySpot(layout, id, layout[id]?.x, layout[id]?.z); bag.cozyLayout = layout; try { d.storeBag?.(); } catch (e) { /* 무시 */ } },
+        onBunny: () => { react3d('talk'); nextLine(); },
+      });
     }
-  } catch (e) { console.warn('[cozy] 3D 토끼 미리보기를 띄우지 못했어요', e && e.message); preview = null; }
-  if (!preview) bunny.classList.add('no-3d');
+  } catch (e) { console.warn('[cozy] 3D 방을 띄우지 못했어요', e && e.message); room = null; }
+  if (room) {
+    stage.classList.add('room3d');
+    slotsLayer.hidden = true; bunny.hidden = true;
+  } else {
+    roomCanvas.hidden = true;
+    /* 1.6.2: 같은 engine.js 쇼룸 렌더러로 내 토끼(색·옷·미니 펫)를 방 안에 띄웁니다. WebGL을 못 쓰면 조용히 건너뜁니다. */
+    try {
+      if (typeof d.createRabbitPreview === 'function') {
+        preview = d.createRabbitPreview(bunnyCanvas, { color: typeof d.myColor === 'function' ? d.myColor() : null, equipped: bag.equipped || {}, pet: bag.equippedPet || '', onStatus: () => {} });
+      }
+    } catch (e) { console.warn('[cozy] 3D 토끼 미리보기를 띄우지 못했어요', e && e.message); preview = null; }
+    if (!preview) bunny.classList.add('no-3d');
+  }
 
   /* ── 상태 그리기 ── */
   let busy = false, bubbleTimer = null, lineTimer = null, tickTimer = null, recentLines = [], lastStateIdx = -1, closed = false;
@@ -678,10 +778,27 @@ export function mountCozyHouse(host, deps = {}) {
     paintStars();
   }
   function say_text(text) { showBubble(text); }
-  function react3d(kind) { try { preview?.react?.(kind); } catch (e) { /* 무시 */ } }
+  function react3d(kind) { try { if (room) room.react?.(kind); else preview?.react?.(kind); } catch (e) { /* 무시 */ } }
+  /* 2.0: 3D 방에서는 토끼가 돌아다니므로 말풍선을 토끼 머리 위를 따라가게 합니다. */
+  function placeCozyBubble() {
+    if (!room || bubble.hidden || closed) return;
+    try {
+      const s = room.bunnyScreen?.();
+      if (!s) return;
+      bubble.style.left = Math.min(86, Math.max(14, s.x)).toFixed(1) + '%';
+      bubble.style.top = Math.max(8, s.y - 5).toFixed(1) + '%';
+    } catch (e) { /* 무시 */ }
+  }
+  function bubbleTick() {
+    if (closed) return;
+    placeCozyBubble();
+    bubbleRaf = requestAnimationFrame(bubbleTick);
+  }
+  if (room && typeof requestAnimationFrame === 'function') bubbleRaf = requestAnimationFrame(bubbleTick);
   function showBubble(text) {
     if (!text || closed) return;
     bubble.textContent = text; bubble.hidden = false;
+    placeCozyBubble();
     clearTimeout(bubbleTimer);
     bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 4000);
   }
@@ -767,7 +884,7 @@ export function mountCozyHouse(host, deps = {}) {
   bunny.addEventListener('click', () => { react3d('talk'); nextLine(); });
   bunny.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextLine(); } });
   starsChip.addEventListener('click', () => say(T('🪙 포인트(1P=1원)는 미션·광고·출석·친구 초대(+500P, 최대 5명)로 모아요. 기프티콘 교환과 내 집 음식·꾸미기, 펫·옷장에 쓸 수 있어요.', '🪙 Points (1P = ₩1) come from missions, ads, check-ins and friend invites (+500P, up to 5 friends). Use them for gift cards, cozy house food and decor, pets and wardrobe.')));
-  decoBtn.addEventListener('click', () => { sheet.hidden = !sheet.hidden; if (!sheet.hidden) { mountDecorList(sheetBody, { ...d, bag, storeBag: d.storeBag, engine: d.engine, notify: d.notify }, { onChange: () => { redrawSlots(); } }); } });
+  decoBtn.addEventListener('click', () => { sheet.hidden = !sheet.hidden; if (!sheet.hidden) { decorListCtl = mountDecorList(sheetBody, { ...d, bag, storeBag: d.storeBag, engine: d.engine, notify: d.notify }, { onChange: () => { syncRoom(); try { d.storeBag?.(); } catch (e) { /* 무시 */ } redrawSlots(); } }); } });
   sheetClose.addEventListener('click', () => { sheet.hidden = true; });
 
   for (const food of COZY_FOOD) {
@@ -798,6 +915,9 @@ export function mountCozyHouse(host, deps = {}) {
   function cleanup() {
     closed = true;
     clearTimeout(bubbleTimer); clearInterval(lineTimer); clearInterval(tickTimer);
+    try { if (bubbleRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(bubbleRaf); } catch (e) { /* 무시 */ }
+    try { room?.destroy?.(); } catch (e) { /* 무시 */ }
+    room = null;
     try { preview?.destroy?.(); } catch (e) { /* 무시 */ }
     preview = null;
   }
@@ -809,9 +929,9 @@ export function mountCozyHouse(host, deps = {}) {
   }
   return {
     close, cleanup,
-    refresh: () => { if (!closed) { preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
+    refresh: () => { if (!closed) { if (room) { room.setLook?.(bag.equipped || {}, bag.equippedPet || ''); syncRoom(); } else preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
     /* 1.6.2: 뒤로가기(popstate)가 오면 꾸미기 시트를 먼저 닫습니다(열려 있으면 true). */
     backClose: () => { if (!sheet.hidden) { sheet.hidden = true; return true; } return false; },
-    preview, el: { top, stage, tray, sheet, bunnyCanvas },
+    preview, room, el: { top, stage, tray, sheet, bunnyCanvas, roomCanvas, decorBar },
   };
 }

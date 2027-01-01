@@ -283,7 +283,7 @@ test('1.6.3~1.6.4 상단 HUD: 1행 36px 일직선(브랜드 1줄 · CO₂ 콤팩
   const css = read('../game/style.css');
   const main = read('../game/main.js');
   const i18n = read('../game/i18n.js');
-  assert.ok(html.includes('id="brand"') && html.includes('style.css?v=44'), '브랜드 id · style.css v44');
+  assert.ok(html.includes('id="brand"') && html.includes('style.css?v=45'), '브랜드 id · style.css v44');
   assert.ok(/<button class="chip" id="langBtn"[^>]*>EN<\/button>/.test(html), '언어 버튼 EN');
   assert.ok(/<button class="chip" id="loginBtn"[^>]*>👤<\/button>/.test(html), '프로필 버튼 👤');
   assert.ok(css.includes('#topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important'), '1행 가로 정렬');
@@ -338,7 +338,7 @@ test('내 집: 2D 흰 SVG 토끼를 없애고 engine.js createRabbitPreview(투�
   assert.ok(engine.includes('alpha:transparent') || engine.includes('alpha:transparent,premultipliedAlpha'), '투명 배경 WebGL');
   assert.ok(engine.includes("this.sunCol=rgb(0xffe7bc)"), '따뜻한 창가 햇살 톤');
   assert.ok(engine.includes('showroomReact('), '먹이 반응');
-  assert.ok(main.includes('createRabbitPreview,myColor:()=>avatarColor('), 'main 이 내 토끼 색·옷·펫을 넘김');
+  assert.ok(main.includes('createRabbitPreview,createCozyRoom,myColor:()=>avatarColor('), 'main 이 내 토끼 색·옷·펫·3D 방을 넘김');
   /* 브라우저 없이(gl 없음): createRabbitPreview 는 null 로 조용히 돌려준다 */
   const fakeCanvas = { getContext: () => null, getBoundingClientRect: () => ({ width: 0, height: 0 }) };
   assert.equal(createRabbitPreview(fakeCanvas, {}), null, 'WebGL 없으면 null');
@@ -390,11 +390,11 @@ test('뒤로가기: popstate 로 열린 창(내 집 꾸미기 → 내 집 → �
 /* ── 11. 버전·불변 제약 ──────────────────────────────────────────────────── */
 test('버전 핀 1.6.5: main.js v86 · style.css v44 · engine.js v37 · wardrobe.js v3 · cozy-house.js v4 · trash.js v8 · i18n.js v56 · CACHE v89 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js');
-  assert.ok(html.includes('main.js?v=87') && html.includes('style.css?v=44'));
-  assert.ok(main.includes("from './engine.js?v=38'") && main.includes("from './wardrobe.js?v=4'") && main.includes("from './cozy-house.js?v=5'"));
-  assert.ok(main.includes("from './trash.js?v=9'") && main.includes("from './i18n.js?v=56'"));
+  assert.ok(html.includes('main.js?v=88') && html.includes('style.css?v=45'));
+  assert.ok(main.includes("from './engine.js?v=39'") && main.includes("from './wardrobe.js?v=4'") && main.includes("from './cozy-house.js?v=6'"));
+  assert.ok(main.includes("from './trash.js?v=10'") && main.includes("from './i18n.js?v=57'"));
   assert.ok(read('../game/engine.js').includes("from './wardrobe.js?v=4'"));
-  assert.ok(/pposong-live-v90-\d{8}/.test(sw), 'CACHE v90');
+  assert.ok(/pposong-live-v91-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 화면이 부르는 스크립트·스타일 파일이 모두 실제로 있다 */
   const read2 = (p) => fs.existsSync(new URL(p, import.meta.url));

@@ -1237,3 +1237,27 @@ input, textarea, .selectable, [contenteditable="true"] { -webkit-user-select:tex
 .cozy-decor-meta small{font-size:10.5px;line-height:1.45;color:var(--a-mute)}
 body, .planet-shop { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion:reduce){.planet-shop .ps-card{animation:none}}
+/* ── 2.0(2027-01-02): 🏡 3D 내 집 방·가구 선택 미니 바 · 상점 동물 점원 NPC 대화창/이름표 ── */
+.cozy-house .cozy-stage.room3d{background:#f4e8d4;background-image:none}
+.cozy-house .cozy-room3d{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:2;touch-action:none;pointer-events:auto;outline:none}
+.cozy-house .cozy-room3d[hidden]{display:none!important}
+.cozy-house .cozy-decor-bar{position:absolute;left:50%;bottom:2.4%;transform:translateX(-50%);z-index:970;display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:999px;background:rgba(255,252,244,.97);border:1px solid #ecdcc0;box-shadow:0 10px 24px rgba(70,45,20,.22);white-space:nowrap;max-width:96%}
+.cozy-house .cozy-decor-bar[hidden]{display:none!important}
+.cozy-house .cozy-decor-name{font-size:11px;font-weight:800;color:#4a3a2a;padding:0 4px 0 8px;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.cozy-house .cozy-decor-bar .cozy-chip{min-height:32px;font-size:10.5px;padding:0 9px;box-shadow:none}
+.cozy-house .cozy-decor-bar .cozy-decor-rot{background:#eef6ef;color:#1b4d3e;border-color:#cfe2d2}
+.cozy-house .cozy-decor-bar .cozy-decor-put{background:#fff3e8;color:#9a4b2a;border-color:#f0d5bd}
+.npc-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.npc-label{position:absolute;left:0;top:0;display:none;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;background:rgba(255,252,244,.92);border:1px solid #ecdcc0;color:#4a3a2a;font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;box-shadow:0 4px 12px rgba(70,45,20,.16);will-change:transform}
+.npc-dialog{position:absolute;inset:0;z-index:78;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(20px + env(safe-area-inset-bottom));background:rgba(23,53,44,.34)}
+#npcDialog[hidden]{display:none!important}
+.npc-dialog .npc-card{width:100%;max-width:420px;background:#fffdf8;border-radius:24px;padding:0 16px 14px;box-shadow:0 -12px 30px rgba(23,53,44,.24);display:grid;gap:7px;text-align:center;animation:npc-pop .2s ease-out}
+.npc-dialog .npc-badge{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:38px;margin:-34px auto 0;background:linear-gradient(160deg,#fff7e6,#ffe9c7);border:2px solid #fff;box-shadow:0 8px 20px rgba(120,80,30,.22)}
+.npc-dialog .npc-who{display:grid;gap:1px}
+.npc-dialog .npc-name{font-size:15px;font-weight:800;color:var(--a-ink)}
+.npc-dialog .npc-species{font-size:10.5px;font-weight:700;color:var(--a-mute)}
+.npc-dialog .npc-say{margin:4px 2px 6px;font-size:13px;line-height:1.55;font-weight:700;color:#4a3a2a;word-break:keep-all}
+.npc-dialog .npc-actions{display:grid;gap:7px}
+.npc-dialog .npc-actions .primary{min-height:46px;border-radius:16px;font-size:13px;font-weight:800}
+.npc-dialog .npc-actions .quiet{min-height:40px;border-radius:14px;font-size:12px;font-weight:700;background:#f3f6f1;color:#5d6b63;border:1px solid #dfe7dd}
+@keyframes npc-pop{0%{transform:translateY(14px) scale(.96);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}

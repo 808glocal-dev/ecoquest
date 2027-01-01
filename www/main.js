@@ -1,6 +1,6 @@
-import {renderAccountBody} from './account.js?v=6';
-import {renderAppLoginBody} from './app-login.js?v=6';
-import {initI18n,langRow} from './i18n.js?v=48';
+import {renderAccountBody} from './account.js?v=7';
+import {renderAppLoginBody} from './app-login.js?v=7';
+import {initI18n,langRow} from './i18n.js?v=49';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified} from './items.js?v=9';
@@ -9,7 +9,7 @@ import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=28';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=29';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=8';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt} from './trash.js?v=3';
@@ -444,7 +444,7 @@ if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine
 /* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
 chatDock=el('chatDock')?mountChatDock(el('chatDock'),{onSend:(peer,text)=>sendChatMessage(peer.uid,{planet:engine?.world?.id,text}),onClose:()=>endChat(),onError:msg=>notify(msg)}):null;
 function showPanel(kind,title,subtitle='뽀송별'){panelKind=kind;el('panel').hidden=false;el('world').classList.add('panel-open');el('panel').classList.toggle('deel-login',kind==='login');el('panelTitle').textContent=title;el('panelSubtitle').textContent=subtitle;el('panelBody').replaceChildren();}
-function closePanel(){panelKind='';el('panel').hidden=true;el('world').classList.remove('panel-open');el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
+function closePanel(){if(panelKind==='login')markFirstRunLoginSeen();panelKind='';el('panel').hidden=true;el('world').classList.remove('panel-open');el('panel').classList.remove('deel-login');el('panelBody').classList.remove('deel-start-view');travelerPanel=null;nearTravelerFocus=null;closeVisitorMenu()}
 function makeButton(label,cb,{className='item',disabled=false}={}){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.disabled=disabled;b.addEventListener('click',cb);return b}
 function makeParagraph(text,cls='subtext'){const p=document.createElement('p');p.className=cls;p.textContent=text;return p}
 function makeElement(tag,cls,txt){const e=document.createElement(tag);e.className=cls||'';e.textContent=txt||'';return e}
@@ -843,7 +843,7 @@ async function handleSocialLogin(provider,{link=false}={}){
   if(res==='redirect')return;              // 웹 리디렉트: 페이지가 넘어갑니다
   if(res===null)return;                    // 사용자가 로그인 창을 닫음
   const u=getSession().user;
-  if(u&&!u.isAnonymous){notify(provider==='kakao'?'카카오 계정으로 로그인했어요':provider==='apple'?'Apple 계정으로 로그인했어요':'구글 계정으로 로그인했어요');if(panelKind==='login'||panelKind==='account')renderAccount()}
+  if(u&&!u.isAnonymous){markFirstRunLoginSeen();notify(provider==='kakao'?'카카오 계정으로 로그인했어요':provider==='apple'?'Apple 계정으로 로그인했어요':'구글 계정으로 로그인했어요');if(panelKind==='login'||panelKind==='account')renderAccount()}
  }catch(e){
   const msg=socialAuthMessage(e);
   if(msg)notify(msg);
@@ -854,20 +854,35 @@ async function handleSocialLogin(provider,{link=false}={}){
    앱(뽀송별)에서는 구글 로그인 페이지를 바깥 브라우저로 띄우지 않고, 이 패널 안에서
    이메일·비밀번호로 로그인하고 새 계정을 만듭니다. 웹브라우저는 지금처럼 구글 로그인입니다.
    data.js 의 login() 이 앱에서 불리면 'pposong-app-login' 이벤트를 보내 여기서 받습니다. */
-let appLoginMode='link';
+let appLoginMode='link',loginFromAccount=false;
+/* 1.0.9(2027-01-01): 앱을 처음 열면(deel. 첫 화면) Google·Apple·이메일로 시작하기를 먼저 보여 줍니다.
+   '로그인 없이 둘러보기'·닫기·로그인 뒤에는 이 기기에 기억해 두어 다음 실행부터는 게스트로 바로 시작합니다. */
+const FIRST_RUN_LOGIN_KEY='pposong.firstRunLoginSeen';
+function firstRunLoginSeen(){try{return localStorage.getItem(FIRST_RUN_LOGIN_KEY)==='1'}catch(e){return true}}
+function markFirstRunLoginSeen(){try{localStorage.setItem(FIRST_RUN_LOGIN_KEY,'1')}catch(e){}}
 function renderAppLogin(){
  const signup=appLoginMode==='signup',link=appLoginMode==='link';
+ loginFromAccount=panelKind==='account';   /* 내 정보에서 연 것이면 닫을 때 내 정보로 돌아갑니다(첫 실행 화면은 게임으로). */
  showPanel('login',link?'기록 지키기':'로그인',link?'이메일 연결 (선택)':signup?'이메일로 새 계정 만들기':'간편 로그인 · 이메일');
  renderAppLoginBody(el('panelBody'),{
   mode:appLoginMode,
   onMode:m=>{appLoginMode=m},   /* 탭 전환은 app-login.js 안에서 다시 그립니다(맨 위 첫 화면을 건너뛰지 않게). */
   onSocial:(provider)=>handleSocialLogin(provider,{link:appLoginMode==='link'}),
-  onClose:()=>{closePanel();if(getSession().user)renderAccount()},
+  onClose:()=>{const back=loginFromAccount;loginFromAccount=false;closePanel();if(back&&getSession().user)renderAccount()},
   notify,
-  onDone:(user,m)=>{notify(m==='link'?'이메일을 연결했어요. 이제 기기를 바꿔도 기록이 남아요.':m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='link';renderAccount()},
+  onDone:(user,m)=>{loginFromAccount=false;markFirstRunLoginSeen();notify(m==='link'?'이메일을 연결했어요. 이제 기기를 바꿔도 기록이 남아요.':m==='signup'?'가입을 마쳤어요. 어서 오세요!':'로그인했어요.');appLoginMode='link';renderAccount()},
  });
 }
-/* 1.0.4: 앱을 열면 로그인 창을 띄우지 않고 익명으로 바로 시작합니다. 이 화면은 내 정보의 '이메일 연결(선택)'로만 엽니다. */
+/* 1.0.9: 앱 셸 + 익명 세션 + 이 기기에서 첫 실행일 때만 로그인 첫 화면을 엽니다(웹·이미 로그인·다시 실행은 게스트 그대로). */
+function openFirstRunLogin(){
+ if(!isAppShell()||firstRunLoginSeen()||panelKind==='login')return false;
+ const u=getSession().user;
+ if(!u||!u.isAnonymous)return false;
+ loginFromAccount=false;appLoginMode='signin';renderAppLogin();
+ return true;
+}
+/* 1.0.4: 웹에서는 로그인 창 없이 익명으로 바로 시작합니다. 앱에서도 첫 실행 화면에서 '로그인 없이 둘러보기'를 고르면
+   다음부터는 이 화면 없이 게스트로 바로 시작하고, 로그인 화면은 내 정보의 '이메일 연결(선택)'로만 다시 엽니다. */
 function openAppLogin(mode){
  if(mode==='link'){appLoginMode='link';renderAppLogin();return}
  openAccountOrLogin();
@@ -1581,7 +1596,12 @@ document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState!=='visible'||worldMode!=='land'||!getSession().user)return;
  if(share)refreshPresence();else if(sharePrefOn())startTravelers();
 });
-initializeSession().then(()=>{if(getSession().ready)stats(); if(!getSession().user)ensureGuestSession().catch(()=>null)});
+initializeSession().then(async()=>{
+ if(getSession().ready)stats();
+ if(!getSession().user){try{await ensureGuestSession()}catch(e){}}
+ /* 1.0.9: 앱 첫 실행이면 게스트 세션을 만든 뒤 로그인 첫 화면(deel. 스타일)을 먼저 보여 줍니다. */
+ openFirstRunLogin();
+});
 window.addEventListener('pagehide',()=>{exitSharedPlanet();musicStop()});
 /* ── 화면 맨 아래 자리 맞춤 (2026-12-31) ─────────────────────────────────────
    대화 바가 하단 탭바(z-index 22) 뒤에 깔려 입력칸·보내기 버튼이 가려지던 문제를 막습니다.

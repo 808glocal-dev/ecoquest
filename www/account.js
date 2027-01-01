@@ -4,7 +4,7 @@
 
    화면에서 쓰는 class(.metric/.note/.status/.row/.group/.item/.quiet/.pill/.wide)는
    game/style.css 에 이미 있는 것을 그대로 씁니다. */
-import {renderSocialButtons} from './app-login.js?v=6';
+import {renderSocialButtons} from './app-login.js?v=7';
 
 function makeElement(tag, cls, text) {
   const e = document.createElement(tag);

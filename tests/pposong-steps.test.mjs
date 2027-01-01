@@ -89,6 +89,16 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     }
     return;
   }
+  /* 2027-01-02: 1.4.0(main.js v78·style.css v37)이 앱 번들(www/)로 빌드되어 심사 중이라 그 번들은 이 브랜치
+     (1.5.0 📍 통행 기록 dMRV + 탄소 인증서 v2)의 game/ 수정(main.js·style.css·carbon-cert·trip-dmrv)을 담지 않습니다.
+     1.5.0 번들을 구울 때 www/ 를 새로 복사하면 아래 '같다' 검사가 두 벌을 다시 맞춰 봅니다. 지금은 안 바뀐 파일만 맞춰 봅니다. */
+  if(/main\.js\?v=78/.test(appHtml)){
+    assert(/style\.css\?v=37/.test(appHtml),'심사 중 1.4.0 번들 style.css?v=37');
+    for(const f of ['data.js','ad-reward.js','steps-reward.js','app-login.js','account.js','i18n.js']){
+      assert.equal(read('../../apps/ecoquest-app/www/'+f), read('../game/'+f), f+' 가 웹과 앱 번들에서 달라요');
+    }
+    return;
+  }
   for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js','app-login.js','account.js']){
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');

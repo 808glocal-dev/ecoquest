@@ -1,17 +1,26 @@
-/* 뽀송별 1.4.0 📜 내 디지털 탄소 인증서 — 비매매 · 증명 전용 (Phase 1 · 2027-01-02)
+/* 뽀송별 1.4.0 → 1.5.0 📜 내 디지털 탄소 인증서 — 비매매 · 증명 전용 (2027-01-02)
    ────────────────────────────────────────────────────────────────────────
-   · 사용자의 실제 누적 기록(미션 사진 인증 · 걸음 · 줍깅 · 퀴즈)으로 인증서 payload 를 만들고,
-     Web Crypto 의 crypto.subtle.digest('SHA-256', ...) 로 지문(해시)을 계산합니다. 순수 클라이언트 모듈 — 새 API 없음.
+   · 사용자의 실제 누적 기록(미션 사진 인증 · 걸음 · 줍깅 · 퀴즈)과 수동 통행 기록(trip-dmrv)으로
+     인증서 payload 를 만들고, Web Crypto 의 crypto.subtle.digest('SHA-256', ...) 로 지문(해시)을 계산합니다.
+     순수 클라이언트 모듈 — 새 API 없음.
+   · 1.5.0 스키마 v2: payload.schema = 'eq-carbon-cert-v2' · payload.tripSummary 추가
+     (통행 건수 · 총 거리 km · 추정 절감 kg CO₂e · 통행 궤적 해시 목록 · baselineVersion · consentAt).
+     기존 v1('pposong-carbon-cert') 인증서의 검증(verifyCarbonCert)은 그대로 됩니다 — 해시는 payload 모양과 무관합니다.
    · 비매매 · 증명 전용: 외부 지갑 연결 · 코인 매매 · 토큰 전송 · 민팅 · 현금 교환 기능은 하나도 없습니다(0개).
      포인트(1P = 1원)는 지금처럼 서버가 따로 쌓고, 이 인증서는 그 기록을 증명하지 않습니다 — 활동 기록의 지문입니다.
    · 미래 RWA(실물자산 토큰화) 연동은 빈 어댑터 슬롯만 두었습니다:
        payload.rwaAnchor = { status: 'planned', chain: null, txHash: null, tokenId: null }
        registerExternalRwaAdapter(adapter) 로 나중에 외부 어댑터를 끼우기 전까지는 아무 네트워크 요청도 하지 않습니다.
    · 예상 감축량은 자가 기록 기반 추정치(kg CO₂e)예요. 공식 인증·거래 단위가 아닙니다.
-       미션 인증 CO₂(서버 기록) + 걸음 추정(1,000걸음 ≈ 0.16kg CO₂e, 도보 전환 추정). 줍깅·퀴즈는 활동 횟수만 증명합니다. */
+       미션 인증 CO₂(서버 기록) + 걸음 추정(1,000걸음 ≈ 0.16kg CO₂e, 도보 전환 추정). 줍깅·퀴즈는 활동 횟수만 증명합니다.
+       통행 절감량(tripSummary.estimatedSavedKgCo2e)은 '참고 · dMRV 준비용 추정치 · VVB 검증 전' 이며 위 감축량에 합산하지 않습니다(걸음과 중복될 수 있어 따로 표시). */
+import { summarizeTrips, loadTrips, readTripConsent, TRIP_FACTOR_VERSION, TRIP_DISCLAIMER } from './trip-dmrv.js?v=1';
+
+export const CERT_SCHEMAS = Object.freeze({ v1: 'pposong-carbon-cert', v2: 'eq-carbon-cert-v2' });
 export const CARBON_CERT = Object.freeze({
-  schema: 'pposong-carbon-cert',
-  version: 1,
+  schema: CERT_SCHEMAS.v2,
+  legacySchema: CERT_SCHEMAS.v1,
+  version: 2,
   title: '뽀송별 디지털 탄소 인증서',
   titleEn: 'Puffstar Digital Carbon Certificate',
   badge: '비매매 · 증명 전용',
@@ -53,11 +62,14 @@ export function emptyRwaAnchor() {
   return { status: 'planned', chain: null, txHash: null, tokenId: null };
 }
 
-/* 인증서 본문 만들기(순수 함수).
-   input: { uid, nickname, day, profile: { missionCount, co2, point }, star: { walked, trashRounds, quizCorrect, missions } } */
+/* 인증서 본문 만들기(순수 함수) — 스키마 v2(eq-carbon-cert-v2).
+   input: { uid, nickname, day, profile: { missionCount, co2, point }, star: { walked, trashRounds, quizCorrect, missions },
+            trips: [통행 요약...], tripConsent: { consentAt, ... } } */
 export function buildCarbonCertPayload(input = {}) {
   const profile = input && input.profile && typeof input.profile === 'object' ? input.profile : {};
   const star = input && input.star && typeof input.star === 'object' ? input.star : {};
+  const tripConsent = input && input.tripConsent && typeof input.tripConsent === 'object' ? input.tripConsent : null;
+  const tripSummary = summarizeTrips(Array.isArray(input && input.trips) ? input.trips : [], tripConsent);
   const day = typeof (input && input.day) === 'string' && input.day ? input.day : kstDayString();
   const uid = String((input && input.uid) || 'guest').slice(0, 64) || 'guest';
   const nickname = String((input && input.nickname) || '여행자').slice(0, 20);
@@ -86,8 +98,23 @@ export function buildCarbonCertPayload(input = {}) {
       stepsCo2Per1000Kg: CARBON_CERT.stepsCo2Per1000,
       note: '자가 기록 기반 추정 · 공식 인증 아님',
     },
+    /* 1.5.0 스키마 v2: 수동 통행 기록 요약(원본 좌표 없음 — 거리·속도 구간·SHA-256 해시만) */
+    tripSummary: {
+      ...tripSummary,
+      baselineVersion: tripSummary.baselineVersion || TRIP_FACTOR_VERSION,
+      disclaimer: TRIP_DISCLAIMER,
+      note: '통행 절감 추정은 참고 · dMRV 준비용 추정치 · VVB 검증 전 — 위 예상 감축량에 합산하지 않음',
+    },
     rwaAnchor: emptyRwaAnchor(),
   };
+}
+
+/* 인증서 스키마 판별 — v1('pposong-carbon-cert') 인증서도 그대로 읽을 수 있습니다(기존 v1 호환). */
+export function certSchemaOf(payload) {
+  const s = payload && typeof payload === 'object' ? payload.schema : '';
+  if (s === CERT_SCHEMAS.v2) return 2;
+  if (s === CERT_SCHEMAS.v1) return 1;
+  return 0;
 }
 
 /* SHA-256 지문(64자리 16진수) — Web Crypto crypto.subtle.digest 사용 */
@@ -160,9 +187,19 @@ export async function anchorCarbonCert(cert) {
 function inputFromDeps(d = {}) {
   const s = d.getSession ? (d.getSession() || {}) : {};
   const p = s.profile || {}, u = s.user || {};
+  const uid = String(u.uid || '');
+  let trips = Array.isArray(d.trips) ? d.trips : null;
+  let tripConsent = d.tripConsent || null;
+  if (!trips || !tripConsent) {
+    try {
+      if (!trips) trips = loadTrips(uid || 'guest');
+      if (!tripConsent) tripConsent = readTripConsent();
+    } catch (e) { /* 저장소를 못 읽어도 인증서는 그대로 만듭니다 */ }
+  }
   return {
-    uid: u.uid || '', nickname: p.nickname || u.displayName || '', day: d.day || kstDayString(),
+    uid, nickname: p.nickname || u.displayName || '', day: d.day || kstDayString(),
     profile: p, star: (d.bag && d.bag.star) || {},
+    trips: trips || [], tripConsent,
   };
 }
 function fmtKg(kg) {
@@ -209,11 +246,19 @@ export function mountCarbonCertCard(container, deps = {}) {
       line.append(k, v);
       return line;
     };
-    summary.append(
+    const ts = (cert.payload && cert.payload.tripSummary) || {};
+    const lines = [
       row(T('예상 감축량', 'Estimated reduction'), `${fmtKg(cert.estimatedReductionKgCo2e)} kg CO₂e`),
       row(T('인증 ID', 'Certificate ID'), cert.certId),
-      row('SHA-256', cert.hash16, true)
-    );
+      row('SHA-256', cert.hash16, true),
+    ];
+    if (ts.tripCount > 0) {
+      lines.push(row(T('통행 기록', 'Trips'), T(
+        `통행 ${ts.tripCount}건 · ${ts.totalDistanceKm} km · 절감 추정 ${fmtKg(ts.estimatedSavedKgCo2e)} kg CO₂e`,
+        `${ts.tripCount} trips · ${ts.totalDistanceKm} km · est. saved ${fmtKg(ts.estimatedSavedKgCo2e)} kg CO₂e`
+      )));
+    }
+    summary.append(...lines);
   }).catch(() => {
     summary.textContent = T('이 브라우저에서는 암호화 해시(Web Crypto)를 쓸 수 없어 인증서를 계산하지 못해요.', 'Web Crypto (SHA-256) is unavailable here, so the certificate cannot be computed.');
   });
@@ -262,7 +307,7 @@ export function mountCarbonCertPanel(container, deps = {}) {
     const subj = document.createElement('div');
     subj.className = 'cert-subject';
     const who = document.createElement('strong'); who.textContent = payload.subject.nickname || T('여행자', 'Traveler');
-    const issued = document.createElement('small'); issued.textContent = T(`발급일 ${payload.issuedDay}`, `Issued ${payload.issuedDay}`);
+    const issued = document.createElement('small'); issued.textContent = T(`발급일 ${payload.issuedDay} · v${payload.version || CARBON_CERT.version}`, `Issued ${payload.issuedDay} · v${payload.version || CARBON_CERT.version}`);
     subj.append(who, issued);
     sheet.append(subj);
 
@@ -291,25 +336,39 @@ export function mountCarbonCertPanel(container, deps = {}) {
       `미션 ${numFmt(payload.activity.missions)}회 · 걸음 ${numFmt(payload.activity.steps)} · 줍깅 ${numFmt(payload.activity.ploggingRounds)}바퀴 · 퀴즈 ${numFmt(payload.activity.quizCorrect)}문제`,
       `Missions ${numFmt(payload.activity.missions)} · Steps ${numFmt(payload.activity.steps)} · Plogging ${numFmt(payload.activity.ploggingRounds)} rounds · Quiz ${numFmt(payload.activity.quizCorrect)}`
     ));
-    addRow(T('RWA 앵커', 'RWA anchor'), T(
-      `예정(planned) · chain — · tx — — 나중에 연결할 빈 슬롯이에요`,
-      `Planned · chain — · tx — (empty slot for a future anchor)`
+    /* 1.5.0 스키마 v2 — 수동 통행 기록(trip-dmrv) 요약. 원본 좌표 없이 거리·속도 구간·SHA-256 해시 목록만 */
+    const ts = payload.tripSummary || summarizeTrips([], null);
+    addRow(T('통행 기록 요약 (dMRV)', 'Trip summary (dMRV)'), T(
+      `통행 ${numFmt(ts.tripCount)}건${ts.flaggedCount ? ` (의심 ${numFmt(ts.flaggedCount)}건 제외)` : ''} · 총 ${ts.totalDistanceKm} km · 절감 추정 ${fmtKg(ts.estimatedSavedKgCo2e)} kg CO₂e`,
+      `Trips ${numFmt(ts.tripCount)}${ts.flaggedCount ? ` (${numFmt(ts.flaggedCount)} flagged excluded)` : ''} · ${ts.totalDistanceKm} km · est. saved ${fmtKg(ts.estimatedSavedKgCo2e)} kg CO₂e`
     ));
+    addRow(T('통행 궤적 해시 (SHA-256)', 'Trip track hashes (SHA-256)'), ts.tripHashes && ts.tripHashes.length
+      ? ts.tripHashes.slice(0, 3).map(h => shortHash(h, 12)).join(' · ') + (ts.tripHashes.length > 3 ? ` +${ts.tripHashes.length - 3}` : '')
+      : T('아직 기록한 통행 없음', 'No trips yet'), true);
+    addRow(T('통행 기준 계수 · 위치 동의', 'Trip factors · consent'), T(
+      `${ts.baselineVersion} · 승용차 210 g CO₂e/km 기준 · ${ts.disclaimer || TRIP_DISCLAIMER}${ts.consentAt ? ` · 동의 ${ts.consentAt}` : ''}`,
+      `${ts.baselineVersion} · 210 g CO₂e/km car baseline · ${ts.disclaimer || TRIP_DISCLAIMER}${ts.consentAt ? ` · consent ${ts.consentAt}` : ''}`
+    ));
+    /* 2027-01-02 대표 지시: RWA 앵커 빈 슬롯(planned)은 화면에서 뺍니다. 실제로 앵커된 txHash 가 있을 때만 보여 줍니다. */
+    const anchor = payload.rwaAnchor || {};
+    if (anchor.txHash) {
+      addRow(T('RWA 앵커', 'RWA anchor'), `chain ${anchor.chain || '—'} · tx ${shortHash(anchor.txHash, 12)}`, true);
+    }
     sheet.append(rows);
 
     const seal = document.createElement('div');
     seal.className = 'cert-seal';
     const s1 = document.createElement('strong'); s1.textContent = T('🔒 비매매 · 증명 전용', '🔒 Non-tradable · Proof only');
-    const s2 = document.createElement('small'); s2.textContent = T('외부 지갑 연결 · 코인 매매 · 토큰 전송 기능 없음', 'No wallet connection, trading or token transfer');
-    seal.append(s1, s2);
+    const s3 = document.createElement('small'); s3.className = 'cert-mono'; s3.textContent = `${payload.schema} · v1(${CARBON_CERT.legacySchema}) 호환`;
+    seal.append(s1, s3);
     sheet.append(seal);
     wrap.append(sheet);
 
     const note = document.createElement('p');
     note.className = 'note cert-note';
     note.textContent = T(
-      '이 인증서는 내 뽀송별 활동 기록(미션·걸음·줍깅·퀴즈)을 SHA-256 지문으로 묶은 증명이에요. 돈으로 바꾸거나 팔 수 없고, 같은 기록이면 같은 지문이 나와요. 포인트(1P = 1원)는 지금처럼 서버가 따로 기록해요.',
-      'This certificate is a SHA-256 fingerprint of your Puffstar activity (missions, steps, plogging, quiz). It has no cash value and cannot be sold; the same records always give the same fingerprint. Points (1P = 1 won) remain a separate server-side record.'
+      '활동 기록을 SHA-256으로 묶은 디지털 증명서예요. (비매매)',
+      'A digital certificate of your activity records, sealed with SHA-256. (Non-tradable)'
     );
     wrap.append(note);
     const again = document.createElement('button');

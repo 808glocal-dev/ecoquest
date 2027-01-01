@@ -77,9 +77,10 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   /* 2026-12-27 (1.0.4 스토어 제출): 이메일 없이 익명으로 바로 시작 — main.js v59 (기록 지키기는 내 정보의 선택) */
   /* 2027-01-01 (1.1.0 A안): style.css v33 · main.js v72 */
   /* 2027-01-01: 팀 정원 50명·모임 이름 짓기/수정 — style.css v35, main.js v75 */
-  assert(/style\.css\?v=37/.test(html), 'style.css?v=37');
+  /* 2027-01-02 (1.5.0): 통행 기록 dMRV + 탄소 인증서 v2 — style.css v38, main.js v79 */
+  assert(/style\.css\?v=38/.test(html), 'style.css?v=38');
   /* 2026-12-29: 걸음 적립 — style.css v25, main.js v60 → 간편 소셜 로그인 — style.css v26, main.js v61 → 기프티콘 1P=1원 — main.js v64 */
-  assert(/main\.js\?v=78/.test(html), 'main.js?v=78');
+  assert(/main\.js\?v=79/.test(html), 'main.js?v=79');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */

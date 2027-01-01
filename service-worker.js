@@ -39,7 +39,8 @@
 // 2027-01-01: 기프티콘 교환 버그 수정 — Chrome 자동 번역 차단(notranslate) + 언어 판정을 앱 언어 우선으로 + gifticon.js?v=4(목록 하드 데드라인·서버 degraded 대응·외부조회 대기 2.5초) — main.js v76, gifticon.js v4, CACHE v78.;
 // 2027-01-01: 뽀송별 1.3.0 — 📚 오늘의 퀴즈·팁(오늘의 1줄 환경 퀴즈 +1P 하루 1회·서버 kind:'quiz', 돈 되는 혜택 10선·헷갈리는 분리배출 20선, 내 별 성장 5단계·요정 감성 대사 20개) — main.js v77, style.css v36, items.js v10, ad-reward.js v6, steps-reward.js v5, team-steps.js v3, eco-hub.js·quiz.js·quizzes.js·tips-panel.js·eco-tips.js·my-star-panel.js·star-growth.js·faery-lines.js v1, CACHE v79.
 // 2027-01-02: 뽀송별 1.4.0 — 🛍️ 출석 · 펫 · 옷장(7일 스트릭 출석 +1P/+3P·서버 kind:'checkin', 미니 펫 6종, 신발·모자·망토·가방 12종) + 📜 내 탄소 인증서(비매매·증명 전용, SHA-256, RWA 빈 슬롯) — main.js v78, style.css v37, engine.js v30, items.js v11, ad-reward.js v7, steps-reward.js v6, eco-hub.js v2, quiz.js v2, my-star-panel.js v2, shop-pet-hub.js·checkin.js·pets.js·wardrobe.js·carbon-cert.js v1, CACHE v80.
-const CACHE = 'pposong-live-v80-20270102-20270102';
+// 2027-01-02: 뽀송별 1.5.0 — 📍 통행 기록 (dMRV)(수동 시작·종료 GPS 통행 단위 요약·명시적 위치 동의·원본 좌표 미저장·SHA-256 궤적 해시·수단별 속도 이상치 플래그) + 📜 탄소 인증서 스키마 v2(eq-carbon-cert-v2·통행 요약, v1 호환) — main.js v79, style.css v38, carbon-cert.js v2, trip-dmrv.js v1, CACHE v81.
+const CACHE = 'pposong-live-v81-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

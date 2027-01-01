@@ -24,7 +24,9 @@ import {mountMyStarCard} from './my-star-panel.js?v=2';
 import {mountEcoHub} from './eco-hub.js?v=2';
 /* 1.4.0(2027-01-02): 🛍️ 출석 · 펫 · 옷장 허브 + 📜 내 탄소 인증서(비매매 · 증명 전용). 새 api 함수 없음(Vercel 12함수 유지). */
 import {mountShopPetHub} from './shop-pet-hub.js?v=1';
-import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=1';
+import {mountCarbonCertCard,mountCarbonCertPanel} from './carbon-cert.js?v=2';
+/* 1.5.0(2027-01-02): 📍 통행 기록 (dMRV) — 수동 시작·종료 GPS 통행 요약 + 탄소 인증서 v2. 새 api 함수 없음(Vercel 12함수 유지). */
+import {mountTripEntryCard,mountTripPanel} from './trip-dmrv.js?v=1';
 import {onTeamState,getTeamState,teamHooks} from './team-steps.js?v=3';
 /* 포인트 기프티콘 교환(2026-12-29): 지갑 화면의 교환 입구와 교환 화면은 gifticon.js 한 곳에 있습니다. */
 import {mountGiftExchange} from './gifticon.js?v=4';
@@ -821,6 +823,13 @@ function renderCarbonCert(){
  showPanel('cert','내 탄소 인증서','비매매 · 증명 전용');
  mountCarbonCertPanel(el('panelBody'),{...rewardDeps,bag,day:kstDate()});
 }
+/* ── 1.5.0 📍 통행 기록 (dMRV) (2027-01-02) — 수동 시작·종료 GPS 통행 단위 요약 ──────────────
+   명시적 위치 동의(tripConsent) 없이는 시작할 수 없고, 기록 중에만 위치를 받아 요약 뒤 좌표를 바로 버립니다.
+   원본 좌표 미저장 · 백그라운드 상시 추적 없음 · 저장은 이 기기(localStorage)에만. */
+function renderTripRecord(){
+ showPanel('trip','통행 기록 (dMRV)','수동 시작·종료 GPS · 원본 좌표 미저장');
+ mountTripPanel(el('panelBody'),{...rewardDeps,bag,day:kstDate()});
+}
 /* 내 지갑 — 전자영수증 화면 (2026-12-26 추가, 카드·VAN 연동 전 '예시 화면') */
 const WALLET_DEMO=[
  {emoji:'☕',name:'○○카페 삼성점',meta:'12.26 14:12 · 승인 04512831',amt:6500,pt:10},
@@ -870,7 +879,9 @@ function renderWallet(){
   }});
   b.append(invite);
  }
- /* 📜 내 탄소 인증서 보기(1.4.0 · 2027-01-02): 비매매 · 증명 전용 — 인증 ID · 예상 감축량 · SHA-256 앞 16자리 */
+ /* 📍 통행 기록 (dMRV)(1.5.0 · 2027-01-02): 지갑 → 내 탄소 인증서 위 — 수동 시작·종료 GPS · 원본 좌표 미저장 */
+ {const tripSlot=makeElement('div','trip-slot');b.append(tripSlot);mountTripEntryCard(tripSlot,{...rewardDeps,bag,day:kstDate(),onOpen:()=>renderTripRecord()})}
+ /* 📜 내 탄소 인증서 보기(1.4.0 · 2027-01-02 → 1.5.0 스키마 v2): 비매매 · 증명 전용 — 인증 ID · 예상 감축량 · SHA-256 앞 16자리 + 통행 요약 */
  {const certSlot=makeElement('div','cert-slot');b.append(certSlot);mountCarbonCertCard(certSlot,{...rewardDeps,bag,day:kstDate(),onOpen:()=>renderCarbonCert()})}
  const totalPt=WALLET_DEMO.reduce((a,r)=>a+r.pt,0);
  const hero=makeElement('div','wal-hero');

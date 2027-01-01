@@ -993,3 +993,62 @@ html,body{background:#eef5f0}
 .cert-seal small{font-size:10.5px;color:#3d6e5c}
 .cert-loading,.cert-error{font-size:12.5px;color:var(--a-mute);padding:12px;margin:0}
 .cert-note{margin:0}
+
+/* 1.5.0 — 📍 통행 기록 (dMRV) + 📜 탄소 인증서 스키마 v2 (2027-01-02) */
+.trip-wrap{display:grid;gap:10px}
+#panel .trip-entry{display:grid;gap:6px;background:linear-gradient(180deg,#f1f9f4,#ffffff);border:1px solid rgba(27,77,62,.16);border-radius:20px;padding:14px 15px}
+.trip-entry-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#panel .trip-entry-head strong{font-size:14px;color:var(--a-ink)}
+.trip-badge{font-size:10px;font-weight:800;border-radius:999px;padding:4px 9px;background:#e2f3e9;color:var(--a-forest);border:1px solid #9ccbb2;white-space:nowrap}
+.trip-entry small{font-size:11px;color:var(--a-mute);line-height:1.5}
+.trip-entry-sum{color:var(--a-ink2)!important;font-weight:700}
+.trip-consent-card,.trip-pick-card,.trip-rec-card,.trip-result{background:#fff;border:1px solid var(--a-line);border-radius:20px;padding:14px 15px;display:grid;gap:10px;box-shadow:0 6px 18px rgba(23,53,44,.06)}
+.trip-consent-card{background:linear-gradient(180deg,#f4faf6,#ffffff);border-color:#9ccbb2}
+.trip-consent-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.trip-consent-head strong{font-size:14.5px;color:var(--a-forest)}
+.trip-consent-list{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.trip-consent-list li{position:relative;padding-left:16px;font-size:12px;line-height:1.6;color:var(--a-ink2)}
+.trip-consent-list li::before{content:"•";position:absolute;left:2px;top:0;color:var(--a-forest);font-weight:800}
+.trip-consent-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e9f6ee;border:1px solid #bfe0cd;border-radius:14px;padding:9px 12px}
+.trip-consent-strip small{font-size:11px;font-weight:700;color:#1c6b4b;line-height:1.45;word-break:break-all}
+#panel .trip-consent-strip .trip-revoke{flex:0 0 auto;font-size:11px;padding:6px 10px;min-height:32px}
+.trip-pick-head strong{display:block;font-size:14px;color:var(--a-ink)}
+.trip-pick-head small{display:block;font-size:11px;color:var(--a-mute);margin-top:2px}
+.trip-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#panel .trip-modes .trip-mode{justify-content:center;text-align:center;font-size:12px;min-height:40px;padding:8px 4px;white-space:nowrap}
+#panel .trip-modes .trip-mode.on{background:var(--a-forest);color:#fff;border-color:var(--a-forest)}
+.trip-rule{font-size:10.5px;color:var(--a-mute);line-height:1.5}
+.trip-rec-card{background:linear-gradient(180deg,#f1f9f4,#ffffff);border-color:#9ccbb2}
+.trip-rec-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trip-rec-live{font-size:13px;color:#1c6b4b;letter-spacing:.01em}
+.trip-rec-mode{font-size:11.5px;font-weight:800;color:var(--a-forest);background:#e2f3e9;border-radius:999px;padding:4px 10px}
+.trip-elapsed{font-size:32px;font-weight:800;color:var(--a-ink);letter-spacing:.02em;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.trip-live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.trip-live-cell{background:#f7faf8;border:1px solid var(--a-line);border-radius:12px;padding:8px 6px;text-align:center;display:grid;gap:2px}
+.trip-live-cell small{font-size:9.5px;color:var(--a-mute);font-weight:700}
+.trip-live-cell strong{font-size:13px;color:var(--a-ink)}
+.trip-msg{margin:0;font-size:12px;color:#8a2f24;background:#fdf0ef;border-radius:12px;padding:9px 11px;line-height:1.5}
+.trip-result{border-color:#8fcfa9;background:linear-gradient(180deg,#f4fbf7,#ffffff)}
+.trip-result.flagged{border-color:#e0b08a;background:linear-gradient(180deg,#fdf7f1,#ffffff)}
+.trip-result-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trip-result-head strong{font-size:13.5px;color:var(--a-ink)}
+.trip-result-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.trip-result-row small{font-size:10.5px;color:var(--a-mute);white-space:nowrap}
+.trip-result-row strong{font-size:12px;color:var(--a-ink);text-align:right;line-height:1.45;word-break:break-word}
+.trip-flag{font-size:10px;font-weight:800;border-radius:999px;padding:3px 8px;background:#eef4f0;color:#4a6b5e;white-space:nowrap}
+.trip-flag.on{background:#fdecdd;color:#8a4b12}
+.trip-flag-reason{margin:0;font-size:11.5px;color:#8a4f24;line-height:1.5}
+.trip-recent{display:grid;gap:8px}
+.trip-recent-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.trip-recent-head strong{font-size:13.5px;color:var(--a-ink)}
+.trip-recent-head small{font-size:10px;color:var(--a-mute)}
+.trip-empty{margin:0;font-size:11.5px;color:var(--a-mute);background:#f7faf8;border:1px dashed var(--a-line);border-radius:14px;padding:11px 12px;line-height:1.55}
+.trip-list{display:grid;gap:7px}
+.trip-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--a-line);border-radius:16px;padding:10px 11px}
+.trip-item.flagged{border-color:#e8c9ad;background:#fffaf6}
+.trip-item-ic{flex:0 0 auto;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:linear-gradient(160deg,#eef7f1,#ffffff);border:1px solid var(--a-line)}
+.trip-item-body{flex:1;min-width:0;display:grid;gap:2px}
+.trip-item-body strong{font-size:12px;color:var(--a-ink);line-height:1.4}
+.trip-item-body small{font-size:10.5px;color:var(--a-mute);line-height:1.4;word-break:break-word}
+.trip-footnotes{display:grid;gap:4px}
+.trip-note{margin:0;font-size:10.5px;line-height:1.55}

@@ -5,8 +5,8 @@
      소유는 bag.wardrobe(및 bag.owned), 착용은 bag.equipped = { shoes, hat, cape, bag } 에 저장합니다.
    · engine.js 의 setWardrobe(equipped) 이 3D 토끼에게 즉시 입혀요(신발·모자·망토·가방).
    · 보유 여부의 최종 기준은 서버(users/{uid}.shopOwned)이고, 이 기기 가방에도 합쳐 둡니다. */
-import { spendPoints, popReward, fmtNum } from './ad-reward.js?v=8';
-import { getLang } from './i18n.js?v=52';
+import { spendPoints, popReward, fmtNum } from './ad-reward.js?v=9';
+import { getLang } from './i18n.js?v=53';
 
 export const WEAR_SLOTS = Object.freeze([
   { id: 'shoes', label: '신발', labelEn: 'Shoes', emoji: '👟' },

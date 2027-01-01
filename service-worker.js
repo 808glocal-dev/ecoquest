@@ -42,7 +42,8 @@
 // 2027-01-02: 뽀송별 1.5.0 — 📍 통행 기록 (dMRV)(수동 시작·종료 GPS 통행 단위 요약·명시적 위치 동의·원본 좌표 미저장·SHA-256 궤적 해시·수단별 속도 이상치 플래그) + 📜 탄소 인증서 스키마 v2(eq-carbon-cert-v2·통행 요약, v1 호환) — main.js v79, style.css v38, carbon-cert.js v2, trip-dmrv.js v1, CACHE v81.
 // 2027-01-02: 뽀송별 1.6.0 — 🏡 내 집(아늑한 토끼집: 방 배경 room-bg-cozy·꾸밈 슬롯 6곳·DECOR 9종·밥/차/간식 6종(별빛 결제)·랜덤 대사 12개·진입 4곳) + 🪐 모든 별 처음부터 오픈 + 쓰레기 스폰 증량(가운데 3×3 27→54개) + 🔐 게스트 포인트 적립·출석·초대·교환 전 Google/Apple 로그인 유도 + ✨ 친구 초대 = 양쪽 +500 별빛(전용 재화 starlight · 기프티콘 교환 불가 · 하루 1명) + 광고 하루 한도 5→20회(최대 40P)·연속 시청 20초 쿨타임·한도 도달 시 광고 재생 차단 — main.js v80, style.css v39, engine.js v31, items.js v12, trash.js v5, ad-reward.js v8, i18n.js v52, invite.js v2, cozy-house.js v1, CACHE v82.
 // 2027-01-02: 1.6.0 보정 — 토끼 걷기 속도 약 1.5배(보통 1.95→2.9 · Shift 3.0→4.5 · 터치 한 걸음 1.05→1.55, 사용자 지시 "빨리빨리 걷게해") — engine.js v32, CACHE v83.
-const CACHE = 'pposong-live-v83-20270102-20270102';
+// 2027-01-02: 뽀송별 1.6.1 — 별빛 전용 재화 제거·내 포인트(P) 하나로 통합(지갑 단일 카드 · 토끼집 먹이 3P/4P/5P/6P · 친구 초대 양쪽 +500P·초대한 사람 평생 최대 5명) + 다른 유저 토끼에도 착용 옷(머리핀·모자·신발·망토·가방)·미니 펫 표시(접속 문서 equipped·equippedPet, 착용 변경 즉시 갱신) — main.js v81, style.css v40, engine.js v33, data.js v30, travelers.js v9, invite.js v3, cozy-house.js v2, ad-reward.js v9, i18n.js v53, CACHE v84.
+const CACHE = 'pposong-live-v84-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

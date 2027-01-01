@@ -1,25 +1,25 @@
-/* 뽀송별 1.6.0 🏡 내 집(아늑한 토끼집 — 츠키 감성 코지 하우스) — 2027-01-02
+/* 뽀송별 1.6.1 🏡 내 집(아늑한 토끼집 — 츠키 감성 코지 하우스) — 2027-01-02
    ────────────────────────────────────────────────────────────────────────
    · 방 배경은 game/room-bg-cozy.png(756×1344 = 9:16, 웹은 webp) 한 장. 그 안 6곳 슬롯에
      기존 items.js DECOR 9종을 bag.placed 순서 그대로 그립니다(3D 별 소품과 같은 순서).
    · 밥·차·간식 6종: 물(무료) · 쑥 허브티 3 · 고구마 라떼 4 · 당근 도시락 5 · 별사탕 경단 6 · 특식 도시락(광고).
-     유료 4종은 기프티콘 교환 불가 전용 재화 '별빛'(starlight)으로만 결제합니다(1P=1원 포인트와 분리 · 현금 유출 0).
+     2027-01-02 1.6.1 사용자 확정 "따로 두지마 합쳐": 별빛 전용 재화를 없애고 유료 4종도 내 포인트(P, 1P=1원)로 결제합니다.
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
 import { COLLECT, DECOR, findDecor, normCozy } from './items.js?v=12';
-import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=8';
-import { getLang } from './i18n.js?v=52';
+import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
+import { getLang } from './i18n.js?v=53';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
-   pay: 'free'(물 · 로컬만) / 'starlight'(별빛 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
-   price 는 별빛 개수 — api/pposong-ad-reward.js COZY_FOOD 의 이름·가격과 같아야 합니다. */
+   pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
+   price 는 포인트(P) 개수 — api/pposong-ad-reward.js COZY_FOOD 의 이름·가격과 같아야 합니다. */
 export const COZY_FOOD = Object.freeze([
   { id: 'food-water',   name: '물 한 잔',     nameEn: 'Glass of water', emoji: '💧', price: 0, pay: 'free',      fullness: 2,  mood: 1,  hearts: 1, key: 'water',   dailyMax: 10 },
-  { id: 'food-tea',     name: '쑥 허브티',   nameEn: 'Mugwort tea',    emoji: '🍵', price: 3, pay: 'starlight', fullness: 6,  mood: 6,  hearts: 2, key: 'tea',     dailyMax: 0 },
-  { id: 'food-latte',   name: '고구마 라떼', nameEn: 'Sweet potato latte', emoji: '🥛', price: 4, pay: 'starlight', fullness: 8,  mood: 8,  hearts: 2, key: 'latte',   dailyMax: 0 },
-  { id: 'food-bento',   name: '당근 도시락', nameEn: 'Carrot lunchbox', emoji: '🥕', price: 5, pay: 'starlight', fullness: 14, mood: 10, hearts: 3, key: 'bento',   dailyMax: 0 },
-  { id: 'food-dango',   name: '별사탕 경단', nameEn: 'Starcandy dango', emoji: '🍡', price: 6, pay: 'starlight', fullness: 10, mood: 18, hearts: 3, key: 'dango',   dailyMax: 0 },
+  { id: 'food-tea',     name: '쑥 허브티',   nameEn: 'Mugwort tea',    emoji: '🍵', price: 3, pay: 'point', fullness: 6,  mood: 6,  hearts: 2, key: 'tea',     dailyMax: 0 },
+  { id: 'food-latte',   name: '고구마 라떼', nameEn: 'Sweet potato latte', emoji: '🥛', price: 4, pay: 'point', fullness: 8,  mood: 8,  hearts: 2, key: 'latte',   dailyMax: 0 },
+  { id: 'food-bento',   name: '당근 도시락', nameEn: 'Carrot lunchbox', emoji: '🥕', price: 5, pay: 'point', fullness: 14, mood: 10, hearts: 3, key: 'bento',   dailyMax: 0 },
+  { id: 'food-dango',   name: '별사탕 경단', nameEn: 'Starcandy dango', emoji: '🍡', price: 6, pay: 'point', fullness: 10, mood: 18, hearts: 3, key: 'dango',   dailyMax: 0 },
   { id: 'food-special', name: '특식 도시락', nameEn: 'Special lunchbox', emoji: '🍱', price: 0, pay: 'ad',        fullness: 20, mood: 20, hearts: 5, key: 'special', dailyMax: 3 },
 ]);
 export function cozyFood(id) { return COZY_FOOD.find((f) => f.id === id) || null; }
@@ -394,14 +394,14 @@ export function mountCozyHouse(host, deps = {}) {
   let busy = false, bubbleTimer = null, lineTimer = null, tickTimer = null, recentLines = [], lastStateIdx = -1, closed = false;
   const foodBtns = new Map();
 
-  function starlightBalance() {
+  function pointBalance() {
     let s = {}; try { s = (d.getSession ? d.getSession() : null) || {}; } catch (e) { s = {}; }
     const p = s.profile;
-    if (p && Number.isFinite(Number(p.starlight))) return Math.max(0, Number(p.starlight));
+    if (p && Number.isFinite(Number(p.point))) return Math.max(0, Number(p.point));
     const rs = getRewardStatus();
-    return Math.max(0, Number(rs && rs.starlight) || 0);
+    return Math.max(0, Number(rs && rs.balance) || 0);
   }
-  function paintStars() { starsChip.textContent = `🌟 ${fmtNum(starlightBalance())}`; starsChip.title = T('별빛 — 토끼집 음식·꾸미기에 쓰는 전용 재화(기프티콘 교환 불가)', 'Starlight — for cozy house food and decor (not exchangeable for gift cards)'); }
+  function paintStars() { starsChip.textContent = `🪙 ${fmtNum(pointBalance())}P`; starsChip.title = T('내 포인트 — 토끼집 음식·꾸미기에 쓰는 포인트(1P=1원 · 기프티콘 교환 가능)', 'Points — for cozy house food and decor (1P = ₩1, also good for gift cards)'); }
   function paintWorld() { const w = d.engine && d.engine.world ? d.engine.world.name : ''; sub.textContent = `${w || T('작은 별', 'a little star')} · ${T('아늑한 토끼집', 'a cozy rabbit house')}`; }
   function redrawGauges() {
     const f = Math.max(0, Math.min(100, Number(cozy.fullness) || 0)), m = Math.max(0, Math.min(100, Number(cozy.mood) || 0));
@@ -443,7 +443,7 @@ export function mountCozyHouse(host, deps = {}) {
       let priceText;
       if (food.pay === 'free') priceText = T('무료', 'Free');
       else if (food.pay === 'ad') priceText = (locked && used >= food.dailyMax) || (adRemaining != null && adRemaining <= 0) ? T('오늘 완료 · 내일 다시', 'Done today · back tomorrow') : T('광고 보고 받기', 'Watch ad');
-      else priceText = `${food.price} ${T('별빛', 'starlight')}`;
+      else priceText = `${food.price}P`;
       refs.price.textContent = priceText;
     }
     paintStars();
@@ -494,21 +494,21 @@ export function mountCozyHouse(host, deps = {}) {
     if (cozy.fullness >= 100) { say(T(COZY_FULL_TEXT.ko, COZY_FULL_TEXT.en)); return; }
     if (food.dailyMax && (cozy.fed[food.key] || 0) >= food.dailyMax) { say(T('오늘은 여기까지! 내일 또 먹자.', "That's all for today! Let's eat again tomorrow.")); return; }
     if (food.pay === 'ad' && !adRewardAvailable()) { say(T('앱에서 광고를 보면 특식 도시락을 받을 수 있어요.', 'In the app, watch an ad to get the special lunchbox.')); return; }
-    if (food.pay === 'starlight') {
+    if (food.pay === 'point') {
       const gate = d.requireSignIn;
       let s = {}; try { s = (d.getSession ? d.getSession() : null) || {}; } catch (e) { s = {}; }
-      if (typeof gate === 'function' && (!s.user || s.user.isAnonymous)) { await gate('starlight'); return; }
-      if (starlightBalance() < food.price) { say(T(`별빛이 부족해요. 친구를 초대하면 별빛 500개를 받을 수 있어요.`, 'Not enough starlight. Invite a friend to earn 500 starlight.')); return; }
+      if (typeof gate === 'function' && (!s.user || s.user.isAnonymous)) { await gate('points'); return; }
+      if (pointBalance() < food.price) { say(T(`포인트가 부족해요. 친구를 초대하면 +500P를 받을 수 있어요.`, 'Not enough points. Invite a friend to earn +500P.')); return; }
     }
     if (busy) return;
     busy = true; renderTray();
     try {
-      if (food.pay === 'starlight') {
+      if (food.pay === 'point') {
         let s = {}; try { s = (d.getSession ? d.getSession() : null) || {}; } catch (e) { s = {}; }
         let u = s.user && !s.user.isAnonymous ? s.user : null;
-        if (!u) { say(T('Google / Apple 로그인 후 별빛으로 먹을 수 있어요.', 'Sign in with Google or Apple to feed with starlight.')); return; }
+        if (!u) { say(T('Google / Apple 로그인 후 포인트로 먹을 수 있어요.', 'Sign in with Google or Apple to feed with points.')); return; }
         const r = await spendPoints(u, food.id);
-        if (!r || !r.ok) throw new Error(T('별빛으로 먹지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Could not feed with starlight. Please try again in a moment.'));
+        if (!r || !r.ok) throw new Error(T('포인트로 먹지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Could not feed with points. Please try again in a moment.'));
         try { if (typeof d.fetchProfile === 'function') await d.fetchProfile(); } catch (e) { /* 무시 */ }
       } else if (food.pay === 'ad') {
         if (!adRewardAvailable()) { say(T('앱에서 광고를 보면 특식 도시락을 받을 수 있어요.', 'In the app, watch an ad to get the special lunchbox.')); return; }
@@ -535,7 +535,7 @@ export function mountCozyHouse(host, deps = {}) {
   backBtn.addEventListener('click', () => close());
   bunny.addEventListener('click', () => nextLine());
   bunny.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextLine(); } });
-  starsChip.addEventListener('click', () => say(T('🌟 별빛은 친구 초대 보상으로 받아요. 내 집 음식·꾸미기와 펫·옷장에만 쓸 수 있고, 기프티콘으로 바꿀 수 없어요.', '🌟 Starlight comes from friend invites. It is only for cozy house food, decor, pets and wardrobe — not for gift cards.')));
+  starsChip.addEventListener('click', () => say(T('🪙 포인트(1P=1원)는 미션·광고·출석·친구 초대(+500P, 최대 5명)로 모아요. 기프티콘 교환과 내 집 음식·꾸미기, 펫·옷장에 쓸 수 있어요.', '🪙 Points (1P = ₩1) come from missions, ads, check-ins and friend invites (+500P, up to 5 friends). Use them for gift cards, cozy house food and decor, pets and wardrobe.')));
   decoBtn.addEventListener('click', () => { sheet.hidden = !sheet.hidden; if (!sheet.hidden) { mountDecorList(sheetBody, { ...d, bag, storeBag: d.storeBag, engine: d.engine, notify: d.notify }, { onChange: () => { redrawSlots(); } }); } });
   sheetClose.addEventListener('click', () => { sheet.hidden = true; });
 

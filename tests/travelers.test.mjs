@@ -2,11 +2,12 @@
    실행: npm test   (= node --test tests/travelers.test.mjs) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {WORLDS} from '../game/engine.js';
 import {
  PLANETS,PRESENCE_TTL_MS,MAX_TRAVELERS,MAX_INTRO,MAX_GREETING,PRESENCE_KEYS,GREETING_KEYS,NEAR_DISTANCE,
  cleanText,cleanName,cleanIntro,cleanGreeting,validPlanet,toMillis,ageOf,isFresh,ageLabel,
- travelersFromDocs,nearestTraveler,greetingsFromDocs,presencePayload,createServerClock,
+ travelersFromDocs,nearestTraveler,greetingsFromDocs,presencePayload,createServerClock,cleanEquipped,cleanPetId,
 } from '../game/travelers.js';
 
 const NOW=Date.parse('2026-12-11T10:00:00Z');
@@ -167,3 +168,62 @@ test('받은 인사도 {id,data} 묶음에서 읽는다', () => {
  assert.equal(list[0].fromUid,'u1');
  assert.equal(list[0].text,'반가워요');
 });
+
+/* ── 1.6.1(2027-01-02): 다른 유저 토끼의 착용 옷(equipped)·미니 펫(equippedPet)이 접속 문서로 오간다 ── */
+test('접속 문서 직렬화: presencePayload 에 equipped{shoes,hat,cape,bag}·equippedPet 이 실리고 규칙 키 목록과 정확히 같다', () => {
+ const eq={shoes:'wear-sprout-sneakers',hat:'wear-daisy-pin',cape:'wear-moss-cape',bag:'wear-clover-pouch'};
+ const payload=presencePayload({name:'초록별',planet:'forest',x:1,z:2,equipped:eq,equippedPet:'pet-moss-cat'});
+ assert.deepEqual(Object.keys(payload).sort(),[...PRESENCE_KEYS].sort(),'보안 규칙 hasOnly 목록과 같다');
+ assert.deepEqual(payload.equipped,eq,'착용한 옷 4슬롯을 그대로 싣는다');
+ assert.equal(payload.equippedPet,'pet-moss-cat','함께 다니는 미니 펫 id');
+ /* 비었거나 잘못된 값은 안전하게 비운다 — 모르는 옷·이상한 문자열은 다른 유저 화면에 그리지 않는다 */
+ const dirty=presencePayload({name:'가을',planet:'forest',equipped:{shoes:'javascript:alert(1)',hat:'wear-'+'x'.repeat(40),cape:'wear-aurora-cape',bag:123},equippedPet:'pet-evil<script>'});
+ assert.deepEqual(dirty.equipped,{shoes:'',hat:'',cape:'wear-aurora-cape',bag:''});
+ assert.equal(dirty.equippedPet,'');
+ const empty=presencePayload({name:'봄',planet:'forest'});
+ assert.deepEqual(empty.equipped,{shoes:'',hat:'',cape:'',bag:''},'안 보내면 빈 옷차림(기본 토끼)');
+ assert.equal(empty.equippedPet,'');
+ assert.deepEqual(cleanEquipped(null),{shoes:'',hat:'',cape:'',bag:''});
+ assert.equal(cleanPetId('pet-cloud-baby'),'pet-cloud-baby');
+ assert.equal(cleanPetId('bunny'),'');
+});
+
+test('접속 문서 역직렬화: 다른 유저의 equipped·equippedPet 을 그대로 읽고, 옛 문서(필드 없음)는 기본 토끼로 폴백한다', () => {
+ const eq={shoes:'wear-starlight-sneakers',hat:'wear-moon-crown',cape:'wear-aurora-cape',bag:'wear-rainbow-satchel'};
+ const docs=[
+  presence('u2',{displayName:'머리핀친구',equipped:eq,equippedPet:'pet-moon-whale'}),
+  presence('u3',{displayName:'옛버전'}),   /* 1.6.0 이전 접속 문서: equipped·equippedPet 없음 */
+  presence('u4',{displayName:'깨진값',equipped:{shoes:'wear-daisy-pin',hat:'<script>',cape:5},equippedPet:'nope'}),
+ ];
+ const list=travelersFromDocs(docs,{selfUid:'me',planet:'forest',now:NOW});
+ const byName=Object.fromEntries(list.map(t=>[t.name,t]));
+ assert.deepEqual(byName['머리핀친구'].equipped,eq,'착용 옷 4슬롯');
+ assert.equal(byName['머리핀친구'].equippedPet,'pet-moon-whale','미니 펫');
+ assert.deepEqual(byName['옛버전'].equipped,{shoes:'',hat:'',cape:'',bag:''},'옛 클라이언트는 기본 토끼로 안전 폴백');
+ assert.equal(byName['옛버전'].equippedPet,'');
+ assert.deepEqual(byName['깨진값'].equipped,{shoes:'wear-daisy-pin',hat:'',cape:'',bag:''},'이상한 슬롯만 버리고 나머지는 살린다');
+ assert.equal(byName['깨진값'].equippedPet,'');
+});
+
+test('배선: 착용 변경 즉시 접속 문서를 갱신한다 — updateSharedLook(데이터) ↔ syncSharedLook(화면) · enterSharedPlanet 에 옷·펫을 넘긴다', () => {
+ const fs=requireRead();
+ const data=fs('../game/data.js'), main=fs('../game/main.js');
+ /* data.js: 착용 정보를 presenceOptions 에 두고 presenceWrite 가 presencePayload 로 싣는다 */
+ assert(data.includes("let presenceOptions={publishStats:false,intro:'',equipped:{},equippedPet:''}"), '착용 정보 보관');
+ assert(data.includes("equipped:presenceOptions.equipped,equippedPet:presenceOptions.equippedPet"), 'presenceWrite 가 착용 정보를 싣는다');
+ assert(data.includes("equipped:equipped&&typeof equipped==='object'?{...equipped}:{}"), 'enterSharedPlanet 이 처음 착용 정보를 받는다');
+ assert(data.includes("export async function updateSharedLook(equipped,equippedPet){"), '착용 변경 즉시 갱신하는 함수');
+ assert(/export async function updateSharedLook[\s\S]*?presenceOptions\.equippedPet=String\(equippedPet\|\|''\);[\s\S]*?try\{await presenceWrite\(\);return true\}/.test(data), '바꾼 착용 정보로 바로 접속 문서를 다시 쓴다');
+ /* 보안 규칙에 아직 두 필드가 없으면(permission-denied) 예전 형식으로 한 번 더 써서 보이기를 유지 */
+ assert(/code\.includes\('permission-denied'\)[\s\S]*?presenceLookSupported=false;[\s\S]*?presencePayload\(base\)/.test(data), 'permission-denied 안전 폴백');
+ /* main.js: 가방 착용이 바뀌는 모든 곳에서 syncSharedLook() */
+ assert(main.includes('export async function updateSharedLook') === false);
+ assert(main.includes('updateSharedLook') && main.includes('function syncSharedLook(){'), 'main 이 updateSharedLook 를 부른다');
+ assert(main.includes("function applyEngineLook(){try{engine?.setWardrobe(bag.equipped||{});engine?.setPet(bag.equippedPet||'')}catch(e){console.warn('[look] 3D 착용 반영 실패',e&&e.message)}syncSharedLook()}"), '가방 반영(applyEngineLook) 때 함께 갱신');
+ assert(main.includes("onEquip:(petId)=>{try{engine?.setPet(petId||'')}catch(e){}syncSharedLook()}"), '미니 펫 동행 변경 즉시');
+ assert(main.includes("onWardrobe:(equipped)=>{try{engine?.setWardrobe(equipped||{})}catch(e){}syncSharedLook()}"), '옷 착용 변경 즉시');
+ assert(main.includes("equipped:bag.equipped||{},equippedPet:bag.equippedPet||''"), '별에 들어갈 때 착용 정보를 함께 보낸다');
+ assert(main.includes('equipped:t.equipped,equippedPet:t.equippedPet'), '받은 여행자의 옷·펫을 3D 엔진에 넘긴다');
+});
+
+function requireRead(){ return (p)=>fs.readFileSync(new URL(p,import.meta.url),'utf8'); }

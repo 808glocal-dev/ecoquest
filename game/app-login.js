@@ -9,7 +9,7 @@
      이 값을 true 로 바꾸면 다시 보입니다. Apple 은 iOS 앱에서 APPLE_LOGIN_ENABLED 를 켤 때만 보입니다.
    실제 Firebase 처리는 data.js 의 socialLogin / signInWithEmail / signUpWithEmail / linkEmailWithAnonymous 가 맡습니다. */
 
-import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN, isAppShell, isIosPlatform, APPLE_LOGIN_ENABLED} from './data.js?v=29';
+import {signInWithEmail, signUpWithEmail, sendPasswordReset, linkEmailWithAnonymous, isNicknameTaken, emailAuthMessage, NICKNAME_MIN, NICKNAME_MAX, PASSWORD_MIN, isAppShell, isIosPlatform, APPLE_LOGIN_ENABLED} from './data.js?v=32';
 
 /* 간편 로그인(1.0.4): 마지막으로 입력한 이메일만 이 기기에 기억해 다음에 자동으로 채워 둡니다.
    비밀번호는 절대 저장하지 않습니다. */

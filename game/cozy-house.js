@@ -12,8 +12,8 @@
 import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial, itemTermKind, itemExpiresAt, itemExpiresText, isItemExpired, expireItemTerms, normHouseLevel, useCozyRoomLevel } from './items.js?v=17';
 /* 2.1(2027-01-02): 기간제 가구 기본 일수 — 상점 교환 14일 · 제작 30일 (서버와 공통 상수) */
 import { ITEM_TERM_DAYS } from '../lib/pposong-item-terms.js?v=1';
-import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=58';
+import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=10';
+import { getLang } from './i18n.js?v=59';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).

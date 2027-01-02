@@ -51,6 +51,9 @@ export const AD_REWARD = Object.freeze({
   /* 2027-01-02(1.4.0): 매일 출석체크 — 7일 스트릭. 1~6일차 +1P, 7일차 +3P, 하루 1회(KST), 광고 없음.
      앱의 '광고 보고 2배' 보너스는 기존 kind:'ad'(+2P · 하루 5회)를 그대로 씁니다. 서버 REWARD.checkin* 와 같은 값. */
   checkin: { points: 1, day7Points: 3, cycleDays: 7, dailyMax: 1 },
+  /* 2027-01-02(2.3): ♻️ 분리수거 팡! — 스테이지 클리어 뒤 광고 1회 시청 → +1P, 하루 5회까지(일반 광고 한도와 따로).
+     서버(api/pposong-ad-reward.js kind:'eco_match')가 적립하고, 클라이언트는 포인트를 직접 바꾸지 않습니다. */
+  ecoMatch: { points: 1, dailyMax: 5 },
   co2PerPointG: 0.59, // 참고 환산값(전자영수증 1건 0.59gCO₂e, 한국환경공단 공개 기준) — 공식 기준 아님, '추정' 라벨로만 표시
   claimUrl: 'https://eco-quest.kr/api/pposong-ad-reward',
 });
@@ -121,6 +124,7 @@ let rewardStatus = {
   trashRound: { points: AD_REWARD.trashRoundReward.points, dailyMax: AD_REWARD.trashRoundReward.dailyMax, todayCount: 0, remaining: AD_REWARD.trashRoundReward.dailyMax },
   quiz: { points: AD_REWARD.quiz.points, dailyMax: AD_REWARD.quiz.dailyMax, todayCount: 0, solved: false, quizSolved: '', remaining: AD_REWARD.quiz.dailyMax },
   checkin: { pointsPerDay: AD_REWARD.checkin.points, day7Points: AD_REWARD.checkin.day7Points, cycleDays: AD_REWARD.checkin.cycleDays, done: false, day: 1, streak: 0, reward: AD_REWARD.checkin.points, nextDay: 1, nextReward: AD_REWARD.checkin.points },
+  ecoMatch: { points: AD_REWARD.ecoMatch.points, dailyMax: AD_REWARD.ecoMatch.dailyMax, todayCount: 0, remaining: AD_REWARD.ecoMatch.dailyMax },
   boost: { active: false, since: 0, until: 0, ticks: 0, maxTicks: 0, pointsPerHour: AD_REWARD.boost.pointsPerHour },
 };
 const statusListeners = new Set();
@@ -136,6 +140,10 @@ export function adBlockReason(kind = 'ad', deps = {}) {
   const same = !!(st && st.known && u && st.uid === u.uid);
   if (kind === 'trash') {
     if (same && Number(st.trashRound && st.trashRound.remaining) <= 0) return 'limit';
+    return '';
+  }
+  if (kind === 'eco_match') {
+    if (same && Number(st.ecoMatch && st.ecoMatch.remaining) <= 0) return 'limit';
     return '';
   }
   if (same && Number(st.remaining) <= 0) return 'limit';
@@ -215,6 +223,17 @@ function applyServer(r, user) {
         reward: Number(c.reward) || (day === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
         nextDay,
         nextReward: Number(c.nextReward) || (nextDay === AD_REWARD.checkin.cycleDays ? AD_REWARD.checkin.day7Points : AD_REWARD.checkin.points),
+      };
+    })(),
+    /* 2027-01-02(2.3): ♻️ 분리수거 팡! 클리어 광고 보상(+1P · 하루 5회) 현황 — 서버 peek 응답의 ecoMatch */
+    ecoMatch: (() => {
+      const em = r.ecoMatch && typeof r.ecoMatch === 'object' ? r.ecoMatch : {};
+      const dailyMax = Number(em.dailyMax) || AD_REWARD.ecoMatch.dailyMax;
+      const todayCount = Math.max(0, Number(em.todayCount) || 0);
+      return {
+        points: Number(em.points) || AD_REWARD.ecoMatch.points,
+        dailyMax, todayCount,
+        remaining: em.remaining != null ? Math.max(0, Number(em.remaining)) : Math.max(0, dailyMax - todayCount),
       };
     })(),
     boost: {
@@ -550,7 +569,7 @@ export async function refreshRewardStatus(user, deps = {}) {
   } catch (e) { return null; }
 }
 
-/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' | 'trash' */
+/* 광고 1회 시청 + 적립의 공통 흐름. kind: 'ad' | 'boost' | 'autowalk' | 'mission_double' | 'trash' | 'eco_match' */
 export async function watchAdAndClaim(kind, deps = {}, extra = {}) {
   const ad = await showRewardedAd(deps, { kind });
   if (!ad.ok) return ad;

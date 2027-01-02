@@ -112,25 +112,25 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2027-01-01 (1.2.0 갱신): 팀 정원 50명·모임 이름 짓기/수정 — main.js v75, style.css v35, i18n.js v51, steps-reward.js v4, team-steps.js v2, CACHE v77 */
   /* 2027-01-02 (1.4.0): 출석·펫·옷장 + 탄소 인증서 — main.js v78, style.css v37, carbon-cert.js v1, CACHE v80 */
   /* 2027-01-02 (1.5.0): 📍 통행 기록 (dMRV) + 탄소 인증서 스키마 v2 — main.js v79, style.css v38, carbon-cert.js v2, trip-dmrv.js v1, CACHE v81 */
-  assert(main.includes("from './engine.js?v=41'"),'main.js engine.js v38');
+  assert(main.includes("from './engine.js?v=42'"),'main.js engine.js v38');
   assert(main.includes("from './trash.js?v=11'"),'main.js trash.js v9');
-  assert(game.includes('./main.js?v=90'),'game/index.html main.js v87');
-  assert(main.includes("from './i18n.js?v=58'"),'main.js i18n.js v56');
-  assert(main.includes("from './data.js?v=31'"),'main.js data.js v29');
-  assert(main.includes("from './ad-reward.js?v=9'"),'main.js ad-reward.js v8');
-  assert(main.includes("from './account.js?v=7'"),'main.js account.js v7');
-  assert(main.includes("from './app-login.js?v=7'"),'main.js app-login.js v7');
-  assert(main.includes("from './steps-reward.js?v=7'"),'main.js steps-reward.js v6');
+  assert(game.includes('./main.js?v=91'),'game/index.html main.js v87');
+  assert(main.includes("from './i18n.js?v=59'"),'main.js i18n.js v56');
+  assert(main.includes("from './data.js?v=32'"),'main.js data.js v29');
+  assert(main.includes("from './ad-reward.js?v=10'"),'main.js ad-reward.js v8');
+  assert(main.includes("from './account.js?v=8'"),'main.js account.js v7');
+  assert(main.includes("from './app-login.js?v=8'"),'main.js app-login.js v7');
+  assert(main.includes("from './steps-reward.js?v=8'"),'main.js steps-reward.js v6');
   assert(read('../game/steps-reward.js').includes("from './team-steps.js?v=3'"),'steps-reward.js team-steps.js v3');
   assert(main.includes("from './gifticon.js?v=4'"),'main.js gifticon.js v4');
-  assert(main.includes("from './trip-dmrv.js?v=2'"),'main.js trip-dmrv.js v1');
-  assert(main.includes("from './carbon-cert.js?v=3'"),'main.js carbon-cert.js v2');
+  assert(main.includes("from './trip-dmrv.js?v=3'"),'main.js trip-dmrv.js v1');
+  assert(main.includes("from './carbon-cert.js?v=4'"),'main.js carbon-cert.js v2');
   /* 2027-01-01: English(Puffstar) 기프티콘 교환 화면 Tremendous 8개국 분리 — gifticon.js 내용 갱신, CACHE v73 */
   /* 2027-01-01: 지갑 맨 위에 '📺 광고 보고 포인트 받기'(mountRewardPanel) 복구 — main.js v71, CACHE v74 */
   /* 2027-01-01: 1.1.0 A안 UI 리뉴얼 + 흑자 단가 + 자동 수확 통합 — main.js v72, style.css v33, engine.js v28, CACHE v75 */
-  assert(/pposong-live-v93-\d{8}/.test(sw),'service-worker CACHE v90');
+  assert(/pposong-live-v94-\d{8}/.test(sw),'service-worker CACHE v90');
   /* 2027-01-02 (1.6.0): 🏡 내 집(아늑한 토끼집) + 전 별 오픈 + 쓰레기 증량 + 로그인 유도 + 초대 500 별빛 + 광고 한도 20회 — main.js v80, style.css v39, engine.js v32, items.js v13, trash.js v5, ad-reward.js v8, i18n.js v52, invite.js v2, cozy-house.js v1, CACHE v83 */
-  assert(main.includes("from './cozy-house.js?v=8'"),'main.js cozy-house.js v5');
-  assert(main.includes("from './invite.js?v=3'"),'main.js invite.js v2');
-  assert(game.includes('style.css?v=47'),'game/index.html style.css v44');
+  assert(main.includes("from './cozy-house.js?v=9'"),'main.js cozy-house.js v5');
+  assert(main.includes("from './invite.js?v=4'"),'main.js invite.js v2');
+  assert(game.includes('style.css?v=48'),'game/index.html style.css v44');
 });

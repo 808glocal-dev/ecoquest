@@ -7,8 +7,8 @@
      웹에서는 광고를 띄울 수 없어 안내만 보여 줍니다(adRewardAvailable() === false).
    · 화면: 7일 도장 카드(A안 Forest·토스 미니멀 톤). bag.checkin = { lastDay, streak, doubledDay } 는
      서버 peek 가 오기 전 화면 표시용 사본일 뿐, 적립 판단에는 쓰지 않습니다. */
-import { AD_REWARD, adRewardAvailable, claimCheckin, watchAdAndClaim, popReward, getRewardStatus, refreshRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=58';
+import { AD_REWARD, adRewardAvailable, claimCheckin, watchAdAndClaim, popReward, getRewardStatus, refreshRewardStatus } from './ad-reward.js?v=10';
+import { getLang } from './i18n.js?v=59';
 
 export const CHECKIN_CYCLE = 7;
 export const CHECKIN_POINTS = AD_REWARD.checkin.points;          // 1P (1~6일차)

@@ -4,10 +4,10 @@
    · 세 갈래를 탭으로 오갑니다: 📅 출석체크(checkin.js) · 🐾 펫 입양(pets.js) · 👟 신발·옷장(wardrobe.js).
    · 정적 모듈만 씁니다 — 새 api 함수 없음(Vercel 12함수 유지). 포인트 적립·차감은 기존
      api/pposong-ad-reward.js(kind:'checkin' · spend:true)를 그대로 씁니다. */
-import { mountCheckinPanel } from './checkin.js?v=3';
-import { mountPetsPanel } from './pets.js?v=3';
-import { mountWardrobePanel } from './wardrobe.js?v=4';
-import { getLang } from './i18n.js?v=58';
+import { mountCheckinPanel } from './checkin.js?v=4';
+import { mountPetsPanel } from './pets.js?v=4';
+import { mountWardrobePanel } from './wardrobe.js?v=6';
+import { getLang } from './i18n.js?v=59';
 
 export const SHOP_HUB_TABS = Object.freeze([
   { id: 'checkin', label: '📅 출석체크', labelEn: '📅 Check-in' },

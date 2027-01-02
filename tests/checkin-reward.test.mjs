@@ -273,7 +273,7 @@ test("단가·배선: 클라이언트와 서버가 같은 값 · 광고 2배는 
   assert(api.includes('checkinPoints: 1'), '서버 1일차 +1P');
   assert(api.includes('checkinDay7Points: 3'), '서버 7일차 +3P');
   assert(api.includes('checkinDailyMax: 1'), '서버 하루 1회');
-  assert(api.includes("'quiz', 'checkin']"), "kind 'checkin' 허용");
+  assert(api.includes("'checkin', 'eco_match']"), "kind 'checkin' 허용(2.3에서 분리수거 팡 eco_match 추가)");
   assert(api.includes("'checkin'"), '원장 source checkin');
   assert(api.includes('checkinLastDay') && api.includes('checkinStreak'), '서버가 연속 출석을 사용자 문서에 기록');
   assert(api.includes('checkinView') && api.includes('prevDayStr'), '서버가 연속 출석·하루 경계를 직접 계산');

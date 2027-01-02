@@ -683,7 +683,7 @@ import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
 import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint,trashSpriteCanvas,TRASH_SPRITE_SIZE,TRASH_WALK_MARGIN} from './trash.js?v=11';
 /* 1.6.2(2027-01-02): 레어·한정 기능성 5종 — 착용한 옷의 실제 효과(이동 속도·부유·자석·바구니·잔상·아우라·줍기 이펙트)를 옷장 한 곳에서 읽습니다. */
-import {lookEffects} from './wardrobe.js?v=5';
+import {lookEffects} from './wardrobe.js?v=6';
 /* 2026-12-28 — 2027-01-02(1.6.0)에는 일곱 별을 모두 열었지만,
    2.0(2027-01-02 · #88488 사용자 결정 "초록숨별만 일단 오픈하고 다른 별들은 잠궈 / 초록숨별 우선 정비하자")으로
    지금은 초록숨별(forest)만 열고 나머지 6개 별은 '🚧 준비 중 · 곧 열려요'로 잠급니다.
@@ -694,6 +694,56 @@ export const WORLD_LOCK_TEXT='🚧 준비 중 · 곧 열려요';
 const openWorldIndices=()=>OPEN_WORLD_IDS.map(id=>WORLDS.findIndex(w=>w.id===id)).filter(i=>i>=0);
 const isWorldOpen=i=>OPEN_WORLD_IDS.includes(WORLDS[i]?.id);
 export {WORLDS,OPEN_WORLD_IDS};
+/* ── 2.3(2027-01-02 사용자 지시 "시간에 따라서 새벽- 아침- 오후- 밤으로 배경을 해") ─────────
+   기기 로컬 시각(new Date().getHours())으로 4단계 시간대를 정해 하늘·안개·햇살·별·등불을 바꿉니다.
+   · 새벽 05~07: 부드러운 분홍·살구빛 여명 하늘 + 은은한 안개 + 낮은 아침 햇살
+   · 아침 08~12: 맑고 산뜻한 연하늘
+   · 오후 13~18: 황금빛 따뜻한 오후 햇살(16~18시는 살짝 노을빛)
+   · 밤 19~04: 포근한 남색·보랏빛 밤하늘 + 달빛 + 안개 어둡게 + 등불이 은은하게 돋보임
+   나무·토끼가 너무 까맣지 않도록 밤에도 skyAmb/gndAmb 최소 밝기를 지키고, 밤에만 별·달빛을 켭니다. */
+export function timeOfDayPhase(hour){
+  const h=((Number(hour)%24)+24)%24;
+  if(h>=5&&h<8)return 'dawn';
+  if(h>=8&&h<13)return 'morning';
+  if(h>=13&&h<19)return 'afternoon';
+  return 'night';
+}
+const TOD_MIN_SKY=[.34,.37,.50];     /* 밤에도 나무·토끼가 보일 최소 하늘빛(헤미스피어) */
+const TOD_MIN_GND=[.20,.21,.30];     /* 밤 최소 땅빛 */
+function todBlendArr(a,b,t){return a.map((v,i)=>Math.max(0,Math.min(1,v*(1-t)+b[i]*t)))}
+function todMaxArr(a,b){return a.map((v,i)=>Math.max(v,b[i]))}
+export function skyPaletteForHour(hour,worldId='forest'){
+  const h=((Number(hour)%24)+24)%24;
+  const w=WORLDS.find(x=>x.id===worldId)||WORLDS[0], pal=w.pal;
+  const phase=timeOfDayPhase(h);
+  let top,bot,fog,sun,sunDir,skyAmb,gndAmb,stars,sunAmt,fogMul,lamp,moon;
+  if(phase==='dawn'){
+    top=colorMix(pal.top,0xf4b6c8,.68); bot=colorMix(pal.bot,0xffe2c4,.72); fog=colorMix(pal.fog,0xf9d8d2,.66);
+    sun=colorMix(pal.sun,0xffcf9e,.55); sunDir=[pal.sunDir[0],Math.max(.18,pal.sunDir[1]*.48),pal.sunDir[2]];
+    skyAmb=todMaxArr(todBlendArr(pal.skyAmb,[.68,.55,.55],.55),[.46,.40,.42]);
+    gndAmb=todMaxArr(todBlendArr(pal.gndAmb,[.34,.29,.27],.5),[.26,.22,.20]);
+    stars=.18; sunAmt=.92; fogMul=1.18; lamp=.9; moon=0;
+  }else if(phase==='morning'){
+    top=colorMix(pal.top,0x9ed4f0,.42); bot=colorMix(pal.bot,0xf2faf2,.35); fog=colorMix(pal.fog,0xe4f4ef,.25);
+    sun=pal.sun; sunDir=pal.sunDir.slice();
+    skyAmb=todMaxArr(pal.skyAmb,[.46,.52,.56]); gndAmb=todMaxArr(pal.gndAmb,[.26,.28,.24]);
+    stars=0; sunAmt=1.08; fogMul=1; lamp=.35; moon=0;
+  }else if(phase==='afternoon'){
+    const late=Math.floor(h)>=16;
+    top=colorMix(pal.top,late?0xf09a72:0xf6ce96,late?.5:.36); bot=colorMix(pal.bot,late?0xffd3a8:0xffedc4,late?.62:.5); fog=colorMix(pal.fog,late?0xf7c8a8:0xf5e2c0,.5);
+    sun=late?0xffbf8a:0xffdc9c; sunDir=[pal.sunDir[0],Math.max(.22,pal.sunDir[1]*(late?.62:.82)),pal.sunDir[2]];
+    skyAmb=todBlendArr(todMaxArr(pal.skyAmb,[.50,.50,.52]),[.62,.52,.42],late?.35:.22);
+    gndAmb=todBlendArr(todMaxArr(pal.gndAmb,[.30,.28,.24]),[.36,.30,.24],late?.4:.25);
+    stars=late?.12:0; sunAmt=late?1.02:1.08; fogMul=1.08; lamp=late?.65:.45; moon=0;
+  }else{
+    top=colorMix(pal.top,0x141a3d,.88); bot=colorMix(pal.bot,0x3a3768,.84); fog=colorMix(pal.fog,0x232b52,.85);
+    sun=0xcdd8ff; sunDir=[pal.sunDir[0]*.6,Math.max(.66,pal.sunDir[1]),pal.sunDir[2]*.5-.1];
+    skyAmb=todMaxArr(todBlendArr(pal.skyAmb,[.36,.40,.56],.65),TOD_MIN_SKY);
+    gndAmb=todMaxArr(todBlendArr(pal.gndAmb,[.22,.22,.32],.6),TOD_MIN_GND);
+    stars=1; sunAmt=.62; fogMul=1.3; lamp=1.35; moon=1;
+  }
+  return {phase,hour:h,worldId:w.id,top,bot,fog,sun,sunDir,skyAmb,gndAmb,stars,sunAmt,fogMul,lamp,moon};
+}
 /* ── 1.6.1(2027-01-02): 옷·미니 펫 부품 정의(순수 함수) ─────────────────────
    내 토끼(buildShoe·buildHat·buildCape·buildBag·setPet)와 다른 여행자 토끼(setVisitors)가
    같은 부품 정의를 함께 씁니다. 좌표는 내 토끼 기준(avatarPut 이전)이며,
@@ -1326,7 +1376,7 @@ export function createCozyRoom(canvas,opts={}){
 }
 
 export class WorldEngine {
- constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.cozyRoom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.spots=[];this._spriteTex=null;this.pp=null;this.ploc=null;this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
+ constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.cozyRoom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.hourOverride=null;this.timePal=null;this._hour=null;this.lampBoost=1;this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.spots=[];this._spriteTex=null;this.pp=null;this.ploc=null;this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -1464,7 +1514,7 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
  addSphere(pos,size,color,o={}){return this.add('sphere',pos,[size,size,size],color,o)}
  setOrbit(){
   this.clearChunks();this.mode='orbit';this.objects=[];this.stations=[];this.planets=[];this.distance=46;this.yaw=.3;this.pitch=.22;
-  this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;
+  this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;this.applyTimeOfDay(this.world);
   for(let i=0;i<7;i++){let t=i*6.283185/7,r=15+(i%3)*3,p=[Math.sin(t)*r,(i%3-1)*2.8,Math.cos(t)*r];let o=this.addSphere(p,2.35+(i%2)*.22,WORLDS[i].color,{planet:i,gloss:.25,shine:40});this.planets.push(o);for(let c=0;c<8;c++){let a=c*2.399,r=.35+c*.1;this.addSphere([p[0]+Math.sin(a)*r,p[1]+Math.cos(a*.7)*r*.5,p[2]+Math.cos(a)*r],.18+(c%3)*.09,i%3===0?0x4e9d7c:0xebefdb,{gloss:.1})}}
   this.cb.onMode?.('orbit',null);
  }
@@ -1472,7 +1522,7 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
  land(i=this.selected){
   this.showroom=false;this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;if(this.suction)this.suction.clear();this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
   this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;if(this._visitorMotion)this._visitorMotion.clear();this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this.forestNpcs=[];this._sid=1000;
-  const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
+  const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;this.applyTimeOfDay(this.world);
   this.streamChunks(true);this.placeFacilities();this.buildSteppingPath();this.buildMeadow();this.spawnForestRing();this.buildMotes();this.buildAvatar();this.setHomeDecor(this.homeDecor);this.applyLook();
   /* 원거리 능선과(바다 별은) 잔잔한 수면 */
   if(this.gl){
@@ -1486,6 +1536,20 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
   this.earthObj=this.addSphere([44,38,-110],7,0x6ab9c8,{distantEarth:true,gloss:.2,emis:.15});this.setHealing(this.heal);
   this.cb.onMode?.('land',this.world);
  }
+ /* 2.3: 지금 시각(또는 테스트용 hourOverride)으로 시간대 팔레트를 적용합니다. */
+ currentHour(){const h=this.hourOverride;if(h!=null)return Number(h);try{return new Date().getHours()}catch(e){return 12}}
+ applyTimeOfDay(world=this.world){
+  const w=world||WORLDS[0],hour=this.currentHour(),tp=skyPaletteForHour(hour,w.id);
+  this._hour=Math.floor((((Number(hour)%24)+24)%24));
+  this.timePal=tp;
+  this.sunDir=norm(tp.sunDir);this.sunCol=rgb(tp.sun);
+  this.skyAmb=tp.skyAmb.slice();this.gndAmb=tp.gndAmb.slice();
+  this.fogDensity=(this.mode==='land'?.0056:0)*tp.fogMul;
+  this.lampBoost=tp.lamp;
+  return tp;
+ }
+ /* 테스트·미리보기용: hour 를 넣으면 그 시각으로 고정, null 이면 기기 시각으로 돌아갑니다. */
+ setTimeOfDay(hour){this.hourOverride=hour==null?null:Number(hour);return this.applyTimeOfDay(this.world)}
  ground(x,z){if(this.cozyRoom)return 0;return landscapeHeight(x,z,this.world.id)}
  /* 사진 인증에 성공한 장소의 요정이 잠깐 신나게 반짝입니다. */
  cheerFaerie(missionId){this.faerieCheer={missionId,until:this.now+2.4}}
@@ -2844,7 +2908,7 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
  checkStation(){const s=this.stations.find(s=>Math.hypot(s.x-this.avatar.x,s.z-this.avatar.z)<(s.kind==='collect'?2.8:2.2));if(s&&(this.nearStation!==s.i)){this.nearStation=s.i;this.cb.onNearby?.(s)}if(!s&&this.nearStation!=null){this.nearStation=null;this.cb.onNearby?.(null)}}
  sit(){if(this.mode!=='land')return;const a=this.avatar;if(a.seatId!=null){this.stand();this.cb.onStatus?.('다시 산책해요.');return}a.sit=!a.sit;this.destination=null;this.walkVelocity=[0,0];this.cb.onSit?.(a.sit);this.cb.onStatus?.(a.sit?'잠시 쉬어 가요.':'다시 산책해요.')}
  update(dt){
-  this.now+=dt;if(this.adPaused)return;this.updateFx(dt);if(this.cozyRoom){this.updateCozyRoom(dt);return}if(this.showroom){this.updateShowroom(dt);return}this.updateButterflies();
+  this.now+=dt;if(this.adPaused)return;this.updateFx(dt);{const hNow=Math.floor((((Number(this.currentHour())%24)+24)%24));if(hNow!==this._hour)this.applyTimeOfDay(this.world)}if(this.cozyRoom){this.updateCozyRoom(dt);return}if(this.showroom){this.updateShowroom(dt);return}this.updateButterflies();
   for(const o of this.objects)if(o.pulse)o.pos[1]=o.baseY+Math.sin(this.now*1.7+o.pos[0]*.3)*.13;
   // 요정은 천천히 떠다니고, 잡힌 직후에는 잠깐 더 신나게 반짝입니다.
   const cheer=this.faerieCheer&&this.now<this.faerieCheer.until?this.faerieCheer:null;
@@ -2977,15 +3041,17 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
   const fwd=norm(sub(c.aim,c.eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
   gl.useProgram(sp);
   /* 1.1.0 A안(2027-01-01): 우주 화면도 맑은 데이라이트 하늘 — 위는 연하늘(#9fd3e6), 아래는 세이지 화이트(#f3f7ef). */
-  const pal=this.world.pal,spaceTop=rgb(0x9fd3e6),spaceBot=rgb(0xf3f7ef);
-  gl.uniform3fv(this.sloc.top,space?spaceTop:rgb(pal.top));
-  gl.uniform3fv(this.sloc.bot,space?spaceBot:rgb(pal.bot));
+  const pal=this.world.pal,tp=this.timePal||skyPaletteForHour(this.currentHour(),this.world?.id||'forest');
+  const spaceTop=rgb(tp.phase==='night'?0x1b2448:tp.phase==='dawn'?0xb9d5e8:tp.phase==='afternoon'?0xa8cde2:0x9fd3e6);
+  const spaceBot=rgb(tp.phase==='night'?0x3a3768:tp.phase==='dawn'?0xf6e3e0:tp.phase==='afternoon'?0xf2ead8:0xf3f7ef);
+  gl.uniform3fv(this.sloc.top,space?spaceTop:rgb(tp.top));
+  gl.uniform3fv(this.sloc.bot,space?spaceBot:rgb(tp.bot));
   gl.uniform3fv(this.sloc.sunDir,space?norm([.3,.4,.6]):this.sunDir);
   gl.uniform3fv(this.sloc.sunCol,space?[.6,.7,.9]:this.sunCol);
   gl.uniform3fv(this.sloc.right,right);gl.uniform3fv(this.sloc.up,up);gl.uniform3fv(this.sloc.fwd,fwd);
   gl.uniform1f(this.sloc.tan,Math.tan(Math.PI/6));gl.uniform1f(this.sloc.aspect,this.w/this.h);
-  gl.uniform1f(this.sloc.stars,space?0:(pal.stars||0));gl.uniform1f(this.sloc.time,this.now);
-  gl.uniform1f(this.sloc.sunAmt,space?0:(pal.sunAmt??1));
+  gl.uniform1f(this.sloc.stars,space?(tp.phase==='night'?1:0):Math.max(pal.stars||0,tp.stars));gl.uniform1f(this.sloc.time,this.now);
+  gl.uniform1f(this.sloc.sunAmt,space?0:tp.sunAmt);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   gl.bindBuffer(gl.ARRAY_BUFFER,this.skyQuad);gl.enableVertexAttribArray(this.sloc.aQ);gl.vertexAttribPointer(this.sloc.aQ,2,gl.FLOAT,false,0,0);
   gl.drawArrays(gl.TRIANGLES,0,6);
@@ -2994,7 +3060,8 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
  render(){
   this.resize();const gl=this.gl;if(!gl){this.drawFallback();return}
   const space=this.mode!=='land';
-  const fogCol=rgb(space?0xeaf3ee:this.world.pal.fog); /* 1.1.0 A안: 우주 바탕도 세이지 화이트 */
+  const tp=this.timePal||skyPaletteForHour(this.currentHour(),this.world?.id||'forest');
+  const fogCol=rgb(space?(tp.phase==='night'?0x2a3158:0xeaf3ee):tp.fog); /* 1.1.0 A안: 우주 바탕도 세이지 화이트 · 2.3 시간대 팔레트 */
   if(this.showroom){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
   else if(this.cozyRoom){const bg=rgb(0xf4e8d4);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
   else{gl.clearColor(fogCol[0],fogCol[1],fogCol[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
@@ -3025,7 +3092,7 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
     gl.uniform1f(this.loc.vc,o.useVC?1:0);
     gl.uniform1f(this.loc.gloss,o.gloss??this.defaultGloss[o.shape]??.12);
     gl.uniform1f(this.loc.shine,o.shine??((o.gloss??this.defaultGloss[o.shape]??0)>.4?70:26));
-    gl.uniform1f(this.loc.emis,o.emis??0);
+    gl.uniform1f(this.loc.emis,Math.min(1.6,(o.emis??0)*(o.emis?this.lampBoost:1)));
     gl.uniform1f(this.loc.alpha,o.alpha??1);
     gl.uniform1f(this.loc.density,o.distantEarth?0:(space?0:this.fogDensity));
     if(o.cull===false)gl.disable(gl.CULL_FACE);

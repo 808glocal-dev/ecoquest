@@ -14,7 +14,7 @@
    · 예상 감축량은 자가 기록 기반 추정치(kg CO₂e)예요. 공식 인증·거래 단위가 아닙니다.
        미션 인증 CO₂(서버 기록) + 걸음 추정(1,000걸음 ≈ 0.16kg CO₂e, 도보 전환 추정). 줍깅·퀴즈는 활동 횟수만 증명합니다.
        통행 절감량(tripSummary.estimatedSavedKgCo2e)은 '참고 · dMRV 준비용 추정치 · VVB 검증 전' 이며 위 감축량에 합산하지 않습니다(걸음과 중복될 수 있어 따로 표시). */
-import { summarizeTrips, loadTrips, readTripConsent, TRIP_FACTOR_VERSION, TRIP_DISCLAIMER } from './trip-dmrv.js?v=2';
+import { summarizeTrips, loadTrips, readTripConsent, TRIP_FACTOR_VERSION, TRIP_DISCLAIMER } from './trip-dmrv.js?v=3';
 
 export const CERT_SCHEMAS = Object.freeze({ v1: 'pposong-carbon-cert', v2: 'eq-carbon-cert-v2' });
 export const CARBON_CERT = Object.freeze({

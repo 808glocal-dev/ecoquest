@@ -137,7 +137,7 @@ test('화면: 계정과 로그인 패널에 구글·카카오 버튼, 기록 지
   assert(appLogin.includes("['signin', '로그인'], ['signup', '회원가입'], ['link', '기록 지키기']"), '세 탭 모두 늘 보임');
   assert(appLogin.includes("if (mode === 'signin' || mode === 'link')"), '기록 지키기 화면에도 비밀번호 찾기');
   const account = read('../game/account.js');
-  assert(account.includes("from './app-login.js?v=7'"), 'account.js 가 간편 버튼을 같이 씁니다');
+  assert(account.includes("from './app-login.js?v=8'"), 'account.js 가 간편 버튼을 같이 씁니다');
   assert(account.includes('renderSocialButtons(host, { onSocial: o.onSocial, link: true })'), '익명(내 정보) 화면에도 간편 로그인 버튼');
   const main = read('../game/main.js');
   assert(main.includes('async function handleSocialLogin('), 'handleSocialLogin');
@@ -171,7 +171,10 @@ test('앱 번들(www)과 Android 복귀 처리도 같은 모양을 받는다', (
   /* 2027-01-02: 1.4.0 앱 번들(main.js v78)이 심사 중이라 1.6.0 웹 수정(별빛·광고 한도·로그인 유도·초대 500 별빛)을 담지 않습니다.
      안 바뀌지 않은 파일(app-login·account)만 맞춰 보고, 1.6.0 번들을 구울 때 www/ 를 새로 복사합니다. */
   const pending140 = /main\.js\?v=78/.test(appHtml);
-  for (const f of pending108 ? ['account.js', 'i18n.js'] : pending109 ? ['app-login.js', 'account.js'] : pending140 ? ['app-login.js', 'account.js'] : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css']) {
+  /* 2027-01-02 2.3: 웹(app-login.js·account.js 포함)이 모듈 버전 통일·내 정보 개편으로 바뀌어 1.4.0 번들(www/)과 맞는 파일이 없습니다. */
+  const pending230 = /main\.js\?v=91/.test(read('../game/index.html'));
+  const bundleSame = pending108 ? ['account.js', 'i18n.js'] : pending109 ? ['app-login.js', 'account.js'] : pending140 ? (pending230 ? [] : ['app-login.js', 'account.js']) : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css'];
+  for (const f of bundleSame) {
     assert.equal(read('../../apps/ecoquest-app/www/' + f), read('../game/' + f), f + ' 가 웹과 앱 번들에서 달라요');
   }
   const java = read('../../apps/ecoquest-app/android/app/src/main/java/kr/ecoquest/app/MainActivity.java');

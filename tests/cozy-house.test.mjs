@@ -441,7 +441,7 @@ test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 
   assert(main.includes("from './trash.js?v=11'"));
   assert(main.includes("from './ad-reward.js?v=10'"));
   assert(main.includes("from './cozy-house.js?v=10'"));
-  assert(/pposong-live-v96-\d{8}/.test(sw));
+  assert(/pposong-live-v97-\d{8}/.test(sw));
 });
 
 test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {

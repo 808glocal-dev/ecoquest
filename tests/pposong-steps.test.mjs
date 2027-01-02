@@ -107,8 +107,9 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
+  /* 2027-01-02: 2.4.0 앱 번들을 만들며 www/ 를 웹 2.4(d17b9c4)로 새로 복사해 두 벌이 완전히 같습니다. */
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=74/.test(html),'main.js?v=74');
-    assert(/style\.css\?v=34/.test(html),'style.css?v=34');
+    assert(/main\.js\?v=93/.test(html),'main.js?v=93');
+    assert(/style\.css\?v=49/.test(html),'style.css?v=49');
   }
 });

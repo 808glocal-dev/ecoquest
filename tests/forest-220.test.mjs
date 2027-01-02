@@ -412,7 +412,7 @@ test('2.2 버전 핀: main.js v90 · style.css v47 · engine.js v41 · items.js 
   assert.ok(main.includes("from './data.js?v=32'") && main.includes("from './i18n.js?v=59'") && main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=6'"));
   assert.ok(cozy.includes("from './items.js?v=17'") && wardrobe.includes("from './items.js?v=17'"), 'items.js v17 참조 갱신');
   assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=6'"));
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v93');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v93');
   /* 새 화면 문구 영어 번역 */
   assert.equal(english('🏠 넓히기'), '🏠 Expand');
   assert.equal(english('🏠 넓히기 300P'), '🏠 Expand 300P');

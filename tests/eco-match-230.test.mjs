@@ -445,6 +445,6 @@ test('2.3 버전 핀: main.js v91 · style.css v49 · engine.js v42 · i18n.js v
   assert.ok(html.includes('main.js?v=93') && html.includes('style.css?v=49'), 'html 쿼리 버스트');
   assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './i18n.js?v=59'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 버전');
   assert.ok(main.includes("from './eco-match.js?v=2'") && main.includes("from './data.js?v=32'") && main.includes("from './my-star-panel.js?v=4'") && main.includes("from './shop-pet-hub.js?v=5'"), 'main 새 모듈');
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v95');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v95');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

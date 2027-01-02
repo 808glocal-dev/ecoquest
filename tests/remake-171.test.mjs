@@ -190,6 +190,6 @@ test('버전 핀 1.7.1: main.js v87 · style.css v44 · engine.js v38 · items.j
   assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=10'"));
   assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=6'") && main.includes("from './shop-pet-hub.js?v=5'"));
   assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=6'"));
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v90');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

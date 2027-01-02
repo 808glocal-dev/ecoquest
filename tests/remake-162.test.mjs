@@ -394,7 +394,7 @@ test('버전 핀 1.6.5: main.js v86 · style.css v44 · engine.js v37 · wardrob
   assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './wardrobe.js?v=6'") && main.includes("from './cozy-house.js?v=10'"));
   assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './i18n.js?v=59'"));
   assert.ok(read('../game/engine.js').includes("from './wardrobe.js?v=6'"));
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v90');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 화면이 부르는 스크립트·스타일 파일이 모두 실제로 있다 */
   const read2 = (p) => fs.existsSync(new URL(p, import.meta.url));

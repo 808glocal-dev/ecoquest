@@ -386,6 +386,6 @@ test('2.1 배선: 기존 기능 보존(초록숨별만 오픈 · 3D 원목 방 1
   assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=6'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 v11/v5 · ad-reward v9 유지');
   assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=6'"), 'engine 모듈 v11/v5');
   assert.ok(cozy.includes("from './items.js?v=17'"), 'cozy-house items v16');
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v92');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v92');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

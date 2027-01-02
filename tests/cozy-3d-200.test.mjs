@@ -325,7 +325,7 @@ test('버전 핀 2.0: main.js v88 · style.css v45 · engine.js v39 · items.js 
   assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=10'"));
   assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './i18n.js?v=59'") && main.includes("from './wardrobe.js?v=6'"));
   assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=6'"));
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v91');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v91');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 새 화면 문구 영어 번역 */
   assert.equal(english('🛍️ 구경할래요'), '🛍️ Let me look around');

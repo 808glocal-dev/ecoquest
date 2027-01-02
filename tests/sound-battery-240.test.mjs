@@ -53,7 +53,7 @@ test('2.4 sound.js: 외부 오디오 파일 0KB — MP3·Audio 태그 없이 오
   assert.ok(sound.includes('BGM_SCALE') && sound.includes('[0, 2, 4, 7, 9]'), '펜타토닉 음계');
   assert.equal(BGM_SCALE.length, 5);
   assert.ok(BGM_LEAD.length >= 16 && BGM_LEAD.includes(null), '쉼표 섞인 루프');
-  assert.ok(SOUND_BGM_MIN === 0.06 && SOUND_BGM_MAX === 0.09, '낮은 볼륨 0.06~0.09');
+  assert.ok(SOUND_BGM_MIN === 0.16 && SOUND_BGM_MAX === 0.24, 'iOS 무음 스위치 대응 볼륨 0.16~0.24');
   assert.ok(SOUND_BGM_VOLUME >= SOUND_BGM_MIN && SOUND_BGM_VOLUME <= SOUND_BGM_MAX);
   assert.ok(SOUND_BGM_BEAT_MS >= 400 && SOUND_BGM_BEAT_MS <= 800, '느긋한 박자');
   assert.ok(sound.includes("export function playTap()") && sound.includes("export function playCoin()") && sound.includes("export function playMatch(combo = 1)") && sound.includes("export function playClear()") && sound.includes("export function playGreet()") && sound.includes("export function playTrash()"), '효과음 5종(+인사)');
@@ -61,8 +61,8 @@ test('2.4 sound.js: 외부 오디오 파일 0KB — MP3·Audio 태그 없이 오
 });
 
 test('2.4 sound.js: 첫 사용자 손짓 자동 시작 + visibilitychange(hidden)·pagehide 즉시 suspend · 복귀 resume', () => {
-  assert.ok(sound.includes("['pointerdown', 'keydown', 'touchstart']"), '첫 터치/클릭/키에 AudioContext 잠금 해제');
-  assert.ok(sound.includes('{ once: true, passive: true }'), '첫 손짓 1회만');
+  assert.ok(sound.includes("['pointerdown', 'touchend', 'click', 'keydown']"), '첫 터치/클릭/키에 AudioContext 잠금 해제 · 매 제스처 재시도');
+  assert.ok(sound.includes('{ passive: true }') && sound.includes('navigator.audioSession.type = \'playback\''), 'iOS 무음 스위치 우회(audioSession playback) + 제스처마다 재시도');
   assert.ok(sound.includes("document.addEventListener('visibilitychange'"), '탭 숨김 감시');
   assert.ok(sound.includes("window.addEventListener('pagehide'"), '앱 나감 감시');
   assert.ok(sound.includes("if (document.visibilityState === 'hidden') { pageHidden = true; suspendAudio(); }"), 'hidden → 즉시 suspend');
@@ -276,15 +276,15 @@ test('2.4 사운드 배선: 🔊/🔇 한 탭 토글 · 버튼 톡 · 교환/재
   /* 쓰레기 한 바퀴 완주 보상 */
   assert.ok(main.includes('playCoin();\n  popReward('), '보상 코인');
   /* eco-match: 매치·클리어·코인 */
-  assert.ok(ecoMatch.includes("import { playMatch, playClear, playCoin } from './sound.js?v=1';"));
+  assert.ok(ecoMatch.includes("import { playMatch, playClear, playCoin } from './sound.js?v=2';"));
   assert.ok(ecoMatch.includes('if (ev.match) playMatch(ev.combo);'), '3매치 콤보음');
   assert.ok(ecoMatch.includes("overlay = 'clear';\n    playClear();"), '클리어 멜로디');
   assert.equal((ecoMatch.match(/playCoin\(\);/g) || []).length, 2, '분리수거 팡! 광고 보상 코인 2곳');
   /* shop-pet-hub: 탭 톡 */
-  assert.ok(shopHub.includes("import { playTap } from './sound.js?v=1';") && shopHub.includes('playTap();   /* 2.4 사운드 팩: 탭 전환'), '탭 전환 톡');
+  assert.ok(shopHub.includes("import { playTap } from './sound.js?v=2';") && shopHub.includes('playTap();   /* 2.4 사운드 팩: 탭 전환'), '탭 전환 톡');
   /* NPC 인사 2곳(상점 점원·숲속 친구) */
   assert.equal((main.match(/playGreet\(\);/g) || []).length, 2, 'NPC 대화 열기 인사음 2곳');
-  assert.ok(main.includes("import {playTap,playCoin,playGreet,playTrash,isSoundEnabled,toggleSound,onSoundChange,recentSfx,setBgmPaused} from './sound.js?v=1';"), 'sound.js 단일 버전 import');
+  assert.ok(main.includes("import {playTap,playCoin,playGreet,playTrash,isSoundEnabled,toggleSound,onSoundChange,recentSfx,setBgmPaused} from './sound.js?v=2';"), 'sound.js 단일 버전 import');
 });
 
 /* ── 5. cozy-house.js: 숨김·닫힘 시 내부 루프 정지 ────────────────────────── */
@@ -299,12 +299,12 @@ test('2.4 cozy-house.js: 창 숨김·닫힘 시 말풍선 추적 루프·3D 방 
 });
 
 /* ── 6. 보존: 버전 쿼리 · CACHE · api 12개 · 앱 무수정 ────────────────────── */
-test('2.4 버전 핀: main.js v93 · engine.js v43 · cozy-house.js v10 · eco-match.js v2 · shop-pet-hub.js v5 · sound.js v1 · CACHE v96', () => {
+test('2.4 버전 핀: main.js v93 · engine.js v43 · cozy-house.js v10 · eco-match.js v2 · shop-pet-hub.js v5 · sound.js v2 · CACHE v97', () => {
   assert.ok(html.includes('main.js?v=93'), 'main.js?v=93');
   assert.ok(html.includes('style.css?v=49'), 'style.css 는 그대로');
   assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './cozy-house.js?v=10'") && main.includes("from './eco-match.js?v=2'") && main.includes("from './shop-pet-hub.js?v=5'"), 'main 모듈 버전');
-  assert.ok(main.includes("from './sound.js?v=1'") && ecoMatch.includes("from './sound.js?v=1'") && shopHub.includes("from './sound.js?v=1'"), 'sound.js?v=1 통일');
-  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v96');
+  assert.ok(main.includes("from './sound.js?v=2'") && ecoMatch.includes("from './sound.js?v=2'") && shopHub.includes("from './sound.js?v=2'"), 'sound.js?v=2 통일');
+  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v97');
   assert.ok(sw.includes('뽀송별 2.4'), '서비스워커 변경 기록');
   const apiFiles = fs.readdirSync(new URL('../api', import.meta.url)).filter((f) => f.endsWith('.js'));
   assert.equal(apiFiles.length, 12, 'api/*.js 12개 유지');

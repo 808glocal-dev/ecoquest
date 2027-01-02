@@ -8,7 +8,7 @@
    · bag.quiz = { day, solved: { q05: '2027-01-03' }, streak } — 화면 표시·복습용일 뿐 포인트엔 영향 없음. */
 import { getTodayQuiz, quizById, quizText, kstDayString, QUIZ_CATEGORY_EN, QUIZ_REWARD } from './quizzes.js?v=1';
 import { AD_REWARD, adRewardAvailable, claimQuizAnswer, watchAdAndClaim, popReward } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=57';
+import { getLang } from './i18n.js?v=58';
 
 function readQuizBag(bag) {
   const q = bag && typeof bag.quiz === 'object' && bag.quiz ? bag.quiz : {};

@@ -1065,6 +1065,9 @@ html,body{background:#eef5f0}
 .cozy-house .cozy-ttl strong{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em}
 .cozy-house .cozy-ttl small{display:block;font-size:9.5px;color:var(--a-mute);font-weight:700}
 .cozy-house .cozy-stars{background:var(--a-forest);color:#fff;border-color:var(--a-forest);box-shadow:0 8px 22px rgba(27,77,62,.28);font-variant-numeric:tabular-nums}
+/* 2.2: 🏠 넓히기 버튼 · 숲속 친구 NPC 이름표 */
+.cozy-house .cozy-expand{background:#eef6ef;color:#1b4d3e;border-color:#cfe2d2;padding:0 9px}
+.cozy-house .cozy-expand:disabled{background:var(--a-glass);color:var(--a-mute);border-color:var(--a-glass-line)}
 .cozy-house .cozy-stage-wrap{flex:1;min-height:0;display:grid;place-items:center;padding:2px 0 6px}
 .cozy-house .cozy-stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:url('./room-bg-cozy.png') center/100% 100% no-repeat;background-image:image-set(url('./room-bg-cozy.webp') type('image/webp'),url('./room-bg-cozy.png') type('image/png'));background-size:100% 100%;background-position:center;box-shadow:0 18px 44px rgba(60,40,20,.28),0 0 0 1px rgba(255,255,255,.55)}
 .cozy-house .cozy-slots{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -1249,6 +1252,9 @@ body, .planet-shop { -webkit-user-select:none; user-select:none; -webkit-touch-c
 .cozy-house .cozy-decor-bar .cozy-decor-put{background:#fff3e8;color:#9a4b2a;border-color:#f0d5bd}
 .npc-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .npc-label{position:absolute;left:0;top:0;display:none;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;background:rgba(255,252,244,.92);border:1px solid #ecdcc0;color:#4a3a2a;font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;box-shadow:0 4px 12px rgba(70,45,20,.16);will-change:transform}
+.npc-label.forest-npc-label{background:rgba(240,250,236,.94);border-color:#cfe6c4;color:#2b5a3a}
+.npc-dialog .forest-npc-card .npc-badge{background:linear-gradient(160deg,#f0fbef,#ddF3d2)}
+.npc-dialog .forest-npc-card .npc-actions .primary{background:#3f8a63;border-color:#3f8a63}
 .npc-dialog{position:absolute;inset:0;z-index:78;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(20px + env(safe-area-inset-bottom));background:rgba(23,53,44,.34)}
 #npcDialog[hidden]{display:none!important}
 .npc-dialog .npc-card{width:100%;max-width:420px;background:#fffdf8;border-radius:24px;padding:0 16px 14px;box-shadow:0 -12px 30px rgba(23,53,44,.24);display:grid;gap:7px;text-align:center;animation:npc-pop .2s ease-out}

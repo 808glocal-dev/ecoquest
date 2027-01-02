@@ -1,7 +1,7 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
 import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=9';
-import {getLang} from './i18n.js?v=57';
+import {getLang} from './i18n.js?v=58';
 import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=3';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
@@ -73,7 +73,14 @@ export async function initializeSession(){if(initPromise)return initPromise;init
    try{await withTimeout(A.setPersistence(auth,A.browserLocalPersistence),3000,'')}catch(err){console.warn('로그인 저장 방식 설정 실패',err?.code||err)}
   }
  }else{
-  auth=A.getAuth(app);
+  /* 2.2(2027-01-02 사용자 제보 "로그인이 자꾸 풀려"): 웹(아이폰 사파리·인앱브라우저)에서도 앱처럼
+     localStorage 저장(browserLocalPersistence)을 먼저 씁니다 — IndexedDB가 비워지며 로그인이 풀리는 일을 줄이고,
+     쓸 수 없으면 indexedDB 저장으로 떨어집니다. 실패하면 기본 getAuth + setPersistence 로 한 번 더 시도합니다. */
+  try{auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence,A.indexedDBLocalPersistence]})}
+  catch(e){
+   auth=A.getAuth(app);
+   try{await withTimeout(A.setPersistence(auth,A.browserLocalPersistence),3000,'')}catch(err){console.warn('로그인 저장 방식 설정 실패',err?.code||err)}
+  }
   /* 웹 브라우저에서 구글 로그인 리디렉트로 돌아온 결과를 받습니다(앱 안에서는 쓰지 않음). */
   A.getRedirectResult(auth).catch(e=>console.warn('리디렉트 결과 확인 실패',e?.code||e));
  }

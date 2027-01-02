@@ -54,8 +54,8 @@ test('2.0 3D 내 집: 방 엔진은 WebGL 이 없으면 null · 있으면 원목
   assert.equal(createCozyRoom(fake, {}), null, 'WebGL 없으면 조용히 null(2D 대체 방)');
   const engine = read('../game/engine.js');
   assert.ok(engine.includes('export function createCozyRoom'), 'createCozyRoom export');
-  assert.ok(engine.includes('function cozyRoomShellGeo()'), '방 껍데기 메시');
-  assert.ok(engine.includes('function cozyRoomLightSpecs()'), '줄전구·창문 빛·햇살');
+  assert.ok(engine.includes('function cozyRoomShellGeo(size=10)'), '방 껍데기 메시');
+  assert.ok(engine.includes('function cozyRoomLightSpecs(size=10)'), '줄전구·창문 빛·햇살');
   assert.ok(engine.includes('this.cozyRoom=true;this.mode=\'land\''), '방 모드(무대 안 WebGL)');
   assert.ok(engine.includes('setupCozyRoom()') && engine.includes('updateCozyRoom(dt)') && engine.includes('bindCozyRoom()'), '방 모드 실행·갱신·포인터');
   assert.ok(engine.includes('const R=this.opts&&this.opts.bunnyScale?this.opts.bunnyScale:.56;'), '토끼를 집보다 아담하게(bunnyScale)');
@@ -321,11 +321,11 @@ test('2.0(#88411/#88391) 걷기 반경 65m · 모든 쓰레기는 PLANET_WALK_RA
 /* ── 7. 버전 핀 · i18n ──────────────────────────────────────────────────── */
 test('버전 핀 2.0: main.js v88 · style.css v45 · engine.js v39 · items.js v15 · trash.js v10 · cozy-house.js v6 · i18n.js v57 · CACHE v91 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert.ok(html.includes('main.js?v=89') && html.includes('style.css?v=46'));
-  assert.ok(main.includes("from './engine.js?v=40'") && main.includes("from './items.js?v=16'") && main.includes("from './cozy-house.js?v=7'"));
-  assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './i18n.js?v=57'") && main.includes("from './wardrobe.js?v=5'"));
+  assert.ok(html.includes('main.js?v=90') && html.includes('style.css?v=47'));
+  assert.ok(main.includes("from './engine.js?v=41'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=8'"));
+  assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './i18n.js?v=58'") && main.includes("from './wardrobe.js?v=5'"));
   assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=5'"));
-  assert.ok(/pposong-live-v92-\d{8}/.test(sw), 'CACHE v91');
+  assert.ok(/pposong-live-v93-\d{8}/.test(sw), 'CACHE v91');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 새 화면 문구 영어 번역 */
   assert.equal(english('🛍️ 구경할래요'), '🛍️ Let me look around');

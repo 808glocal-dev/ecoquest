@@ -268,6 +268,14 @@ export function inPlazaClearance(x,z){
  if(Math.abs(x-PLANET_SHOPS.x)<=PLAZA_SHOP_CLEAR.x&&z>=PLANET_SHOPS.z-PLAZA_SHOP_CLEAR.zBack&&z<=PLANET_SHOPS.z+PLAZA_SHOP_CLEAR.zFront)return true;
  return false;
 }
+/* 2.2(2027-01-02 사용자 지시 "상점옆에 뭐가 많아 삭제해"): 상점 정면·양옆·뒷편 여유 공간을 완전히 비웁니다.
+   상점 중심에서 좌우 7.5m · 뒤 7m · 앞 7m 박스 — 나무·덤불·바위·풀숲·버섯·들꽃 같은 산재 소품을 놓지 않습니다.
+   2.0 의 좁은 PLAZA_SHOP_CLEAR 는 그대로 두고, 2.2 부터 이 더 넓은 박스를 함께 씁니다(디딤돌 길만 예외). */
+export const SHOP_CLEAR=Object.freeze({halfX:7.5,back:7,front:7});
+export function inShopClearance(x,z){
+ const dx=Math.abs(x-PLANET_SHOPS.x),dz=z-PLANET_SHOPS.z;
+ return dx<=SHOP_CLEAR.halfX&&dz>=-SHOP_CLEAR.back&&dz<=SHOP_CLEAR.front;
+}
 /* 2.0(#88337/#88368 "야. 시장 없애. 별특색에 맞게만해"): 학교·전통시장·횡단보도 같은 공통 동네 명소를 모두 없애고,
    별마다 테마에 딱 맞는 고유 1탭 활동 1개만 상점 반대편 왼쪽(-6.5, 1.5)에 깔끔하게 둡니다
    (하루 1회 · 완료 시 🗑️ 쓰레기 재고 +3 · 별방울 +1 · 칭찬 토스트). */
@@ -292,6 +300,20 @@ export const SHOP_NPCS=Object.freeze({
  sharing:{world:'sharing',name:'콩이',species:'시바',emoji:'🐶',greeting:'멍! 콩이 상점에 마음 따뜻해지는 소품이 새로 들어왔어. 구경할래?'},
  quiet:{world:'quiet',name:'별지기',species:'부엉이',emoji:'🦉',greeting:'부엉! 별지기 상점에 밤하늘을 담은 가구가 왔어. 살펴 볼래?'},
 });
+/* 2.2(2027-01-02 사용자 지시 "npc캐릭터들이랑 인사하게 만들고"): 초록숨별 숲속 친구 NPC 2명.
+   상점 점원 도토리와 달리 상점을 열지 않고, 다가가거나(d < 5.5m) 직접 탭하면 고개를 돌리며 통통 뛰고
+   머리 위 인사 말풍선("안녕!", "오늘도 좋은 하루야!", "쓰레기 같이 줍자!" …)과 짧은 대화창이 뜹니다.
+   · 버찌(여우) — 왼쪽 장작터(-6.5, 1.5) 옆 숲길 입구
+   · 부엉(부엉이) — 오른쪽 쉼터 벤치(6.9, 7.5) 옆 숲길 */
+export const FOREST_NPCS=Object.freeze([
+ {id:'fox',world:'forest',name:'버찌',species:'여우',emoji:'🦊',x:-9.8,z:3.6,face:.7,
+  greeting:'안녕! 나는 숲속 여우 버찌야. 오늘도 좋은 하루야!',
+  lines:['안녕! 오늘도 좋은 하루야!','장작 주우러 왔어? 같이 힘내자!','쓰레기 같이 줍자! 숲이 더 깨끗해져 🌲','숲길 산책하기 딱 좋은 날이야~']},
+ {id:'owl',world:'forest',name:'부엉',species:'부엉이',emoji:'🦉',x:9.4,z:10.4,face:-.6,
+  greeting:'부엉! 안녕, 나는 숲을 지키는 부엉이야.',
+  lines:['안녕! 오늘도 좋은 하루야!','쉼터 벤치에서 한숨 돌리고 가~','쓰레기 같이 줍자! 반짝반짝 숲으로 만들자 ✨','밤이 오면 숲 위로 별이 정말 예뻐.']}
+]);
+export const FOREST_NPC_NEAR_RADIUS=5.5;
 export const PLANET_SHOPS=Object.freeze({x:4.4,z:0.2,stationZ:2.1});
 function planetShopBodyGeo(t){
  const r=rboxGeo(),rf=roofGeo(),sph=uvSphere(12,16),cyl=latheGeo(PROFILE.cylinder,16),bl=blobGeo(77,10,14);
@@ -381,7 +403,7 @@ let FOREST_MEADOW=null;
 function forestMeadowData(){
  if(FOREST_MEADOW)return FOREST_MEADOW;
  const tuft=tuftGeo(),flower=wildflowerGeo(),parts=[];
- const ok=(x,z)=>Math.hypot(x,z-7)>2.5&&Math.hypot(x-4,z-4)>1.5&&Math.hypot(x+6,z-8)>1.8&&Math.hypot(x+1.2,z-4.4)>1.3;
+ const ok=(x,z)=>Math.hypot(x,z-7)>2.5&&Math.hypot(x-4,z-4)>1.5&&Math.hypot(x+6,z-8)>1.8&&Math.hypot(x-4.4,z-.2)>5.2&&!inShopClearance(x,z);
  for(let k=0;k<34;k++){
   const a=k*2.39996+.5,r=3.0+((k*37)%100)/100*8.0;const x=Math.cos(a)*r,z=7+Math.sin(a)*r*.92;
   if(!ok(x,z))continue;const y=landscapeHeight(x,z,'forest')-.02,s=.75+.4*((k*13%10)/10);
@@ -393,6 +415,103 @@ function forestMeadowData(){
   parts.push({g:flower,p:[x,y,z],s:[s,s,s],ry:k*2.1,c:[1,1,1]});
  }
  FOREST_MEADOW=mergeParts(parts);return FOREST_MEADOW;
+}
+/* ── 2.2(2027-01-02 사용자 지시 "초록숨별 숲속처럼해"): 외곽 다층 숲 ───────────────────────────
+   r 16~62m 테두리에 큰 전나무(외곽 성벽 숲)·중간 전나무·둥근 잎나무·작은 어린 나무를 층층이 두고,
+   그 사이사이에 쓰러진 통나무·버섯·고사리·이끼 바위·들꽃을 리듬감 있게 놓습니다.
+   수백 개를 낱개로 그리면 느려지므로 종류별로 mergeParts 한 메시 4개(전나무/둥근나무/나무줄기·통나무/숲속 디테일)로 굽습니다.
+   중앙 광장(r<9)·상점 여유 공간(inShopClearance)·미션 기둥·NPC·벤치·장작터 자리는 비웁니다. */
+export const FOREST_RING=Object.freeze({min:16,max:62});
+let FOREST_RING_PLAN=null;
+function ringRand(i,salt){return hash(i*13.7+salt*3.1,i*7.3-salt*1.7,5)}
+export function forestRingPlan(){
+ if(FOREST_RING_PLAN)return FOREST_RING_PLAN;
+ const out=[];
+ const fm=MISSIONS.filter(m=>m.planet==='forest');
+ const keep=[[9.8,8.2],[-7.3,7.9],[2.4,8.8],[1.7,9.2],[15.5,-11],[17.2,-11],[PLANET_SHOPS.x,PLANET_SHOPS.z]];
+ fm.forEach((m,i)=>{const r=17+(i%3)*10+(i>5?12:0),a=i*2.399+1.2;keep.push([Math.sin(a)*r,Math.cos(a)*r])});
+ const spot=STAR_ACTIVITIES.forest;if(spot)keep.push([spot.x,spot.z]);
+ for(const n of FOREST_NPCS)keep.push([n.x,n.z]);
+ const room=(x,z,pad)=>{for(const [kx,kz] of keep)if(Math.hypot(x-kx,z-kz)<pad)return false;return true};
+ const add=(kind,slot,r0,r1,count,s0,s1,salt,pad)=>{
+  for(let k=0;k<count;k++){
+   const kk=k*11+slot*197;
+   const rr=r0+(r1-r0)*Math.pow(ringRand(kk,salt),.72),a=k*2.39996+slot*.77+(ringRand(kk,salt+1)-.5)*.7;
+   const x=Math.round(Math.sin(a)*rr*100)/100,z=Math.round(Math.cos(a)*rr*100)/100,r=Math.hypot(x,z);
+   if(r<FOREST_RING.min||r>FOREST_RING.max)continue;
+   if(inPlazaClearance(x,z)||inShopClearance(x,z)||!room(x,z,pad))continue;
+   const s=Math.round((s0+(s1-s0)*ringRand(kk+3,salt+2))*100)/100,rot=Math.round(ringRand(kk+5,salt+3)*6283)/1000;
+   out.push({kind,x,z,y:Math.round(landscapeHeight(x,z,'forest')*100)/100,s,rot});
+  }
+ };
+ add('fir',0,47,61.5,78,1.9,3.2,11,3.0);
+ add('fir',1,30,46,58,1.3,2.4,12,2.8);
+ add('round',2,28,45,36,1.1,1.9,13,2.8);
+ add('fir',3,17.5,30,30,0.85,1.6,14,2.6);
+ add('round',4,17.5,30,28,0.85,1.5,15,2.6);
+ add('log',5,18,44,18,0.9,1.5,16,2.3);
+ add('mushroom',6,16.5,36,40,0.8,1.35,17,1.8);
+ add('fern',7,16.5,46,54,0.85,1.5,18,1.8);
+ add('moss',8,16.5,50,34,0.9,1.8,19,2.0);
+ add('flower',9,16.5,34,46,0.8,1.3,20,1.8);
+ FOREST_RING_PLAN=out;return out;
+}
+/* 저해상도 숲 왕관(전나무 3층·둥근 잎나무 3덩이) — 낱개 나무(수천 정점) 대신 가볍게 굽습니다. */
+function ringFirGeo(){
+ const t=latheGeo([[.52,-.5],[1,-.3],[.86,.02],[.52,.34],[.04,.5]],8);
+ return mergeParts([{g:t,p:[0,-.05,0],s:[1,.55,1],c:[1,1,1]},{g:t,p:[0,.15,0],s:[.78,.45,.78],c:[1.14,1.18,1.1]},{g:t,p:[0,.32,0],s:[.52,.34,.52],c:[1.28,1.3,1.22]}]);
+}
+function ringTrunkGeo(){return latheGeo([[1.28,-.5],[.95,-.28],[.78,.08],[.64,.34],[.45,.5]],6)}
+function ringCanopyGeo(seed){
+ const b=(s)=>blobGeo(s,6,8);
+ return mergeParts([{g:b(seed),p:[0,0,0],s:[1,.9,.96],c:[1,1,1]},{g:b(seed+1),p:[-.56,-.12,.1],s:[.62,.54,.6],c:[.86,.94,.86]},{g:b(seed+2),p:[.52,.04,-.14],s:[.58,.52,.56],c:[1.06,1.1,.96]}]);
+}
+let FOREST_RING_BUILD=null;
+export function forestRingBuild(){
+ if(FOREST_RING_BUILD)return FOREST_RING_BUILD;
+ const plan=forestRingPlan();
+ const firParts=[],roundParts=[],woodParts=[],detailParts=[];
+ const lowFir=ringFirGeo(),trunk=ringTrunkGeo(),canopyA=ringCanopyGeo(11),canopyB=ringCanopyGeo(23),canopyC=ringCanopyGeo(37);
+ const cyl=latheGeo(PROFILE.cylinder,8),dome=latheGeo(PROFILE.dome,8),sph=blobGeo(9,4,6),bl=blobGeo(5,5,7);
+ const firCols=[0x3d886b,0x468f72,0x4f9b79,0x5aa885],roundCols=[0x6bbb7e,0x7cc787,0x5aa87c,0x8cc985],trunkCols=[0x8a6a50,0x7c5d46,0x94725a];
+ const mossCols=[0x7fb07a,0x6aa36d,0x8bbb83],fernCols=[0x4f9b6b,0x63ad78,0x74b884];
+ const rkOf=(x,z)=>((Math.round((x*3.7+z*1.3)*10)%100)+100)%100;
+ for(const it of plan){
+  const {kind,x,z,y,s,rot}=it,rk=rkOf(x,z);
+  if(kind==='fir'){
+   const col=firCols[(rk+Math.round(s*10))%firCols.length];
+   woodParts.push({g:trunk,p:[x,y+.95*s,z],s:[.3*s,1.9*s,.3*s],ry:rot,c:rgb(trunkCols[rk%trunkCols.length])});
+   firParts.push({g:lowFir,p:[x,y+2.55*s,z],s:[1.32*s,3.5*s,1.32*s],ry:rot,c:rgb(col)});
+  }else if(kind==='round'){
+   const cg=[canopyA,canopyB,canopyC][rk%3],col=roundCols[rk%roundCols.length];
+   woodParts.push({g:trunk,p:[x,y+.85*s,z],s:[.24*s,1.7*s,.24*s],ry:rot,c:rgb(trunkCols[rk%trunkCols.length])});
+   roundParts.push({g:cg,p:[x,y+2.25*s,z],s:[1.15*s,1.05*s,1.1*s],ry:rot,c:rgb(col)});
+  }else if(kind==='log'){
+   woodParts.push({g:cyl,p:[x,y+.34*s,z],s:[.38*s,2.1*s,.38*s],ry:rot,rz:Math.PI/2,c:rgb(0x7a5a44)});
+   woodParts.push({g:bl,p:[x,y+.62*s,z],s:[.5*s,.16*s,.42*s],ry:rot,c:rgb(mossCols[rk%3])});
+   woodParts.push({g:cyl,p:[x+.55*s*Math.cos(rot),y+.74*s,z-.55*s*Math.sin(rot)],s:[.1*s,.42*s,.1*s],rz:-.5,c:rgb(0x6f523e)});
+  }else if(kind==='mushroom'){
+   const capC=[0xe2645a,0xef9b52,0xf2c56a,0xd9574d][rk%4];
+   detailParts.push({g:cyl,p:[x,y+.18*s,z],s:[.1*s,.36*s,.1*s],c:rgb(0xf4e7d0)});
+   detailParts.push({g:dome,p:[x,y+.42*s,z],s:[.42*s,.34*s,.42*s],c:rgb(capC)});
+   detailParts.push({g:sph,p:[x+.14*s,y+.56*s,z+.1*s],s:[.07*s,.05*s,.07*s],c:rgb(0xfff8ea)});
+   detailParts.push({g:sph,p:[x-.12*s,y+.54*s,z-.08*s],s:[.055*s,.04*s,.055*s],c:rgb(0xfff8ea)});
+  }else if(kind==='fern'){
+   const fc=fernCols[rk%3];
+   for(let k=0;k<4;k++){const a=rot+k*1.571+.4;detailParts.push({g:bl,p:[x+Math.cos(a)*.24*s,y+.3*s,z+Math.sin(a)*.24*s],s:[.5*s,.12*s,.2*s],ry:-a+Math.PI/2,rz:.35,c:rgb(fc)});}
+   detailParts.push({g:bl,p:[x,y+.42*s,z],s:[.22*s,.34*s,.22*s],c:rgb(fernCols[(rk+1)%3])});
+  }else if(kind==='moss'){
+   detailParts.push({g:bl,p:[x,y+.34*s,z],s:[.86*s,.56*s,.76*s],ry:rot,c:rgb(0x9aa79a)});
+   detailParts.push({g:bl,p:[x-.12*s,y+.62*s,z+.06*s],s:[.58*s,.22*s,.5*s],ry:rot,c:rgb(mossCols[rk%3])});
+  }else if(kind==='flower'){
+   const fcols=[0xffd1d9,0xfff3c4,0xd9c4f0,0xffffff,0xffc9a8];
+   detailParts.push({g:cyl,p:[x,y+.18*s,z],s:[.03*s,.36*s,.03*s],c:rgb(0x6da777)});
+   detailParts.push({g:bl,p:[x,y+.4*s,z],s:[.2*s,.1*s,.2*s],c:rgb(fcols[rk%5])});
+   detailParts.push({g:sph,p:[x,y+.43*s,z],s:[.06*s,.05*s,.06*s],c:rgb(0xffe27a)});
+  }
+ }
+ FOREST_RING_BUILD={fir:mergeParts(firParts),round:mergeParts(roundParts),wood:mergeParts(woodParts),detail:mergeParts(detailParts)};
+ return FOREST_RING_BUILD;
 }
 /* 꽃 한 송이: 꽃잎 다섯 + 노란 꽃술을 합친 매끈한 모양. 반지름 ~1.1 */
 function bloomGeo(){
@@ -996,77 +1115,92 @@ export function createRabbitPreview(canvas,opts={}){
    · 방 안 가구를 꾹 끌어 옮기고(실시간) 선택하면 ↻ 90° 회전(4방향) — 회전·이동은 좌표 저장 후 다시 들어와도 유지. */
 export const COZY_ROOM_LIMIT=4.35;
 export const COZY_ROOM_HALF=5;
+/* 2.2(2027-01-02 사용자 지시 "집도 너무 작아 늘릴수잇게해"): 내 집 넓히기 3단계.
+   1단계 10×10(기본) · 2단계 14×14 · 3단계 18×18 — 크기에 맞춰 바닥·벽·줄전구·배치 경계·카메라 거리가 함께 넓어집니다. */
+export const COZY_ROOM_LEVELS=Object.freeze([
+ {level:1,size:10,half:5,limit:4.35,cameraDistance:22.8},
+ {level:2,size:14,half:7,limit:6.35,cameraDistance:31.9},
+ {level:3,size:18,half:9,limit:8.35,cameraDistance:41},
+]);
+export function cozyRoomMetrics(level){const lv=clamp(Math.floor(Number(level)||1),1,3);return COZY_ROOM_LEVELS[lv-1]}
+export function cozyRoomSizeFor(level){return cozyRoomMetrics(level).size}
 let COZY_G=null;
 function cozyGeos(){
  if(COZY_G)return COZY_G;
  COZY_G={rr:rboxGeo(.34,8,12),rb:rboxGeo(.18,6,10),bx:boxGeo(),sp:uvSphere(10,14),cy:latheGeo(PROFILE.cylinder,12),cn:latheGeo(PROFILE.cone,12),cp:latheGeo(PROFILE.cup,12),dm:latheGeo(PROFILE.dome,12),pr:latheGeo(PROFILE.pear,14),pd:latheGeo(PROFILE.pedestal,12),lm:latheGeo(PROFILE.limb,10),ps:latheGeo(PROFILE.post,10),rf:roofGeo(),cl:cloudGeo(),dc:discGeo(16),gm:latheGeo(PROFILE.gem,8,null,false),bl:blobGeo(7,8,12)};
  return COZY_G;
 }
-/* 방 껍데기(바닥 원목 마루·크림 벽·웨인스코킹·햇살 창문·커튼·액자·줄전구 레일) — 한 메시로 병합 */
-function cozyRoomShellGeo(){
+/* 방 껍데기(바닥 원목 마루·크림 벽·웨인스코킹·햇살 창문·커튼·액자·줄전구 레일) — 한 메시로 병합.
+   2.2: size(10·14·18m)에 맞춰 마루 판·벽 길이·웨인스코킹·줄전구 레일이 함께 늘어납니다. */
+function cozyRoomShellGeo(size=10){
  const G=cozyGeos();
+ const H=size/2;
  const P=(g,x,y,z,sx,sy,sz,hex,o={})=>{const part={g:g||G.rr,p:[x,y,z],s:[sx,sy,sz],c:rgb(hex)};if(o.ry)part.ry=o.ry;if(o.rx)part.rx=o.rx;if(o.rz)part.rz=o.rz;return part;};
  const parts=[];
- /* 바닥: 두꺼운 원목 마루 슬래브 + 길게 이은 마루 판 10장 */
- parts.push(P(G.rr,0,-.26,0,10.5,.44,10.5,0xb1855f));
+ /* 바닥: 두꺼운 원목 마루 슬래브 + 길게 이은 마루 판(size 장) */
+ parts.push(P(G.rr,0,-.26,0,size+.5,.44,size+.5,0xb1855f));
  const plankCols=[0xeccda4,0xe6c396,0xf0d3ac,0xe9c89c,0xefd0a8,0xe5c194,0xf1d5ae,0xe8c79a,0xedcfa6,0xe4bf91];
- for(let i=0;i<10;i++)parts.push(P(G.rr,-4.5+i*1.0,-.07,0,.97,.14,9.86,plankCols[i]));
- /* 벽: 뒤(z=-5.2)·왼쪽(x=-5.2) 크림 벽지 + 웨인스코킹(원목 아래 판)·걸레받이·코니스·모서리 기둥 */
- parts.push(P(G.rr,0,2.55,-5.25,10.6,5.1,.3,0xf8eedc));
- parts.push(P(G.rr,-5.25,2.55,0,.3,5.1,10.6,0xf2e5d0));
- parts.push(P(G.rr,0,.55,-5.08,10.4,1.1,.09,0xdcb489));
- parts.push(P(G.rr,-5.08,.55,0,.09,1.1,10.4,0xd3aa7e));
- for(let i=0;i<13;i++){const x=-4.8+i*.8;parts.push(P(G.rr,x,.55,-5.03,.05,1.0,.03,0xc79b70));}
- for(let i=0;i<13;i++){const z=-4.8+i*.8;parts.push(P(G.rr,-5.03,.55,z,.03,1.0,.05,0xbf946a));}
- parts.push(P(G.rr,0,1.15,-5.0,10.42,.14,.16,0xc79b70));
- parts.push(P(G.rr,-5.0,1.15,0,.16,.14,10.42,0xbf946a));
- parts.push(P(G.rr,0,.17,-4.99,10.42,.3,.12,0xb98c62));
- parts.push(P(G.rr,-4.99,.17,0,.12,.3,10.42,0xb1855f));
- parts.push(P(G.rr,0,5.03,-5.06,10.66,.18,.44,0xc79b70));
- parts.push(P(G.rr,-5.06,5.03,0,.44,.18,10.66,0xbf946a));
- parts.push(P(G.rr,-5.07,2.55,-5.07,.32,5.1,.32,0xc79b70));
+ const nPlank=Math.max(1,Math.round(size)),pw=size/nPlank;
+ for(let i=0;i<nPlank;i++)parts.push(P(G.rr,-H+pw/2+i*pw,-.07,0,pw-.03,.14,size-.14,plankCols[i%plankCols.length]));
+ /* 벽: 뒤(z=-H-.25)·왼쪽(x=-H-.25) 크림 벽지 + 웨인스코킹(원목 아래 판)·걸레받이·코니스·모서리 기둥 */
+ parts.push(P(G.rr,0,2.55,-H-.25,size+.6,5.1,.3,0xf8eedc));
+ parts.push(P(G.rr,-H-.25,2.55,0,.3,5.1,size+.6,0xf2e5d0));
+ parts.push(P(G.rr,0,.55,-H-.08,size+.4,1.1,.09,0xdcb489));
+ parts.push(P(G.rr,-H-.08,.55,0,.09,1.1,size+.4,0xd3aa7e));
+ const nPanel=Math.max(2,Math.round(size*1.3));
+ for(let i=0;i<nPanel;i++){const x=-H+.2+(size-.4)*(i/(nPanel-1));parts.push(P(G.rr,x,.55,-H-.03,.05,1.0,.03,0xc79b70));}
+ for(let i=0;i<nPanel;i++){const z=-H+.2+(size-.4)*(i/(nPanel-1));parts.push(P(G.rr,-H-.03,.55,z,.03,1.0,.05,0xbf946a));}
+ parts.push(P(G.rr,0,1.15,-H,size+.42,.14,.16,0xc79b70));
+ parts.push(P(G.rr,-H,1.15,0,.16,.14,size+.42,0xbf946a));
+ parts.push(P(G.rr,0,.17,-H+.01,size+.42,.3,.12,0xb98c62));
+ parts.push(P(G.rr,-H+.01,.17,0,.12,.3,size+.42,0xb1855f));
+ parts.push(P(G.rr,0,5.03,-H-.06,size+.66,.18,.44,0xc79b70));
+ parts.push(P(G.rr,-H-.06,5.03,0,.44,.18,size+.66,0xbf946a));
+ parts.push(P(G.rr,-H-.07,2.55,-H-.07,.32,5.1,.32,0xc79b70));
  /* 햇살 가득한 창문(뒤 벽 왼쪽): 틀·선반·창살·커튼·구름 */
- parts.push(P(G.rr,-1.4,4.04,-4.92,3.5,.22,.22,0xb98c62));
- parts.push(P(G.rr,-1.4,1.36,-4.76,3.76,.2,.5,0xc79b70));
- parts.push(P(G.rr,-3.1,2.7,-4.93,.22,2.5,.22,0xb98c62));
- parts.push(P(G.rr,.3,2.7,-4.93,.22,2.5,.22,0xb98c62));
- parts.push(P(G.rr,-1.4,2.7,-4.96,.11,2.45,.14,0xc79b70));
- parts.push(P(G.rr,-1.4,2.7,-4.96,3.1,.11,.14,0xc79b70));
- parts.push(P(G.bl,-2.1,3.5,-5.0,.55,.22,.06,0xffffff));
- parts.push(P(G.bl,-.6,3.4,-5.0,.42,.18,.06,0xffffff));
- parts.push(P(G.sp,.02,3.42,-5.0,.36,.36,.06,0xffe9a8));
+ parts.push(P(G.rr,-1.4,4.04,-H+.08,3.5,.22,.22,0xb98c62));
+ parts.push(P(G.rr,-1.4,1.36,-H+.24,3.76,.2,.5,0xc79b70));
+ parts.push(P(G.rr,-3.1,2.7,-H+.07,.22,2.5,.22,0xb98c62));
+ parts.push(P(G.rr,.3,2.7,-H+.07,.22,2.5,.22,0xb98c62));
+ parts.push(P(G.rr,-1.4,2.7,-H+.04,.11,2.45,.14,0xc79b70));
+ parts.push(P(G.rr,-1.4,2.7,-H+.04,3.1,.11,.14,0xc79b70));
+ parts.push(P(G.bl,-2.1,3.5,-H,.55,.22,.06,0xffffff));
+ parts.push(P(G.bl,-.6,3.4,-H,.42,.18,.06,0xffffff));
+ parts.push(P(G.sp,.02,3.42,-H,.36,.36,.06,0xffe9a8));
  /* 커튼 홀더 + 양쪽 커튼(하늘빛 크림) */
- parts.push(P(G.cy,-1.4,4.26,-4.78,3.9,.08,.08,0x9c7b5e,{rz:Math.PI/2}));
- parts.push(P(G.rr,-3.02,2.84,-4.78,.62,2.65,.14,0xf3e8d5));
- parts.push(P(G.rr,.22,2.84,-4.78,.62,2.65,.14,0xeadcc6));
- parts.push(P(G.rr,-3.02,1.62,-4.72,.54,.18,.18,0xe2b56b));
- parts.push(P(G.rr,.22,1.62,-4.72,.54,.18,.18,0xe2b56b));
+ parts.push(P(G.cy,-1.4,4.26,-H+.22,3.9,.08,.08,0x9c7b5e,{rz:Math.PI/2}));
+ parts.push(P(G.rr,-3.02,2.84,-H+.22,.62,2.65,.14,0xf3e8d5));
+ parts.push(P(G.rr,.22,2.84,-H+.22,.62,2.65,.14,0xeadcc6));
+ parts.push(P(G.rr,-3.02,1.62,-H+.28,.54,.18,.18,0xe2b56b));
+ parts.push(P(G.rr,.22,1.62,-H+.28,.54,.18,.18,0xe2b56b));
  /* 왼쪽 벽: 액자 두 개와 작은 벽선반 */
- parts.push(P(G.rr,-5.06,3.25,-2.5,.12,1.25,1.05,0xb98c62));
- parts.push(P(G.rr,-4.99,3.25,-2.5,.08,.97,.78,0x9fc9e6));
- parts.push(P(G.bl,-4.93,3.4,-2.62,.3,.13,.03,0xffffff));
- parts.push(P(G.sp,-4.92,3.12,-2.28,.18,.18,.05,0xffe38f));
- parts.push(P(G.rr,-5.06,2.7,1.5,.12,.95,.95,0xb98c62));
- parts.push(P(G.rr,-4.99,2.7,1.5,.08,.7,.7,0xffd9b0));
- parts.push(P(G.bl,-4.93,2.62,1.5,.22,.2,.22,0xf6a4b8));
- parts.push(P(G.rr,-4.82,2.36,-.3,.52,.1,1.9,0xb98c62));
- parts.push(P(G.cy,-4.7,2.56,-.9,.22,.26,.22,0xd8966a));
- parts.push(P(G.bl,-4.7,2.8,-.9,.3,.24,.24,0x7fcb95));
- parts.push(P(G.rr,-4.7,2.56,-.3,.18,.28,.3,0x6aa6d8));
- parts.push(P(G.rr,-4.68,2.54,.02,.18,.24,.28,0xf0c15b));
- parts.push(P(G.rr,-4.7,2.55,.34,.24,.07,.3,0xfff4e2));
+ parts.push(P(G.rr,-H-.06,3.25,-2.5,.12,1.25,1.05,0xb98c62));
+ parts.push(P(G.rr,-H+.01,3.25,-2.5,.08,.97,.78,0x9fc9e6));
+ parts.push(P(G.bl,-H+.07,3.4,-2.62,.3,.13,.03,0xffffff));
+ parts.push(P(G.sp,-H+.08,3.12,-2.28,.18,.18,.05,0xffe38f));
+ parts.push(P(G.rr,-H-.06,2.7,1.5,.12,.95,.95,0xb98c62));
+ parts.push(P(G.rr,-H+.01,2.7,1.5,.08,.7,.7,0xffd9b0));
+ parts.push(P(G.bl,-H+.07,2.62,1.5,.22,.2,.22,0xf6a4b8));
+ parts.push(P(G.rr,-H+.18,2.36,-.3,.52,.1,1.9,0xb98c62));
+ parts.push(P(G.cy,-H+.3,2.56,-.9,.22,.26,.22,0xd8966a));
+ parts.push(P(G.bl,-H+.3,2.8,-.9,.3,.24,.24,0x7fcb95));
+ parts.push(P(G.rr,-H+.3,2.56,-.3,.18,.28,.3,0x6aa6d8));
+ parts.push(P(G.rr,-H+.32,2.54,.02,.18,.24,.28,0xf0c15b));
+ parts.push(P(G.rr,-H+.3,2.55,.34,.24,.07,.3,0xfff4e2));
  /* 줄전구 레일(뒤·왼쪽 벽 위) */
- parts.push(P(G.rr,0,4.82,-4.94,10.4,.05,.05,0x8a6a50));
- parts.push(P(G.rr,-4.94,4.82,0,.05,.05,10.4,0x8a6a50));
+ parts.push(P(G.rr,0,4.82,-H+.06,size+.4,.05,.05,0x8a6a50));
+ parts.push(P(G.rr,-H+.06,4.82,0,.05,.05,size+.4,0x8a6a50));
  return mergeParts(parts);
 }
-/* 줄전구·창문 빛·햇살(발광/반투명은 별도 객체로) */
-function cozyRoomLightSpecs(){
- const out=[];
+/* 줄전구·창문 빛·햇살(발광/반투명은 별도 객체로) — 2.2: size 에 맞춰 전구 개수·레일 길이가 늘어납니다. */
+function cozyRoomLightSpecs(size=10){
+ const H=size/2,out=[];
  const bulbs=[0xfff0b8,0xffe1a0,0xfff6d6];
- for(let i=0;i<12;i++){const x=-4.6+i*.84,sag=.2*Math.sin(Math.PI*((i%6)/5));out.push({shape:'sphere',pos:[x,4.7-sag,-4.86],size:[.14,.14,.14],color:bulbs[i%3],extra:{emis:.88,gloss:.3}});}
- for(let i=0;i<11;i++){const z=-4.4+i*.86,sag=.2*Math.sin(Math.PI*((i%5)/4));out.push({shape:'sphere',pos:[-4.86,4.7-sag,z],size:[.14,.14,.14],color:bulbs[(i+1)%3],extra:{emis:.88,gloss:.3}});}
- out.push({shape:'rbox',pos:[-1.4,2.7,-4.95],size:[3.06,2.42,.05],color:0xcdeefa,extra:{emis:.5,gloss:.55,spin:0}});
+ const nX=Math.max(2,Math.round(size*1.2));
+ for(let i=0;i<nX;i++){const x=-H+.4+(size-.8)*(i/(nX-1)),sag=.2*Math.sin(Math.PI*((i%6)/5));out.push({shape:'sphere',pos:[x,4.7-sag,-H+.14],size:[.14,.14,.14],color:bulbs[i%3],extra:{emis:.88,gloss:.3}});}
+ const nZ=Math.max(2,Math.round(size*1.1));
+ for(let i=0;i<nZ;i++){const z=-H+.6+(size-1.2)*(i/(nZ-1)),sag=.2*Math.sin(Math.PI*((i%5)/4));out.push({shape:'sphere',pos:[-H+.14,4.7-sag,z],size:[.14,.14,.14],color:bulbs[(i+1)%3],extra:{emis:.88,gloss:.3}});}
+ out.push({shape:'rbox',pos:[-1.4,2.7,-H+.05],size:[3.06,2.42,.05],color:0xcdeefa,extra:{emis:.5,gloss:.55,spin:0}});
  out.push({shape:'rbox',pos:[-.7,.02,.7],size:[3.1,.02,2.4],color:0xfff0c4,extra:{shadow:true,alpha:.24,gloss:0,spin:.34}});
  return out;
 }
@@ -1165,7 +1299,7 @@ export function cozyDecorBuild(id){
 /* 2.0: 🏡 내 집 3D 방 엔진을 만듭니다(기존 쇼룸 렌더러를 방 모드로 확장). WebGL 이 없으면 null. */
 export function createCozyRoom(canvas,opts={}){
  const o=opts||{};let eng=null;
- try{eng=new WorldEngine(canvas,{onStatus:o.onStatus,onRoomSelect:o.onSelect,onRoomMove:o.onMove,onRoomDrop:o.onDrop,onRoomBunny:o.onBunny},{cozyRoom:true,bunnyScale:o.bunnyScale||.46})}
+ try{eng=new WorldEngine(canvas,{onStatus:o.onStatus,onRoomSelect:o.onSelect,onRoomMove:o.onMove,onRoomDrop:o.onDrop,onRoomBunny:o.onBunny},{cozyRoom:true,bunnyScale:o.bunnyScale||.46,houseLevel:o.houseLevel||o.level||1})}
  catch(e){console.warn('[cozy] 3D 방을 시작하지 못했어요',e&&e.message);return null}
  if(!eng||eng.cozyRoomFailed||!eng.gl){try{eng?.destroy?.()}catch(e){};return null}
  if(o.color!=null)eng.setMyColor(o.color);
@@ -1180,6 +1314,11 @@ export function createCozyRoom(canvas,opts={}){
   selectItem(id){eng.selectedDecor=id||null},
   bunnyTo(x,z){eng.roomDest={x,z}},
   bunnyScreen(){return eng.bunnyScreen()},
+  setHouseLevel(level){return eng.setHouseLevel(level)},
+  houseLevel(){return eng.houseLevel||1},
+  roomSize(){return eng.roomSize||10},
+  zoom(factor){return eng.cozyZoom(factor)},
+  orbit(dyaw,dpitch){return eng.cozyOrbit(dyaw,dpitch)},
   react(kind){eng.homeReactT=0;return true},
   resize(){try{eng.resize()}catch(e){}},
   destroy(){try{eng.destroy()}catch(e){}},
@@ -1332,9 +1471,9 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
  approach(i){this.selected=i;this.mode='approach';this.distance=9;this.cb.onMode?.('approach',WORLDS[i]);}
  land(i=this.selected){
   this.showroom=false;this.collectedKeys??=new Set();this.homeDecor??=[];this.trashPicked??=new Set();this.trashRound??=0;if(this.suction)this.suction.clear();this.trash=[];this.clearChunks();this.selected=i;this.world=WORLDS[i];this.mode='land';this.distance=19;this.yaw=.3;this.pitch=.20;
-  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;if(this._visitorMotion)this._visitorMotion.clear();this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this._sid=1000;
+  this.avatar={x:0,z:7,angle:0,sit:false,seat:0,seatId:null};this.walkVelocity=[0,0];this.cameraFocus=[0,7];this.destination=null;this.objects=[];this.stations=[];this.visitors=[];this.visitorAnchors=[];this.visitorNodes=new Map();this.visitorWave=null;this.ownWave=null;if(this._visitorMotion)this._visitorMotion.clear();this.nearStation=null;this.fx=[];this.butterflies=[];this.watered=new Set();this.woke=new Set();this.waterBlooms=new Set();this.forestNpcs=[];this._sid=1000;
   const pal=this.world.pal;this.sunDir=norm(pal.sunDir);this.sunCol=rgb(pal.sun);this.skyAmb=pal.skyAmb.slice();this.gndAmb=pal.gndAmb.slice();this.fogDensity=.0056;
-  this.streamChunks(true);this.placeFacilities();this.buildSteppingPath();this.buildMeadow();this.buildMotes();this.buildAvatar();this.setHomeDecor(this.homeDecor);this.applyLook();
+  this.streamChunks(true);this.placeFacilities();this.buildSteppingPath();this.buildMeadow();this.spawnForestRing();this.buildMotes();this.buildAvatar();this.setHomeDecor(this.homeDecor);this.applyLook();
   /* 원거리 능선과(바다 별은) 잔잔한 수면 */
   if(this.gl){
    this.horizonGeo=this.makeGeo(horizonGeo(this.world));
@@ -1423,7 +1562,7 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
   const count=close?9:2;
   for(let k=0;k<count;k++){
    const rx=hash(cx*31+k*7,cz*43+k*13,w.seed),rz=hash(cx*19+k*17,cz*37-k*11,w.seed),x=baseX+rx*CHUNK,z=baseZ+rz*CHUNK;
-   if(inPlazaClearance(x,z)||Math.abs(x)<1.8&&Math.abs(z)<12||this.stations.some(s=>Math.hypot(x-s.x,z-s.z)<3.4))continue;
+   if(inPlazaClearance(x,z)||inShopClearance(x,z)||Math.abs(x)<1.8&&Math.abs(z)<12||this.stations.some(s=>Math.hypot(x-s.x,z-s.z)<3.4))continue;
    const t=hash(cx*71+k*3,cz*59+k*5,w.seed+8),size=.6+hash(cx*23+k*2,cz*17+k*3,w.seed)*.65;
    const kind=w.id==='forest'?(t<.46?'tree':t<.75?'flower':'stone'):
       w.id==='ocean'?(t<.39?'coral':t<.7?'stone':'flower'):
@@ -1455,7 +1594,7 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
    const deco=(kind,count,salt,base)=>{for(let k=0;k<count;k++){
     const rx=hash(cx*37+k*11+salt,cz*53+k*7,w.seed+base),rz=hash(cx*29-k*5,cz*41+k*13,w.seed+base+3);
     const x=baseX+rx*CHUNK,z=baseZ+rz*CHUNK;
-    if(Math.hypot(x,z)<4.2||this.stations.some(s=>Math.hypot(x-s.x,z-s.z)<1.9))continue;
+    if(Math.hypot(x,z)<4.2||inShopClearance(x,z)||this.stations.some(s=>Math.hypot(x-s.x,z-s.z)<1.9))continue;
     const y=this.ground(x,z),s=(kind==='tuft'?.62:.55)+hash(cx+k*3,cz+k*5,w.seed+71)*.55;
     this.add(kind,[x,y,z],[s,s,s],0xffffff,{useVC:true,chunkKey:key,sway:s,swayPhase:rx*6.283,spin:(k%5)*1.3});}}
    deco('tuft',close?3:0,7,120);deco('wildflower',1,19,131);
@@ -1473,6 +1612,8 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
    if(!this.trashPicked||this.trashPicked.has(t.key))continue;
    if(Math.hypot(t.x,t.z)>trashLimit)continue;          /* 이중 안전 장치 — 반경 밖 좌표는 절대 놓지 않음 */
    if(Math.hypot(t.x,t.z)<6)continue;                  /* 착륙 지점 바로 위만 비워 둡니다(1.6.0: 10 → 6, 발밑에도 쓰레기가 보이게) */
+   if(Math.hypot(t.x,t.z)<10)continue;                 /* 2.2: 광장 바로 밖(r ≥ 10m)부터 — 상점 앞·광장에 쓰레기가 뭉치지 않게 */
+   if(inShopClearance(t.x,t.z))continue;               /* 2.2: 상점 여유 공간(정면·양옆·뒷편)에는 쓰레기를 놓지 않습니다 */
    const type=trashType(t.typeId);if(!type)continue;
    const ty=this.ground(t.x,t.z);
    /* 1.7.1(#88041): 3D 도형 대신 진짜 일러스트 2D 빌보드 스프라이트(패러디 로고 박힌 콜라캔·페트병·커피컵…). */
@@ -1591,6 +1732,16 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
   if(this.suction&&this.suction.size)for(const k of [...this.suction.keys()])if(!this.trash.some(t=>t.key===k))this.suction.delete(k);
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const x=ccx+dx,z=ccz+dz,key=`${x},${z}`;if(!this.chunks.has(key))this.makeChunk(x,z,ccx,ccz)}
  }
+ /* 2.2: 외곽 다층 숲 메시 4개(전나무·둥근나무·나무줄기/통나무·숲속 디테일)를 놓습니다. 초록숨별에만. */
+ spawnForestRing(){
+  if(this.world.id!=='forest')return;
+  const geo=forestRingBuild();
+  const layers=[['fir','forestRing_fir',.07],['round','forestRing_round',.07],['wood','forestRing_wood',.09],['detail','forestRing_detail',.12]];
+  for(const [key,shape,gloss] of layers){
+   if(this.gl&&this.geos&&!this.geos[shape])this.geos[shape]=this.makeGeo(geo[key]);
+   this.add(shape,[0,0,0],[1,1,1],0xffffff,{forestRing:true,ringLayer:key,useVC:true,geo:this.geos&&this.geos[shape],gloss,shine:24});
+  }
+ }
  placeFacilities(){
   const missions=MISSIONS.filter(m=>m.planet===this.world.id);
   /* 2.0(#88456 광장 정비): PLANET_SIZE 를 1.0 으로 되돌리고, 미션 기둥(r≥17)·큰 소품(r≥9)을 외곽으로 띄워
@@ -1602,19 +1753,24 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
   const worldIndex=this.selected;
   const scenicKinds=['tree','coral','windmill','cottage','table','cottage','stargem'];
   /* 큰 소나무가 상점 정면을 가리지 않도록 숲의 큰 나무는 상점 뒤편(9.5,-4.5)으로 — 모두 r ≥ 9m 외곽. */
-  const scenicPos=[[9.5,-4.5],[-12,8],[11,-3],[-11,-6],[12,11],[-10,10],[13,-8]].map(([x,z])=>[x*S,z*S]);
+  /* 2.2: 초록숨별 큰 소나무는 상점 여유 공간(7.5m 박스) 밖(15.5,-11)으로 옮겨 상점 둘레를 시원하게 비웁니다. */
+  const scenicPos=[[15.5,-11],[-12,8],[11,-3],[-11,-6],[12,11],[-10,10],[13,-8]].map(([x,z])=>[x*S,z*S]);
   const [px,pz]=scenicPos[worldIndex];this.spawn(scenicKinds[worldIndex],px,pz,1.7,worldIndex*7);
   /* 벤치도 광장 바깥 외곽(r≥9)으로 — 상점 정면과 중앙을 비웁니다. */
-  const b1=this.buildBench(6.9,7.5),b2=this.buildBench(-7.3,7.9);
+  /* 2.2: 상점 바로 옆(6.9,7.5)에 있던 벤치를 쉼터 자리(9.8,8.2)로 옮겨 상점 둘레 8m 를 시원하게 비웁니다. */
+  const b1=this.buildBench(9.8,8.2),b2=this.buildBench(-7.3,7.9);
   this.addStation(80,[b1[0],b1[1]+.42],null,'bench');this.addStation(81,[b2[0],b2[1]+.42],null,'bench');
   if(scenicKinds[worldIndex]==='tree')this.addStation(82,[px+1.7*S,pz],null,'water');
   if(scenicKinds[worldIndex]==='cottage')this.addStation(83,[px,pz+2.4*S],null,'knock');
   this.spawnButterflies();
-  const recordAt=[-11*S,-12*S],shopAt=[12*S,-11*S];this.addStation(90,recordAt,null,'record');this.addStation(91,shopAt,null,'shop');this.addStation(92,[3*S,10*S],null,'play');
+  /* 2.2: 새 큰 상점(4.4,0.2) 뒤편에 겹쳐 있던 옛 작은 상점 기둥(91, 12,-11)은 삭제 — 상점 둘레 정리. */
+  const recordAt=[-11*S,-12*S];this.addStation(90,recordAt,null,'record');this.addStation(92,[3*S,10*S],null,'play');
   /* 2.0(#88456): 🏡 내 집 진입 푯말 — 광장 바깥(2.4, 8.8) 로 옮겨 동선이 겹치지 않게. */
   this.spawnCozySign(2.4,8.8);this.addStation(93,[2.4,8.8],null,'cozy');
   /* 1.7.0: 별마다 큰 3D 상점 — 오른쪽(4.4, 0.2)에 테마별 상점 건물·입구 스테이션·앞마당 동물 점원 NPC. */
   this.spawnPlanetShop(this.world.id,PLANET_SHOPS.x,PLANET_SHOPS.z);this.addStation(94,[PLANET_SHOPS.x,PLANET_SHOPS.stationZ],null,'planetshop');
+  /* 2.2: 초록숨별 숲속 친구 NPC 2명(버찌·부엉) — 장작터 옆·쉼터 벤치 옆 숲길. */
+  this.spawnForestNpcs();
   /* 2.0(#88337/#88368): 학교·전통시장·횡단보도는 삭제 — 별마다 특색 활동 1개만 상점 반대편 왼쪽(-6.5, 1.5)에. */
   this.spots=[];
   const spot=STAR_ACTIVITIES[this.world.id];
@@ -1879,6 +2035,96 @@ spawnShopNpc(worldId,x,z){
  }
  this.planetNpc={worldId,name:npc.name,species:npc.species,emoji:npc.emoji,x,z,y,anchor:[x,y+1.85,z]};
 }
+/* ── 2.2: 초록숨별 숲속 친구 NPC 2명(버찌 여우 · 부엉 부엉이) ────────────────────────────
+   상점 점원과 같은 구형 몸·머리·귀 조형으로 귀엽게 만들고, 부품마다 npcLocal(중심 기준 상대 좌표)을
+   저장해 두었다가 플레이어 쪽으로 고개를 돌리고 인사할 때 통통 뛰며 살랑 흔들리게 합니다. */
+spawnForestNpcs(){
+ this.forestNpcs=[];
+ if(this.world.id!=='forest')return;
+ for(const def of FOREST_NPCS){
+  const y=this.ground(def.x,def.z),parts=[];
+  const A=(shape,px,py,pz,sx,sy,sz,color,extra={})=>{
+   const o=this.add(shape,[def.x+px,y+py,def.z+pz],[sx,sy,sz],color,{forestNpc:def.id,forestNpcPart:true,npcLocal:[px,py,pz],...extra});
+   parts.push(o);return o;
+  };
+  const shadow=this.add('disc',[def.x,y+.035,def.z],[.44,.02,.42],0x0a1a14,{alpha:.26,shadow:true,forestNpcShadow:def.id});
+  const eye=(ex)=>A('sphere',ex,.98,.27,.075,.09,.06,0x2c2f3c,{gloss:1,shine:80});
+  const glint=(ex)=>A('sphere',ex+.018,1.0,.3,.026,.026,.02,0xffffff,{emis:.85});
+  const cheeks=(ex)=>A('sphere',ex,.9,.22,.1,.065,.05,0xf6b3c2,{gloss:.1});
+  if(def.id==='fox'){ /* 🦊 여우 버찌 */
+   A('pear',0,.44,0,.56,.78,.52,0xe58e4a,{gloss:.2});
+   A('sphere',0,.86,0,.58,.54,.54,0xe58e4a,{gloss:.2});
+   A('sphere',0,.73,.22,.36,.3,.2,0xfff6ea,{gloss:.18});
+   A('cone',-.21,1.14,.02,.2,.3,.13,0xe58e4a,{gloss:.15,rot:[0,.2]});
+   A('cone',.21,1.14,.02,.2,.3,.13,0xe58e4a,{gloss:.15,rot:[0,-.2]});
+   A('cone',-.21,1.13,.06,.1,.17,.06,0x5f3d38,{gloss:.1,rot:[0,.2]});
+   A('cone',.21,1.13,.06,.1,.17,.06,0x5f3d38,{gloss:.1,rot:[0,-.2]});
+   A('blob',0,.5,-.42,.4,.52,.42,0xe58e4a,{gloss:.15,rot:[.6,0]});
+   A('sphere',.16,.66,-.62,.24,.24,.24,0xfff6ea,{gloss:.15});
+   eye(-.12);eye(.12);glint(-.12);glint(.12);cheeks(-.22);cheeks(.22);
+   A('sphere',0,.8,.29,.1,.08,.07,0x3b2a26,{gloss:.4});
+   A('sphere',-.28,.46,.16,.18,.16,.16,0xe58e4a,{gloss:.25});
+   A('sphere',.28,.46,.16,.18,.16,.16,0xe58e4a,{gloss:.25});
+  }else{ /* 🦉 부엉이 부엉 */
+   A('pear',0,.5,0,.62,.98,.56,0x8a7a6a,{gloss:.2});
+   A('sphere',0,.52,.2,.42,.56,.22,0xf3ead9,{gloss:.18});
+   A('sphere',-.15,.92,.2,.28,.28,.18,0xfdf8ef,{gloss:.25});
+   A('sphere',.15,.92,.2,.28,.28,.18,0xfdf8ef,{gloss:.25});
+   A('sphere',-.15,.92,.3,.11,.13,.07,0x2c2f3c,{gloss:1,shine:80});
+   A('sphere',.15,.92,.3,.11,.13,.07,0x2c2f3c,{gloss:1,shine:80});
+   A('sphere',-.13,.94,.34,.03,.03,.02,0xffffff,{emis:.85});
+   A('sphere',.17,.94,.34,.03,.03,.02,0xffffff,{emis:.85});
+   A('cone',0,.82,.3,.12,.16,.12,0xf2b84a,{gloss:.3,rot:[.5,0]});
+   A('cone',-.24,1.08,.02,.14,.24,.1,0x7a6858,{gloss:.15,rot:[0,.4]});
+   A('cone',.24,1.08,.02,.14,.24,.1,0x7a6858,{gloss:.15,rot:[0,-.4]});
+   A('blob',-.36,.52,0,.18,.58,.4,0x6f5f52,{gloss:.18,rot:[0,.25]});
+   A('blob',.36,.52,0,.18,.58,.4,0x6f5f52,{gloss:.18,rot:[0,-.25]});
+   A('sphere',0,.68,.27,.22,.18,.12,0x9fc98f,{gloss:.2});
+   for(const sx of [-.14,.14])A('cone',sx,.08,.14,.1,.14,.1,0xf2b84a,{gloss:.2});
+  }
+  const npc={id:def.id,world:def.world,name:def.name,species:def.species,emoji:def.emoji,x:def.x,z:def.z,y,
+   face:def.face||0,ang:def.face||0,anchor:[def.x,y+1.9,def.z],parts,def,shadow,greetUntil:0,nextGreetAt:0,lineIndex:0,line:def.lines[0]};
+  this.forestNpcs.push(npc);
+ }
+}
+/* 숲속 친구가 다음 인사 한 마디를 합니다(머리 위 말풍선·대화창에 같이 씁니다). */
+forestNpcSay(id){
+ const n=(this.forestNpcs||[]).find(n=>n.id===id);if(!n)return null;
+ const d=n.def||FOREST_NPCS.find(x=>x.id===id);const lines=d&&d.lines&&d.lines.length?d.lines:['안녕!'];
+ n.line=lines[(n.lineIndex||0)%lines.length];n.lineIndex=(n.lineIndex||0)+1;
+ n.greetUntil=this.now+2.6;n.nextGreetAt=Math.max(n.nextGreetAt||0,this.now+8);
+ return {id:n.id,name:n.name,species:n.species,emoji:n.emoji,line:n.line};
+}
+/* 화면에서 누른 자리에 숲속 친구 NPC 가 있는지 찾습니다. */
+forestNpcAtScreen(x,y){
+ const list=this.forestNpcs||[];if(!list.length)return null;
+ let best=null;const radius=Math.max(this.w*.075,this.h*.075,50);
+ for(const n of list){const c=this.project(n.anchor);if(!c)continue;const d=Math.hypot(c.x-x,c.y-y);if(!best||d<best.d)best={n,d}}
+ return best&&best.d<radius?best.n:null;
+}
+/* 2.2: 가까이 오면(d<5.5m) 먼저 인사하고, 플레이어 쪽으로 고개를 돌리며 인사할 땐 통통 뛰고 살랑 흔듭니다. */
+updateForestNpcs(dt){
+ const list=this.forestNpcs;if(!list||!list.length)return;
+ const a=this.avatar,t=this.now;
+ for(const n of list){
+  const dx=a.x-n.x,dz=a.z-n.z,d=Math.hypot(dx,dz);
+  if(d<FOREST_NPC_NEAR_RADIUS&&t>=n.nextGreetAt){const said=this.forestNpcSay(n.id);if(said)this.cb.onForestNpcGreet?.(said)}
+  const want=d<15?Math.atan2(dx,dz):(n.face||0),diff=Math.atan2(Math.sin(want-n.ang),Math.cos(want-n.ang));
+  n.ang+=diff*(1-Math.exp(-dt*6));
+  const left=n.greetUntil-t;
+  const hop=left>0?Math.abs(Math.sin(left*11))*.22*Math.min(1,left/.35):Math.sin(t*1.8+n.x)*.015+.015;
+  const wig=left>0?Math.sin(left*15)*.12*Math.min(1,left/.3):Math.sin(t*1.4+n.z)*.02;
+  const ca=Math.cos(n.ang),sa=Math.sin(n.ang);
+  for(const m of n.parts){const l=m.npcLocal;
+   m.pos[0]=n.x+l[0]*ca+l[2]*sa+ca*wig;
+   m.pos[1]=n.y+l[1]+hop;
+   m.pos[2]=n.z-l[0]*sa+l[2]*ca-sa*wig;
+   m.spin=n.ang;
+  }
+  n.anchor=[n.x,n.y+1.9+hop,n.z];
+  if(n.shadow){n.shadow.pos[0]=n.x+ca*wig*.5;n.shadow.pos[2]=n.z-sa*wig*.5}
+ }
+}
 /* 화면에서 누른 자리에 동물 점원 NPC 가 있는지 찾습니다. */
 npcAtScreen(x,y){
  const n=this.planetNpc;if(!n)return null;
@@ -2127,15 +2373,42 @@ spawnCozySign(x,z){
   this.cozyRoom=true;this.mode='land';this.world=WORLDS[0];
   this.sunDir=norm([-.42,.72,.55]);this.sunCol=rgb(0xffeccb);
   this.skyAmb=[.68,.63,.55];this.gndAmb=[.46,.40,.32];this.fogDensity=0;
+  this.houseLevel=clamp(Math.floor(Number(this.opts&&this.opts.houseLevel)||1),1,3);
+  const m=cozyRoomMetrics(this.houseLevel);
+  this.roomSize=m.size;this.roomHalf=m.half;this.roomLimit=m.limit;
+  this.cozyFitDistance=m.cameraDistance;this.cozyDefaultDistance=Math.round(m.cameraDistance*.86*10)/10;
   this.avatar={x:.9,z:2.2,angle:0,sit:false};this.cameraFocus=[0,0];
   this.roomDest=null;this.roomLayout={};this.roomPlaced=[];this.selectedDecor=null;
-  this.yaw=Math.PI/4;this.pitch=.62;this.distance=22.8;this.camHeight=0;this.walkVelocity=[0,0];this.fx=[];
+  this.yaw=Math.PI/4;this.pitch=.62;this.distance=this.cozyDefaultDistance;this.camHeight=0;this.walkVelocity=[0,0];this.fx=[];
   this.homeT=0;this.homeReactT=9;
   this.buildAvatar();this.applyLook();
-  if(this.gl&&this.geos){this.geos.cozyRoomShell=this.makeGeo(cozyRoomShellGeo());}
-  this.add('cozyRoomShell',[0,0,0],[1,1,1],0xffffff,{geo:this.geos&&this.geos.cozyRoomShell,useVC:true,gloss:.1,cozyStatic:true});
-  for(const sp of cozyRoomLightSpecs())this.add(sp.shape,sp.pos,sp.size,sp.color,{cozyStatic:true,...sp.extra});
+  this.buildCozyRoomShell();
  }
+/* 2.2: houseLevel(1·2·3)에 맞춰 방 껍데기(10·14·18m)·줄전구를 만듭니다. */
+buildCozyRoomShell(){
+  const size=this.roomSize||10,key='cozyRoomShell_'+size;
+  if(this.gl&&this.geos&&!this.geos[key])this.geos[key]=this.makeGeo(cozyRoomShellGeo(size));
+  this.add('cozyRoomShell',[0,0,0],[1,1,1],0xffffff,{geo:this.geos&&this.geos[key],useVC:true,gloss:.1,cozyStatic:true,cozyShell:true});
+  for(const sp of cozyRoomLightSpecs(size))this.add(sp.shape,sp.pos,sp.size,sp.color,{cozyStatic:true,cozyLight:true,...sp.extra});
+}
+/* 2.2: 🏠 내 집 넓히기 — 방 크기(10→14→18m)를 바꾸고 껍데기·벽·줄전구·배치 경계·카메라 거리를 새로 맞춥니다.
+   이미 놓인 가구(bag.cozyLayout) 위치·회전은 넓어진 방 안쪽 그대로 유지합니다. */
+setHouseLevel(level){
+  const lv=clamp(Math.floor(Number(level)||1),1,3);if(lv===(this.houseLevel||1))return lv;
+  const m=cozyRoomMetrics(lv);
+  this.houseLevel=lv;this.roomSize=m.size;this.roomHalf=m.half;this.roomLimit=m.limit;
+  this.cozyFitDistance=m.cameraDistance;this.cozyDefaultDistance=Math.round(m.cameraDistance*.86*10)/10;
+  this.distance=this.cozyDefaultDistance;
+  this.objects=(this.objects||[]).filter(o=>!o.cozyShell&&!o.cozyLight);
+  this.buildCozyRoomShell();
+  const a=this.avatar;if(a){a.x=clamp(a.x,-this.roomLimit,this.roomLimit);a.z=clamp(a.z,-this.roomLimit,this.roomLimit)}
+  this.roomDest=null;
+  return lv;
+}
+/* 2.2: 내 집 카메라 자유 조작 — 줌(휠·핀치) 범위와 회전. 최소 거리는 가까이 클로즈업, 최대 거리는 집 전체가 보이는 거리. */
+cozyZoomRange(){const fit=this.cozyFitDistance||22.8;return {min:4.6,max:fit}}
+cozyZoom(factor){const r=this.cozyZoomRange();this.distance=clamp((this.distance||this.cozyDefaultDistance||r.max)*factor,r.min,r.max);return this.distance}
+cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((this.pitch||.62)+dpitch,.12,1.25);return {yaw:this.yaw,pitch:this.pitch}}
  /* 배치 가구 다시 그리기: layout={ [id]:{x,z,rot} } · placed 순서대로 */
  setCozyLayout(layout={},placed=[]){
   if(!this.cozyRoom)return;
@@ -2150,7 +2423,7 @@ spawnCozySign(x,z){
  }
  placeCozyDecor(id,pos){
   const spec=cozyDecorBuild(id),key='cozy_'+id,rot=Math.round(Number(pos.rot)||0)*Math.PI/2;
-  const x=clamp(Number(pos.x)||0,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT),z=clamp(Number(pos.z)||0,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT);
+  const lim=this.roomLimit??COZY_ROOM_LIMIT;const x=clamp(Number(pos.x)||0,-lim,lim),z=clamp(Number(pos.z)||0,-lim,lim);
   if(this.gl&&this.geos&&!this.geos[key])this.geos[key]=this.makeGeo(mergeParts(spec.main));
   this.add(key,[x,0,z],[1,1,1],0xffffff,{geo:this.geos&&this.geos[key],useVC:true,gloss:.16,spin:rot,decorId:id});
   if(spec.glow&&spec.glow.length){
@@ -2161,7 +2434,7 @@ spawnCozySign(x,z){
  }
  moveCozyItem(id,x,z){
   if(!id)return null;
-  const nx=clamp(Number(x)||0,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT),nz=clamp(Number(z)||0,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT);
+  const lim=this.roomLimit??COZY_ROOM_LIMIT;const nx=clamp(Number(x)||0,-lim,lim),nz=clamp(Number(z)||0,-lim,lim);
   const cur=this.roomLayout[id]&&typeof this.roomLayout[id]==='object'?this.roomLayout[id]:{rot:0};
   this.roomLayout[id]={x:nx,z:nz,rot:((Math.round(Number(cur.rot)||0)%4)+4)%4};
   for(const o of this.objects)if(o.decorId===id){o.pos[0]=nx;o.pos[2]=nz}
@@ -2226,41 +2499,51 @@ spawnCozySign(x,z){
   if(!p||!this.w||!this.h)return null;
   return {x:p.x/this.w*100,y:p.y/this.h*100};
  }
- /* 방 안 포인터: 가구 선택·꾹 끌어 이동(실시간)·바닥 탭으로 토끼 걷기·토끼 탭으로 말 걸기 */
+ /* 방 안 포인터(2.2 자유 카메라): 가구 선택·꾹 끌어 이동(실시간)·빈 곳 드래그는 카메라 회전(좌우·상하 약간)·
+   휠·두 손가락 핀치로 확대/축소·바닥 탭으로 토끼 걷기·토끼 탭으로 말 걸기. 가구 위 드래그는 기존대로 가구 이동. */
  bindCozyRoom(){
-  const el=this.canvas;el.style.touchAction='none';this.pointers=new Map();
+  const el=this.canvas;el.style.touchAction='none';this.pointers=new Map();this.cozyPinch=null;
   const np=(e)=>{const b=el.getBoundingClientRect();if(!b.width||!b.height)return null;return {gx:(e.clientX-b.left)*(this.w/b.width),gy:(e.clientY-b.top)*(this.h/b.height)}};
-  const floorAt=(e)=>{const p=np(e);if(!p)return null;const g=this.hitGround(p.gx,p.gy);if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))return null;if(Math.abs(g.x)>COZY_ROOM_HALF+.6||Math.abs(g.z)>COZY_ROOM_HALF+.6)return null;return g};
+  const floorAt=(e)=>{const p=np(e);if(!p)return null;const g=this.hitGround(p.gx,p.gy);if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))return null;const half=(this.roomHalf??COZY_ROOM_HALF)+.6;if(Math.abs(g.x)>half||Math.abs(g.z)>half)return null;return g};
+  const pinchDist=()=>{const p=[...this.pointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
   let drag=null;
   el.addEventListener('pointerdown',e=>{
    if(e.pointerType!=='touch'&&e.button!==0)return;
    try{el.setPointerCapture?.(e.pointerId)}catch(err){}
+   this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(this.pointers.size===2){this.cozyPinch={d0:Math.max(1,pinchDist()),dist:this.distance||this.cozyDefaultDistance||22.8};drag=null;return}
+   if(this.pointers.size>2)return;
    const g=floorAt(e);if(!g)return;
    const id=this.cozyDecorAt(g.x,g.z);
    if(id){const pos=this.roomLayout[id]||{x:0,z:0,rot:0};drag={id,ox:pos.x-g.x,oz:pos.z-g.z,x0:e.clientX,y0:e.clientY,moved:false};this.selectedDecor=id;this.cb.onRoomSelect?.(id);return;}
-   drag={floor:true,x0:e.clientX,y0:e.clientY,moved:false};
+   drag={floor:true,x0:e.clientX,y0:e.clientY,yaw:this.yaw,pitch:this.pitch,moved:false};
   });
   el.addEventListener('pointermove',e=>{
-   if(!drag||!drag.id)return;
-   if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5)return;
-   const g=floorAt(e);if(!g)return;
+   if(this.pointers.has(e.pointerId))this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(this.cozyPinch){const d=Math.max(1,pinchDist()),k=this.cozyPinch.d0/d,r=this.cozyZoomRange();this.distance=clamp(this.cozyPinch.dist*k,r.min,r.max);return}
+   if(!drag)return;
+   const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+   if(!drag.moved&&Math.hypot(dx,dy)<5)return;
    drag.moved=true;
-   const x=Math.round(clamp(g.x+drag.ox,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT)*20)/20,z=Math.round(clamp(g.z+drag.oz,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT)*20)/20;
-   this.moveCozyItem(drag.id,x,z);this.cb.onRoomMove?.(drag.id,x,z);
+   if(drag.id){const g=floorAt(e);if(!g)return;const lim=this.roomLimit??COZY_ROOM_LIMIT;const x=Math.round(clamp(g.x+drag.ox,-lim,lim)*20)/20,z=Math.round(clamp(g.z+drag.oz,-lim,lim)*20)/20;this.moveCozyItem(drag.id,x,z);this.cb.onRoomMove?.(drag.id,x,z);}
+   else if(drag.floor){this.yaw=drag.yaw-dx*.008;this.pitch=clamp(drag.pitch+dy*.004,.12,1.25);}
   });
   const up=e=>{
+   this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.cozyPinch=null;
    if(!drag)return;const d=drag;drag=null;
    if(d.id){if(d.moved){const p=this.roomLayout[d.id];this.cb.onRoomDrop?.(d.id,p?p.x:0,p?p.z:0)}return;}
    if(d.floor){
-    if(Math.hypot((e.clientX||0)-d.x0,(e.clientY||0)-d.y0)>10)return;
+    if(d.moved)return;
     const g=floorAt(e);if(!g){this.cb.onRoomSelect?.(null);return;}
     const a=this.avatar;
     if(Math.hypot(g.x-a.x,g.z-a.z)<.55){this.cb.onRoomSelect?.(null);this.cb.onRoomBunny?.();return;}
-    this.roomDest={x:clamp(g.x,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT),z:clamp(g.z,-COZY_ROOM_LIMIT,COZY_ROOM_LIMIT)};
+    const lim=this.roomLimit??COZY_ROOM_LIMIT;
+    this.roomDest={x:clamp(g.x,-lim,lim),z:clamp(g.z,-lim,lim)};
     this.cb.onRoomSelect?.(null);
    }
   };
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{if(drag&&drag.id&&drag.moved){const p=this.roomLayout[drag.id];this.cb.onRoomDrop?.(drag.id,p?p.x:0,p?p.z:0)}drag=null});
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);if(this.pointers.size<2)this.cozyPinch=null;if(drag&&drag.id&&drag.moved){const p=this.roomLayout[drag.id];this.cb.onRoomDrop?.(drag.id,p?p.x:0,p?p.z:0)}drag=null});
+  el.addEventListener('wheel',e=>{e.preventDefault();this.cozyZoom(e.deltaY>0?1.12:.89)},{passive:false});
   el.addEventListener('contextmenu',e=>e.preventDefault());
  }
  collectNearby(key){
@@ -2512,7 +2795,12 @@ spawnCozySign(x,z){
   this.cb.onStatus?.('🚪 문을 톡톡 두드렸어요. 따뜻한 불빛과 작은 토끼가 얼굴을 내밀어요.');return true;
  }
  getPlanetPosition(i){return (this.planets.find(p=>p.planet===i)||{}).pos||[0,0,0]}
- camera(){let aim,eye;if(this.cozyRoom){const cp=Math.cos(this.pitch);aim=[0,1.15,.35];eye=[aim[0]+Math.sin(this.yaw)*cp*this.distance,aim[1]+Math.sin(this.pitch)*this.distance,aim[2]+Math.cos(this.yaw)*cp*this.distance];return {aim,eye}}if(this.showroom){aim=[0,.93,0];eye=[Math.sin(this.yaw)*this.distance,1.10+Math.sin(this.pitch)*this.distance*.35,Math.cos(this.yaw)*this.distance];return {aim,eye}}if(this.mode==='orbit'){aim=[0,0,0];eye=[Math.sin(this.yaw)*this.distance,Math.sin(this.pitch)*this.distance*.78,Math.cos(this.yaw)*this.distance];}else if(this.mode==='approach'){aim=this.getPlanetPosition(this.selected);eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]}else{const focus=this.cameraFocus||[this.avatar.x,this.avatar.z];aim=[focus[0],this.ground(focus[0],focus[1])+1.0,focus[1]];eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+(this.camHeight??4.2)+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]};return {aim,eye}}
+ camera(){let aim,eye;if(this.cozyRoom){const fit=this.cozyFitDistance||22.8,d=this.distance||this.cozyDefaultDistance||fit,cp=Math.cos(this.pitch);
+  /* 2.2: 멀리서(전체 보기)는 방 가운데를, 가까이 당길수록 선택한 가구(없으면 토끼) 쪽으로 시선을 부드럽게 옮깁니다. */
+  const near=clamp((fit-d)/Math.max(1,fit-6),0,1),sel=this.selectedDecor&&this.roomLayout?this.roomLayout[this.selectedDecor]:null,av=this.avatar||{x:0,z:0};
+  const k=near*.92,fx=sel?sel.x:av.x,fz=sel?sel.z:av.z;
+  aim=[fx*k,1.15,.35+(fz-.35)*k];
+  eye=[aim[0]+Math.sin(this.yaw)*cp*d,aim[1]+Math.sin(this.pitch)*d,aim[2]+Math.cos(this.yaw)*cp*d];return {aim,eye}}if(this.showroom){aim=[0,.93,0];eye=[Math.sin(this.yaw)*this.distance,1.10+Math.sin(this.pitch)*this.distance*.35,Math.cos(this.yaw)*this.distance];return {aim,eye}}if(this.mode==='orbit'){aim=[0,0,0];eye=[Math.sin(this.yaw)*this.distance,Math.sin(this.pitch)*this.distance*.78,Math.cos(this.yaw)*this.distance];}else if(this.mode==='approach'){aim=this.getPlanetPosition(this.selected);eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]}else{const focus=this.cameraFocus||[this.avatar.x,this.avatar.z];aim=[focus[0],this.ground(focus[0],focus[1])+1.0,focus[1]];eye=[aim[0]+Math.sin(this.yaw)*this.distance,aim[1]+(this.camHeight??4.2)+Math.sin(this.pitch)*this.distance*.65,aim[2]+Math.cos(this.yaw)*this.distance]};return {aim,eye}}
  project(pos){const c=this.camera(),p=perspective(Math.PI/3,this.w/this.h,.1,600),v=lookAt(c.eye,c.aim),m=mm(p,v),x=pos[0],y=pos[1],z=pos[2],w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=.1)return null;return {x:(m[0]*x+m[4]*y+m[8]*z+m[12])/w*this.w/2+this.w/2,y:(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*this.h/2,w}}
  hitGround(x,y){const c=this.camera(),f=norm(sub(c.aim,c.eye)),r=norm(cross(f,[0,1,0])),u=norm(cross(r,f)),ndcX=x/this.w*2-1,ndcY=1-y/this.h*2,tan=Math.tan(Math.PI/6),ray=norm(vec(f,vec(mul(r,ndcX*this.w/this.h*tan),mul(u,ndcY*tan))));
  if(ray[1]>=-.001)return null;let t=-c.eye[1]/ray[1];for(let k=0;k<6;k++){let px=c.eye[0]+ray[0]*t,pz=c.eye[2]+ray[2]*t,h=this.ground(px,pz);t=(h-c.eye[1])/ray[1]}
@@ -2520,6 +2808,9 @@ spawnCozySign(x,z){
  chooseAt(x,y){if(this.mode==='orbit'){if(this.ctx&&this.fallbackPlanets.length){const hit=this.fallbackPlanets.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+21);if(hit){if(!isWorldOpen(hit.i)){this.cb.onStatus?.(`🚧 ${WORLDS[hit.i].name}은 준비 중이에요 · 곧 열려요`);return}this.approach(hit.i);return}}let hits=this.planets.map(p=>({i:p.planet,screen:this.project(p.pos)})).filter(p=>p.screen);hits.sort((a,b)=>Math.hypot(a.screen.x-x,a.screen.y-y)-Math.hypot(b.screen.x-x,b.screen.y-y));if(hits[0]&&Math.hypot(hits[0].screen.x-x,hits[0].screen.y-y)<Math.max(48,160/hits[0].screen.w)){if(!isWorldOpen(hits[0].i)){this.cb.onStatus?.(`🚧 ${WORLDS[hits[0].i].name}은 준비 중이에요 · 곧 열려요`);return}this.approach(hits[0].i);return}this.cb.onStatus?.('행성을 누르면 가까이 다가갈 수 있어요');}else if(this.mode==='land'){const visitor=this.visitorAtScreen(x,y);
    if(visitor){this.cb.onVisitorTap?.(visitor.uid);return}
    this.cb.onVisitorTap?.(null);
+   /* 2.2: 숲속 친구 NPC 는 쓰레기 스프라이트보다 먼저 판정 — 친구를 탭했는데 멀리 있는 쓰레기로 걸어가지 않게. */
+   const fnpc=this.forestNpcAtScreen(x,y);
+   if(fnpc){const said=this.forestNpcSay(fnpc.id);if(said)this.cb.onForestNpcTap?.(said);return;}
    const trash=this.trashAtScreen(x,y);
    if(trash){const d=Math.hypot(trash.x-this.avatar.x,trash.z-this.avatar.z);
     if(d<3.6)this.pickTrash(trash.key);
@@ -2562,6 +2853,7 @@ spawnCozySign(x,z){
   if(this.mode!=='land')return;
   this.updateVisitorWave();
   this.updateVisitors();
+  this.updateForestNpcs(dt);
   const a=this.avatar;
   let dx=0,dz=0;
   const f=[-Math.sin(this.yaw),-Math.cos(this.yaw)],r=[Math.cos(this.yaw),-Math.sin(this.yaw)];

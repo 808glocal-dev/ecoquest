@@ -7,7 +7,7 @@
 import { mountCheckinPanel } from './checkin.js?v=3';
 import { mountPetsPanel } from './pets.js?v=3';
 import { mountWardrobePanel } from './wardrobe.js?v=4';
-import { getLang } from './i18n.js?v=57';
+import { getLang } from './i18n.js?v=58';
 
 export const SHOP_HUB_TABS = Object.freeze([
   { id: 'checkin', label: '📅 출석체크', labelEn: '📅 Check-in' },

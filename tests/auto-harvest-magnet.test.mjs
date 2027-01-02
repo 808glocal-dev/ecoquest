@@ -143,7 +143,7 @@ test('엔진·화면 배선: 자동 수확 켜짐일 때만 흡입 · 도착 즉
   assert(engineSrc.includes('this.spawnPickBurst('), '도착 반짝 이펙트');
   assert(/if\(!s\.sucking&&Math\.hypot/.test(engineSrc) || engineSrc.includes('!t.sucking&&Math.hypot'), '빨려오는 중에는 밟기 수거와 겹치지 않는다');
 
-  assert(main.includes("from './engine.js?v=40'") && main.includes("from './trash.js?v=11'"), 'main.js 모듈 버전 갱신');
+  assert(main.includes("from './engine.js?v=41'") && main.includes("from './trash.js?v=11'"), 'main.js 모듈 버전 갱신');
   assert(main.includes("try{engine?.setAutoHarvest?.(autoWalkState.on)}catch(e){}"), '토글·착륙 때 엔진에 자동 수확 상태를 넘김');
   assert(main.includes('TRASH_MAGNET.radius') === false, '반경 숫자는 trash.js 한 곳에만');
   assert(main.includes('function pulseTrashPickup('), '+1 배지·가방 톡 헬퍼');

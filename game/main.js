@@ -1,15 +1,15 @@
 import {renderAccountBody} from './account.js?v=7';
 import {renderAppLoginBody} from './app-login.js?v=7';
-import {initI18n,langRow,getLang} from './i18n.js?v=57';
+import {initI18n,langRow,getLang} from './i18n.js?v=58';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,starActivityDone,markStarActivity,itemTermKind,itemExpiresAt,itemExpiresText,isItemExpired,grantItemTerm,expireItemTerms,ensureItemTerms} from './items.js?v=16';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=40'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,starActivityDone,markStarActivity,itemTermKind,itemExpiresAt,itemExpiresText,isItemExpired,grantItemTerm,expireItemTerms,ensureItemTerms} from './items.js?v=17';
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=41'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
 import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCatch,mergeRecords,dexSummary,starSummary,HABITATS} from './faeries.js?v=7';
-import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=30';
+import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=31';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=9';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
 import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,seedTrashStock,storeTrashTotal,TRASH_MAGNET} from './trash.js?v=11';
@@ -33,7 +33,7 @@ import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=3';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=7';
+import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=8';
 /* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
 import {lookEffects,equippedOf} from './wardrobe.js?v=5';
 /* 2.1(2027-01-02): 기간제 소모품 기본 일수 — 서버·앱 공통 상수(lib/pposong-item-terms.js)를 여기서도 읽습니다. */
@@ -41,7 +41,7 @@ import {ITEM_TERM_DAYS} from '../lib/pposong-item-terms.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
-const npcLabelLayer=el('npcLabels');let npcLabelNode=null;
+const npcLabelLayer=el('npcLabels');let npcLabelNode=null;const forestNpcLabelNodes=new Map();
 /* 토끼 머리 위 말풍선 층도 엔진 생성 전(초기 정리에서 clearBubbles)에 준비해 둡니다. */
 const bubbleLayer=el('bubbleLayer'),bubbles=new Map();
 let bag=loadBag(null),bagUID=null;
@@ -648,7 +648,7 @@ function initBackGuard(){
  backSentinel=true;armBackSentinel();window.addEventListener('popstate',onBackPop);
 }
 function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('landBar'))el('landBar').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('boostBtn'))el('boostBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
-let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onNpcTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onSpotTap:(id)=>openStarActivity(id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onNpcTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onForestNpcGreet:(said)=>forestNpcBubble(said),onForestNpcTap:(said)=>openForestNpcDialog(said),onSpotTap:(id)=>openStarActivity(id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 /* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
 /* 화면 맨 아래 얇은 대화 바(2026-12-25): 별과 토끼는 그대로 두고 최근 2~3줄·입력 한 줄만 띠웁니다. */
@@ -722,6 +722,28 @@ function openNpcDialog(worldId){
  card.append(actions);
  host.append(card);
  host.hidden=false;document.documentElement.classList.add('npc-dialog-open');
+}
+/* ── 2.2(2027-01-02 사용자 지시 "npc캐릭터들이랑 인사하게 만들고"): 초록숨별 숲속 친구 NPC 인사 ──
+   가까이 가면 머리 위 말풍선으로 먼저 인사하고, 탭하면 같은 말풍선 + 짧은 대화창이 뜹니다.
+   상점 점원 대화창(npcDialog)을 그대로 빌려 [👋 또 인사하기] 로 다음 인사 한 마디를 이어 갑니다. */
+function forestNpcBubble(said){
+ if(!said||!said.id)return;
+ showBubble('forestnpc:'+said.id,said.line,{kind:'greet',ms:3400});
+}
+function openForestNpcDialog(said){
+ const host=el('npcDialog');if(!host||!said)return;
+ forestNpcBubble(said);
+ const card=makeElement('div','npc-card forest-npc-card');
+ card.append(makeElement('div','npc-badge',said.emoji));
+ const who=makeElement('div','npc-who');
+ who.append(makeElement('strong','npc-name',said.name),makeElement('small','npc-species',`초록숨별 숲속 친구 · ${said.species}`));
+ card.append(who);
+ card.append(makeElement('p','npc-say',`“${said.line}”`));
+ const actions=makeElement('div','npc-actions');
+ actions.append(makeButton('👋 또 인사하기',()=>{const again=engine?.forestNpcSay?.(said.id);if(again)openForestNpcDialog(again)},{className:'primary'}));
+ actions.append(makeButton('같이 걸을게',()=>{closeNpcDialog();notify(`${said.emoji} ${said.name}: 좋아! 숲에서 또 만나자!`)} ,{className:'quiet'}));
+ card.append(actions);
+ host.replaceChildren(card);host.hidden=false;document.documentElement.classList.add('npc-dialog-open');
 }
 function placeDecorInCozyHouse(id){
  if(!Array.isArray(bag.owned)||!bag.owned.includes(id))return false;
@@ -1497,16 +1519,27 @@ function placeVisitorLabels(){
 }
 function placeNpcLabel(){
  if(!npcLabelLayer)return;
- const npc=engine?.planetNpc;
- if(worldMode!=='land'||!engine||!npc){if(npcLabelNode)npcLabelNode.style.display='none';npcLabelLayer.hidden=true;return}
- if(!npcLabelNode){npcLabelNode=document.createElement('div');npcLabelNode.className='npc-label';npcLabelLayer.append(npcLabelNode)}
+ const npc=engine?.planetNpc,fnpcs=engine?.forestNpcs||[];
+ if(worldMode!=='land'||!engine||(!npc&&!fnpcs.length)){if(npcLabelNode)npcLabelNode.style.display='none';for(const node of forestNpcLabelNodes.values())node.style.display='none';npcLabelLayer.hidden=true;return}
  npcLabelLayer.hidden=false;
- npcLabelNode.textContent=`${npc.emoji} ${npc.name}`;
- const point=engine.project(npc.anchor);
  const ratioX=(engine.canvas?.clientWidth||1)/(engine.w||1),ratioY=(engine.canvas?.clientHeight||1)/(engine.h||1);
- if(!point||point.w<=.6){npcLabelNode.style.display='none';return}
- npcLabelNode.style.display='flex';
- npcLabelNode.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`;
+ if(npc){
+  if(!npcLabelNode){npcLabelNode=document.createElement('div');npcLabelNode.className='npc-label';npcLabelLayer.append(npcLabelNode)}
+  npcLabelNode.textContent=`${npc.emoji} ${npc.name}`;
+  const point=engine.project(npc.anchor);
+  if(!point||point.w<=.6){npcLabelNode.style.display='none'}
+  else{npcLabelNode.style.display='flex';npcLabelNode.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`}
+ }
+ /* 2.2: 숲속 친구 NPC 이름표(🦊 버찌 · 🦉 부엉)도 머리 위에 붙입니다. */
+ for(const n of fnpcs){
+  let node=forestNpcLabelNodes.get(n.id);
+  if(!node){node=document.createElement('div');node.className='npc-label forest-npc-label';npcLabelLayer.append(node);forestNpcLabelNodes.set(n.id,node)}
+  node.textContent=`${n.emoji} ${n.name}`;
+  const point=engine.project(n.anchor);
+  if(!point||point.w<=.6){node.style.display='none';continue}
+  node.style.display='flex';
+  node.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`;
+ }
 }
 function visitorLabelTick(ts){
  requestAnimationFrame(visitorLabelTick);
@@ -1546,6 +1579,8 @@ function clearBubbles(){for(const [,b] of bubbles)b.node.remove();bubbles.clear(
 function bubbleAnchor(key){
  if(!engine||worldMode!=='land')return null;
  if(key==='me'){const a=engine.avatar;return [a.x,engine.ground(a.x,a.z)+2.26,a.z]}
+ /* 2.2: 숲속 친구 NPC 머리 위 인사 말풍선 */
+ if(typeof key==='string'&&key.startsWith('forestnpc:')){const id=key.slice(10),n=(engine.forestNpcs||[]).find(v=>v.id===id);return n?[n.x,(n.anchor?n.anchor[1]:n.y+1.9)+.62,n.z]:null}
  const anchor=(engine.visitorAnchors||[]).find(a=>a.uid===key);
  return anchor?[anchor.x,anchor.y+.58,anchor.z]:null;
 }

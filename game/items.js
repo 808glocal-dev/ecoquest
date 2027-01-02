@@ -90,7 +90,13 @@ function normStock(v){return stockCount(v)}
    방은 10×10 유닛, 가운데가 (0,0), 바닥은 -4.4..4.4 안쪽. rot 은 90°씩 0~3(시계 반대 방향 회전).
    normBag 이 필드를 하나씩 복사하는 구조라 여기서 normCozyLayout 을 반드시 챙겨야 저장 후 로드에서 사라지지 않습니다. */
 export const COZY_ROOM_BOUNDS=Object.freeze({min:-4.4,max:4.4});
-function clampRoom(n){const v=Number(n);if(!Number.isFinite(v))return 0;return Math.round(Math.max(COZY_ROOM_BOUNDS.min,Math.min(COZY_ROOM_BOUNDS.max,v))*100)/100}
+/* 2.2(2027-01-02 사용자 지시 "집도 너무 작아 늘릴수잇게해"): 내 집 넓히기 1·2·3단계(10·14·18m) —
+   가구 배치 경계도 단계에 맞춰 넓어집니다. 1단계는 기존 4.4 그대로. */
+export function normHouseLevel(v){const n=Math.floor(Number(v)||1);return n<1?1:n>3?3:n}
+export function cozyRoomBoundForLevel(level){const lv=normHouseLevel(level);return lv>=3?8.35:lv===2?6.35:4.4}
+let roomBoundMax=4.4;
+export function useCozyRoomLevel(level){roomBoundMax=cozyRoomBoundForLevel(level);return roomBoundMax}
+function clampRoom(n){const v=Number(n);if(!Number.isFinite(v))return 0;return Math.round(Math.max(-roomBoundMax,Math.min(roomBoundMax,v))*100)/100}
 function normRot(n){const v=Math.round(Number(n)||0);return ((v%4)+4)%4}
 export function normCozyLayout(v){
  const out={};
@@ -184,7 +190,7 @@ export function ensureItemTerms(bag,now=Date.now()){
  res.equipped=ex.equipped;res.released=ex.released;res.changed=res.seeded>0||ex.changed;
  return res;
 }
-function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,/* 2.0: 🏡 3D 내 집 가구 배치 좌표·각도 */cozyLayout:normCozyLayout(r.cozyLayout),/* 2.0: 별별 특색 활동 하루 1회 기록 */activity:normActivity(r.activity),/* 2.1: 기간제 소모품 만료 시각 */itemExpires:normItemExpires(r.itemExpires)}}
+function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};const houseLevel=normHouseLevel(r.houseLevel);roomBoundMax=cozyRoomBoundForLevel(houseLevel);return {houseLevel,materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,/* 2.0: 🏡 3D 내 집 가구 배치 좌표·각도 */cozyLayout:normCozyLayout(r.cozyLayout),/* 2.0: 별별 특색 활동 하루 1회 기록 */activity:normActivity(r.activity),/* 2.1: 기간제 소모품 만료 시각 */itemExpires:normItemExpires(r.itemExpires)}}
 export function loadBag(uid){let bag;try{bag=normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{bag=normBag({})}try{ensureItemTerms(bag)}catch(e){}return bag}
 /* 2.0(2027-01-02 · #88337/#88368): 별마다 특색 활동 1개 — 하루 1회 1탭 활동 기록(이 기기에만 저장).
    학교·전통시장·횡단보도 같은 공통 동네 명소를 없애고, 일곱 별의 테마에 딱 맞는 활동만 남깁니다. */

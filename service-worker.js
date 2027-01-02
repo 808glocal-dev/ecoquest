@@ -50,7 +50,7 @@
 // 2027-01-02: 뽀송별 1.7.0 — 별마다 큰 3D 상점(쓰레기 보유 재고 bag.trashStock · 한 바퀴 완주 후에도 안 사라짐) + 쓰레기로 가구 21종(총 30종)·제작 재료 7종 교환 + 내 집 꾸밈 슬롯 12곳 + 걷기 기본 5.0 m/s·꾹 눌러 손가락 따라 걷기 — main.js v86, style.css v44, engine.js v37, items.js v13, trash.js v8, cozy-house.js v4, i18n.js v56, CACHE v89.
 // 2027-01-02: 뽀송별 2.0 — 🏡 3D 내 집(원목 방 10×10·3D 가구 30종·끌어 옮기기·↻ 90° 회전·아담한 토끼 바닥 탭 걷기) + 학교·전통시장·횡단보도 삭제→별별 특색 활동 1개(초록숨별 🪵 장작 줍기) + 별 상점 앞 동물 점원 NPC(도토리 등) 대화창 + 초록숨별만 오픈(나머지 6개 별 🚧 준비 중) + 광장 정비(3갈래 디딤돌 길·나무 이정표·상점 정면 가림 제거) + 걷기 반경 65m·쓰레기 r ≤ 62m — main.js v88, style.css v45, engine.js v39, items.js v15, trash.js v10, cozy-house.js v6, i18n.js v57, CACHE v91.
 // 2027-01-02: 뽀송별 2.1 — 쓰레기 밀도 축소(TRASH_SPAWN 6/3 → 2/2: 착륙 직후 26 → 10개) + 기간제 소모품(기능성 5종 7일 · 상점 교환 가구 14일 · 제작 가구 30일, D-N/기간 만료 배지, 만료 시 착용·배치 해제, 재구매·재교환·재제작 시 새 기간) — main.js v89, style.css v46, engine.js v40, items.js v16, trash.js v11, cozy-house.js v7, wardrobe.js v5, ad-reward.js v9, CACHE v92.
-const CACHE = 'pposong-live-v92-20270102-20270102';
+const CACHE = 'pposong-live-v93-20270102-20270102';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [

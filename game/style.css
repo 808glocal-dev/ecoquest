@@ -1472,3 +1472,10 @@ html.npc-dialog-open #side,html.npc-dialog-open #topbar,html.npc-dialog-open #la
 #actions{bottom:calc(86px + env(safe-area-inset-bottom))!important}
 .today-banner{bottom:calc(86px + var(--actions-h,40px) + 10px + env(safe-area-inset-bottom))!important}
 #touchPad{bottom:calc(86px + env(safe-area-inset-bottom))}
+
+/* 2.5(2027-01-03): 😈 휙휙 빌런 이름표·말풍선 · 같이 산책 안내 · 내 집 가구 선택 배지 */
+.npc-label.villain-npc-label{background:rgba(44,32,70,.94);border-color:#7a5bd0;color:#ffe9f2;box-shadow:0 4px 14px rgba(30,18,60,.32)}
+.bubble[data-kind="villain"]{background:#2c2046f2;color:#ffeaf4;border-color:#8a6fd8}
+.bubble[data-kind="villain"]::after{background:#2c2046f2;border-color:#8a6fd8}
+.npc-dialog .npc-walk-note{margin:6px 0 0;font-size:11.5px;font-weight:800;color:#3f7a5c;line-height:1.4}
+.cozy-house .cozy-decor-pick{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;line-height:1.2;border-radius:999px;padding:3px 8px;background:#fff3c4;color:#7a5410;border:1px solid #f0d988;white-space:nowrap}

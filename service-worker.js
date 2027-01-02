@@ -52,7 +52,7 @@
 // 2027-01-02: 뽀송별 2.1 — 쓰레기 밀도 축소(TRASH_SPAWN 6/3 → 2/2: 착륙 직후 26 → 10개) + 기간제 소모품(기능성 5종 7일 · 상점 교환 가구 14일 · 제작 가구 30일, D-N/기간 만료 배지, 만료 시 착용·배치 해제, 재구매·재교환·재제작 시 새 기간) — main.js v89, style.css v46, engine.js v40, items.js v16, trash.js v11, cozy-house.js v7, wardrobe.js v5, ad-reward.js v9, CACHE v92.
 // 2027-01-02: 뽀송별 2.3 — 예지몽 초간결·귀여운 HUD(별 이름 칩·🎁/👤·흰 알약 바 4개 ♻️🏠✅🎁) + 모찌 감성 NPC 대화창 + ♻️ 분리수거 팡! 3매치 미니게임(eco-match.js) + 상점 재료 '보유 N개' 배지·+1 피드백 + 시간대(새벽·아침·오후·밤) 하늘 팔레트 + 자동 수확 나가면 꺼짐
 // 2027-01-02: 뽀송별 2.4 — 초경량 Web Audio 사운드 팩(외부 파일 0KB · 펜타토닉 힐링 BGM 자동 시작 · 효과음 5종 · 🔊/🔇 음소거 토글 pposong.soundEnabled · hidden/pagehide 시 오디오 suspend) + 배터리·발열 다이어트(devicePixelRatio 1.5 상한 · 모달 열림 동안 배경 3D 일시정지 setRenderPaused · 탭 숨김 시 rAF 정지 · 대기 30fps 절전) — main.js v93, engine.js v43, cozy-house.js v10, eco-match.js v2, shop-pet-hub.js v5, sound.js v1, CACHE v96.
-const CACHE = 'pposong-live-v97-20270102-20270102';
+const CACHE = 'pposong-live-v98-20270103-20270103';
 
 // 설치: 앱 셸(핵심 파일)만 미리 캐시
 const CORE = [
@@ -137,3 +137,4 @@ self.addEventListener('fetch', (e) => {
     )
   );
 });
+// 2027-01-03: 뽀송별 2.5 — 별의 끝자락 제거(먼 들판 지평선·안개) · 초록숨별 나무 0.55~0.68배 축소+광장 근처 듬성듬성 · 😈 휙휙 빌런 NPC(쓰레기 투기·탭 검거 보유 쓰레기 +1·20초 쿨타임) · 숲속 친구 같이 산책(따라오기·그만 걷기) · 내 집 가구 탭→바닥 탭 이동+선택 링/배지 — engine.js v44, main.js v94, i18n.js v60, cozy-house.js v11, style.css v50, CACHE v98.

@@ -300,11 +300,11 @@ test('2.4 cozy-house.js: 창 숨김·닫힘 시 말풍선 추적 루프·3D 방 
 
 /* ── 6. 보존: 버전 쿼리 · CACHE · api 12개 · 앱 무수정 ────────────────────── */
 test('2.4 버전 핀: main.js v93 · engine.js v43 · cozy-house.js v10 · eco-match.js v2 · shop-pet-hub.js v5 · sound.js v2 · CACHE v97', () => {
-  assert.ok(html.includes('main.js?v=93'), 'main.js?v=93');
-  assert.ok(html.includes('style.css?v=49'), 'style.css 는 그대로');
-  assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './cozy-house.js?v=10'") && main.includes("from './eco-match.js?v=2'") && main.includes("from './shop-pet-hub.js?v=5'"), 'main 모듈 버전');
+  assert.ok(html.includes('main.js?v=94'), 'main.js?v=94');
+  assert.ok(html.includes('style.css?v=50'), 'style.css 는 그대로');
+  assert.ok(main.includes("from './engine.js?v=44'") && main.includes("from './cozy-house.js?v=11'") && main.includes("from './eco-match.js?v=2'") && main.includes("from './shop-pet-hub.js?v=5'"), 'main 모듈 버전');
   assert.ok(main.includes("from './sound.js?v=2'") && ecoMatch.includes("from './sound.js?v=2'") && shopHub.includes("from './sound.js?v=2'"), 'sound.js?v=2 통일');
-  assert.ok(/pposong-live-v97-\d{8}/.test(sw), 'CACHE v97');
+  assert.ok(/pposong-live-v98-\d{8}/.test(sw), 'CACHE v97');
   assert.ok(sw.includes('뽀송별 2.4'), '서비스워커 변경 기록');
   const apiFiles = fs.readdirSync(new URL('../api', import.meta.url)).filter((f) => f.endsWith('.js'));
   assert.equal(apiFiles.length, 12, 'api/*.js 12개 유지');

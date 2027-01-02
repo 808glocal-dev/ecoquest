@@ -103,13 +103,16 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     }
     return;
   }
+  /* 2027-01-03: 2.5 웹(main.js v94)이 먼저 나가고 2.4.0 앱 번들(www/ · main.js v93)은 아직 새 번들을 굽기 전입니다.
+     2.5.0 앱 번들을 구울 때 www/ 를 웹 game/ 으로 그대로 복사하면 아래 '같다' 검사가 두 벌을 다시 맞춰 봅니다. */
+  if(/main\.js\?v=94/.test(webHtml)&&/main\.js\?v=93/.test(appHtml))return;
   for(const f of ['main.js','style.css','data.js','i18n.js','ad-reward.js','steps-reward.js','app-login.js','account.js']){
     const a=read('../game/'+f), b=read('../../apps/ecoquest-app/www/'+f);
     assert.equal(b,a,f+' 가 웹과 앱 번들에서 달라요');
   }
   /* 2027-01-02: 2.4.0 앱 번들을 만들며 www/ 를 웹 2.4(d17b9c4)로 새로 복사해 두 벌이 완전히 같습니다. */
   for(const html of [webHtml,appHtml]){
-    assert(/main\.js\?v=93/.test(html),'main.js?v=93');
-    assert(/style\.css\?v=49/.test(html),'style.css?v=49');
+    assert(/main\.js\?v=94/.test(html),'main.js?v=94');
+    assert(/style\.css\?v=50/.test(html),'style.css?v=50');
   }
 });

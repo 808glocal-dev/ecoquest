@@ -6,7 +6,7 @@
 import { mountQuizPanel } from './quiz.js?v=4';
 import { mountTipsPanel } from './tips-panel.js?v=3';
 import { mountMyStarPanel } from './my-star-panel.js?v=4';
-import { getLang } from './i18n.js?v=59';
+import { getLang } from './i18n.js?v=60';
 import { getRewardStatus } from './ad-reward.js?v=10';
 
 export const HUB_TABS = Object.freeze([

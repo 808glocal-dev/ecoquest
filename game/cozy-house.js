@@ -13,7 +13,7 @@ import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trash
 /* 2.1(2027-01-02): 기간제 가구 기본 일수 — 상점 교환 14일 · 제작 30일 (서버와 공통 상수) */
 import { ITEM_TERM_DAYS } from '../lib/pposong-item-terms.js?v=1';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=10';
-import { getLang } from './i18n.js?v=59';
+import { getLang } from './i18n.js?v=60';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
@@ -693,6 +693,9 @@ export function mountCozyHouse(host, deps = {}) {
     const def = findDecor(decorSel) || { emoji: '🪑', name: decorSel };
     decorBar.hidden = false;
     decorBar.append(h('span', 'cozy-decor-name', `${def.emoji} ${def.name}`));
+    /* 2.5(2027-01-03 사용자 지시 "내가 누르면 옮길수있게해"): 고른 가구라는 표시 — 가구 발밑에 금빛 선택 링(3D)이
+       둘레를 돌고, 이 배지가 붙습니다. 바닥을 한 번 탭하면 그 자리로 쏙 이동해요. */
+    decorBar.append(h('span', 'cozy-decor-pick', T('✓ 선택됨 · 바닥 탭 → 이동', '✓ Selected · tap floor to move')));
     const termAt = itemExpiresAt(bag, decorSel), termTxt = termAt ? itemExpiresText(termAt, Date.now(), langNow()) : '';
     if (termTxt) decorBar.append(h('span', 'cozy-term' + (Date.now() >= termAt ? ' expired' : ''), `⏳ ${termTxt}`));
     const rotBtn = h('button', 'cozy-chip cozy-decor-rot', T('↻ 90° 회전', '↻ Rotate 90°'));
@@ -725,7 +728,9 @@ export function mountCozyHouse(host, deps = {}) {
   }
   function selectDecor(id) {
     if (!id || !(bag.placed || []).includes(id)) { hideDecorBar(); return; }
+    const changed = decorSel !== id;
     decorSel = id; try { room?.selectItem?.(id); } catch (e) { /* 무시 */ } paintDecorBar();
+    if (changed) say(T('가구를 골랐어요! 바닥의 다른 곳을 한 번 탭하면 그 자리로 옮겨져요.', 'Furniture selected! Tap another spot on the floor once to move it there.'));
   }
   function syncRoom() {
     layout = ensureCozyLayout(bag.cozyLayout, bag.placed);

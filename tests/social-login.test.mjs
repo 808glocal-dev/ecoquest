@@ -172,8 +172,11 @@ test('앱 번들(www)과 Android 복귀 처리도 같은 모양을 받는다', (
      안 바뀌지 않은 파일(app-login·account)만 맞춰 보고, 1.6.0 번들을 구울 때 www/ 를 새로 복사합니다. */
   const pending140 = /main\.js\?v=78/.test(appHtml);
   /* 2027-01-02 2.3: 웹(app-login.js·account.js 포함)이 모듈 버전 통일·내 정보 개편으로 바뀌어 1.4.0 번들(www/)과 맞는 파일이 없습니다. */
-  const pending230 = /main\.js\?v=9[23]/.test(read('../game/index.html'));
-  const bundleSame = pending108 ? ['account.js', 'i18n.js'] : pending109 ? ['app-login.js', 'account.js'] : pending140 ? (pending230 ? [] : ['app-login.js', 'account.js']) : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css'];
+  const pending230 = /main\.js\?v=9[234]/.test(read('../game/index.html'));
+  /* 2027-01-03 2.5: 웹(main.js v94)이 2.4.0 앱 번들(www/ · main.js v93)보다 먼저 나갑니다(2.4.0 은 스토어 심사 중).
+     2.5.0 앱 번들을 구울 때 www/ 를 새로 복사하면 두 벌이 다시 같아집니다. */
+  const pending250 = /main\.js\?v=94/.test(read('../game/index.html')) && /main\.js\?v=93/.test(appHtml);
+  const bundleSame = pending250 ? [] : pending108 ? ['account.js', 'i18n.js'] : pending109 ? ['app-login.js', 'account.js'] : pending140 ? (pending230 ? [] : ['app-login.js', 'account.js']) : ['data.js', 'app-login.js', 'account.js', 'main.js', 'i18n.js', 'style.css'];
   for (const f of bundleSame) {
     assert.equal(read('../../apps/ecoquest-app/www/' + f), read('../game/' + f), f + ' 가 웹과 앱 번들에서 달라요');
   }

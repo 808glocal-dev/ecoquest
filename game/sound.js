@@ -12,9 +12,9 @@
      기존 여행자 알림 소리('pposong.travelers.sound' · travelers.js)와는 키가 달라 서로 영향을 주지 않습니다.
    · Node(테스트)·오디오 미지원 브라우저에서도 import 만으로 안전하도록 모든 브라우저 접근을 가드합니다. */
 export const SOUND_KEY = 'pposong.soundEnabled';
-export const SOUND_BGM_MIN = 0.06;
-export const SOUND_BGM_MAX = 0.09;
-export const SOUND_BGM_VOLUME = 0.075;
+export const SOUND_BGM_MIN = 0.16;
+export const SOUND_BGM_MAX = 0.24;
+export const SOUND_BGM_VOLUME = 0.20;
 export const SOUND_BGM_BEAT_MS = 560;
 
 /* 펜타토닉(C D E G A) 반음 오프셋 — 오르골처럼 듬성듬성 쉼표를 섞어 반복합니다. */
@@ -103,10 +103,10 @@ function scheduleBgm() {
     const semi = BGM_LEAD[i];
     if (semi !== null && semi !== undefined) {
       const f = BGM_BASE * Math.pow(2, semi / 12) * 2;
-      bgmNote(f, bgmNextT, 0.09, 'triangle', 1.05);   /* 오르골 본음 */
-      bgmNote(f * 2, bgmNextT, 0.06, 'sine', 0.5);    /* 맑은 배음 */
+      bgmNote(f, bgmNextT, 0.22, 'triangle', 1.05);   /* 오르골 본음 */
+      bgmNote(f * 2, bgmNextT, 0.16, 'sine', 0.5);    /* 맑은 배음 */
     }
-    if (i % 8 === 0) bgmNote(BGM_BASE, bgmNextT, 0.06, 'sine', 2.6); /* 따뜻한 낮은 바탕 */
+    if (i % 8 === 0) bgmNote(BGM_BASE, bgmNextT, 0.16, 'sine', 2.6); /* 따뜻한 낮은 바탕 */
     bgmNextT += SOUND_BGM_BEAT_MS / 1000;
     bgmStep += 1;
   }
@@ -162,14 +162,14 @@ export function recentSfx(ms = 140) { return Date.now() - lastSfxAt < ms; }
 export function playTap() {
   if (!ready()) return false; mark();
   const t = ctx.currentTime;
-  sfxTone(760, t, 0.07, 'triangle', 0.13, 980);
+  sfxTone(760, t, 0.08, 'triangle', 0.30, 980);
   return true;
 }
 export function playCoin() {
   if (!ready()) return false; mark();
   const t = ctx.currentTime;
-  [[0, 987.77], [0.07, 1318.51], [0.14, 1567.98]].forEach(([dt, hz]) => sfxTone(hz, t + dt, 0.28, 'triangle', 0.11));
-  sfxTone(1975.53, t + 0.21, 0.3, 'sine', 0.05);
+  [[0, 987.77], [0.07, 1318.51], [0.14, 1567.98]].forEach(([dt, hz]) => sfxTone(hz, t + dt, 0.30, 'triangle', 0.28));
+  sfxTone(1975.53, t + 0.21, 0.32, 'sine', 0.16);
   return true;
 }
 export function playMatch(combo = 1) {
@@ -177,40 +177,54 @@ export function playMatch(combo = 1) {
   const t = ctx.currentTime;
   const c = Math.min(6, Math.max(1, Math.floor(Number(combo) || 1)));
   const base = 523.25 * Math.pow(2, (c - 1) / 12);  /* 콤보가 오를수록 살짝 높게 */
-  [0, 1.25, 1.5].forEach((k, i) => sfxTone(base * k, t + i * 0.055, 0.3, 'triangle', 0.14));
-  sfxTone(base * 3, t + 0.11, 0.36, 'sine', 0.05);
+  [0, 1.25, 1.5].forEach((k, i) => sfxTone(base * k, t + i * 0.055, 0.32, 'triangle', 0.32));
+  sfxTone(base * 3, t + 0.11, 0.36, 'sine', 0.16);
   return true;
 }
 export function playClear() {
   if (!ready()) return false; mark();
   const t = ctx.currentTime;
-  [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => sfxTone(hz, t + i * 0.11, 0.5, 'triangle', i === 3 ? 0.1 : 0.13));
-  sfxTone(261.63, t, 1.2, 'sine', 0.06);
+  [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => sfxTone(hz, t + i * 0.11, 0.52, 'triangle', i === 3 ? 0.26 : 0.30));
+  sfxTone(261.63, t, 1.2, 'sine', 0.18);
   return true;
 }
 export function playGreet() {
   if (!ready()) return false; mark();
   const t = ctx.currentTime;
-  sfxTone(587.33, t, 0.3, 'triangle', 0.11);
-  sfxTone(783.99, t + 0.1, 0.34, 'sine', 0.1);
+  sfxTone(587.33, t, 0.32, 'triangle', 0.28);
+  sfxTone(783.99, t + 0.1, 0.36, 'sine', 0.26);
   return true;
 }
 export function playTrash() {
   if (!ready()) return false; mark();
   const t = ctx.currentTime;
-  sfxTone(520, t, 0.09, 'triangle', 0.13, 320);
-  sfxTone(660, t + 0.05, 0.12, 'sine', 0.05);
+  sfxTone(520, t, 0.10, 'triangle', 0.30, 320);
+  sfxTone(660, t + 0.05, 0.14, 'sine', 0.16);
   return true;
 }
 
 /* ── 켜기/끄기 · 첫 손짓 · 탭 숨김 ────────────────────────────────────── */
 export function unlockAudio() {
   if (!hasWindow()) return false;
+  /* iOS 17+ 무음 스위치 상태에서도 Web Audio 가 나오도록 playback 세션 요청 */
+  try {
+    if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch (e) { /* 무시 */ }
   const c = ensureCtx(); if (!c) return false;
   unlocked = true;
-  if (c.state === 'suspended') {
+  if (c.state === 'suspended' || c.state === 'interrupted') {
     try { c.resume().then(() => { if (enabled) startBgm(); }).catch(() => {}); } catch (e) { /* 무시 */ }
   }
+  /* iOS Safari/WKWebView 깨우기용 초단기 무음 버퍼 재생 */
+  try {
+    const buf = c.createBuffer(1, 1, 22050);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(c.destination);
+    src.start(0);
+  } catch (e) { /* 무시 */ }
   if (enabled) startBgm();
   return true;
 }
@@ -247,7 +261,12 @@ export function resumeAudio() {
 export function initSound() {
   if (wired || !hasDocument()) return false;
   wired = true;
-  ['pointerdown', 'keydown', 'touchstart'].forEach((t) => document.addEventListener(t, unlockAudio, { once: true, passive: true }));
+  const onGesture = () => {
+    if (!enabled) return;
+    if (!ctx || ctx.state !== 'running' || !unlocked) unlockAudio();
+    else if (!bgmTimer && !pageHidden && !bgmPaused) startBgm();
+  };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, onGesture, { passive: true }));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { pageHidden = true; suspendAudio(); }
     else { pageHidden = false; resumeAudio(); }

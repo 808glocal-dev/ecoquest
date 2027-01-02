@@ -41,7 +41,7 @@ import {lookEffects,equippedOf} from './wardrobe.js?v=6';
 /* 2.1(2027-01-02): 기간제 소모품 기본 일수 — 서버·앱 공통 상수(lib/pposong-item-terms.js)를 여기서도 읽습니다. */
 import {ITEM_TERM_DAYS} from '../lib/pposong-item-terms.js?v=1';
 /* 2.4(2027-01-02): 초경량 Web Audio 사운드 팩 — 외부 파일 0KB, 힐링 BGM·효과음 5종·음소거 토글(sound.js). */
-import {playTap,playCoin,playGreet,playTrash,isSoundEnabled,toggleSound,onSoundChange,recentSfx,setBgmPaused} from './sound.js?v=1';
+import {playTap,playCoin,playGreet,playTrash,isSoundEnabled,toggleSound,onSoundChange,recentSfx,setBgmPaused} from './sound.js?v=2';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();

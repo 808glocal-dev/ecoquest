@@ -15,7 +15,7 @@
      tests/eco-match-230.test.mjs 에서 그대로 확인합니다. */
 import { AD_REWARD, adRewardAvailable, watchAdAndClaim, popReward, getRewardStatus } from './ad-reward.js?v=10';
 import { addTrashStock, trashStockOf } from './items.js?v=17';
-import { playMatch, playClear, playCoin } from './sound.js?v=1';
+import { playMatch, playClear, playCoin } from './sound.js?v=2';
 
 export const ECO_MATCH = Object.freeze({
   traySize: 5,            // 임시 바구니(트레이) 5칸

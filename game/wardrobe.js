@@ -276,7 +276,7 @@ export function mountWardrobePanel(container, deps = {}) {
       }
       /* 2.1: 기간제(기능성 7일) — 남은 기간 D-7 / N시간 남음 / 기간 만료 배지 */
       if (item.fx) {
-        const termText = item.expired ? T('⏳ 기간 만료', '⏳ Expired') : (item.termText ? `⏳ ${item.termText}` : '');
+        const termText = item.expired ? T('⏳ 기간 만료', '⏳ Expired') : (item.termText ? `⏳ ${item.termText}` : T(`⏳ ${ITEM_TERM_DAYS.functional}일 이용`, `⏳ ${ITEM_TERM_DAYS.functional} days`));
         if (termText) {
           const tb = document.createElement('span');
           const soon = !item.expired && (item.termText.includes('시간') || item.termText.includes('h left'));

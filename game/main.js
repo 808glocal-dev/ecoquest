@@ -36,6 +36,8 @@ import {INVITE,mountInviteBox} from './invite.js?v=3';
 import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=7';
 /* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
 import {lookEffects,equippedOf} from './wardrobe.js?v=5';
+/* 2.1(2027-01-02): 기간제 소모품 기본 일수 — 서버·앱 공통 상수(lib/pposong-item-terms.js)를 여기서도 읽습니다. */
+import {ITEM_TERM_DAYS} from '../lib/pposong-item-terms.js?v=1';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -799,7 +801,7 @@ function renderPlanetShop(notice){
    costRow.append(makeElement('span','ps-cost',`🗑️ ${item.trashCost}개`));
    if(expired)costRow.append(makeElement('span','ps-term expired','⏳ 기간 만료'));
    else if(owned){const txt0=itemExpiresText(itemExpiresAt(bag,item.id),Date.now());const soon=/시간/.test(txt0);costRow.append(makeElement('span','ps-term'+(soon?' soon':''),`⏳ ${txt0}`))}
-   else costRow.append(makeElement('span','ps-term','⏳ 14일 이용'));
+   else costRow.append(makeElement('span','ps-term',`⏳ ${ITEM_TERM_DAYS.shopFurniture}일 이용`));
    tile.append(costRow);
    if(owned&&placed){
     const b=makeElement('button','ps-btn placed','🏡 내 집에 놓임 · 치우기');b.type='button';
@@ -848,7 +850,7 @@ function renderPlanetShop(notice){
    grid.append(tile);
   }
   body.append(grid);
-  body.append(makeElement('p','ps-note','마음에 드는 가구를 고르면 쓰레기가 차감되고, 고른 가구는 바로 내 집에 놓여요. 가구는 교환한 날부터 14일 동안 쓸 수 있고, 기간이 끝나면 쓰레기로 다시 교환해 새로 14일을 받아요. 내 집 꾸미기에서 언제든 자리를 옮기거나 치울 수 있어요.'));
+  body.append(makeElement('p','ps-note',`마음에 드는 가구를 고르면 쓰레기가 차감되고, 고른 가구는 바로 내 집에 놓여요. 가구는 교환한 날부터 ${ITEM_TERM_DAYS.shopFurniture}일 동안 쓸 수 있고, 기간이 끝나면 쓰레기로 다시 교환해 새로 ${ITEM_TERM_DAYS.shopFurniture}일을 받아요. 내 집 꾸미기에서 언제든 자리를 옮기거나 치울 수 있어요.`));
  }else{
   body.append(makeElement('p','ps-note','쓰레기 2~3개를 바꾸면 기존 제작 재료 1개가 돼요. 바꾼 재료는 🏡 내 집 > 🛠️ 꾸미기에서 꽃무늬 돗자리·바다빛 화분·나무 의자·밤하늘 조명을 만드는 데 써요.'));
   const list=makeElement('div','ps-mat-list');

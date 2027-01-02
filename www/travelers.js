@@ -60,9 +60,24 @@ export function avatarColor(uid){
  return {index,key:color.key,hex:color.hex,num:color.num};
 }
 
-/* 보안 규칙(firestore.rules.여행자만남)의 hasOnly 목록과 같아야 합니다. */
-export const PRESENCE_KEYS=['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','updatedAt'];
+/* 보안 규칙(firestore.rules.여행자만남)의 hasOnly 목록과 같아야 합니다.
+   1.6.1(2027-01-02): equipped(착용한 옷 4슬롯)·equippedPet(함께 다니는 미니 펫)을 더해
+   다른 유저 화면에도 내 토끼의 머리핀·모자·신발·망토·가방과 미니 펫이 보이게 합니다. */
+export const PRESENCE_KEYS=['visible','planet','displayName','avatar','intro','x','z','missionCount','estimatedCo2','equipped','equippedPet','updatedAt'];
 export const GREETING_KEYS=['fromName','text','planet','createdAt'];
+/* 옷 id(wear-*)·펫 id(pet-*)만 실어 보냅니다 — 이상한 문자열은 버리고 기본 모습으로 보여 줍니다. */
+export const LOOK_SLOTS=['shoes','hat','cape','bag'];
+const WEAR_ID=/^wear-[a-z0-9-]{1,26}$/, PET_ID=/^pet-[a-z0-9-]{1,26}$/;
+export function cleanEquipped(raw){
+ const e=raw&&typeof raw==='object'?raw:{};
+ const out={shoes:'',hat:'',cape:'',bag:''};
+ for(const slot of LOOK_SLOTS){const id=typeof e[slot]==='string'?e[slot].trim():'';out[slot]=WEAR_ID.test(id)?id:''}
+ return out;
+}
+export function cleanPetId(raw){
+ const id=typeof raw==='string'?raw.trim():'';
+ return PET_ID.test(id)?id:'';
+}
 
 const CONTROL=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u2060\ufeff]/g;
 
@@ -224,6 +239,9 @@ export function travelersFromDocs(docs,{selfUid=null,planet=null,now=Date.now(),
    z:Number(data.z)||0,
    missionCount:optionalNumber(data.missionCount),
    estimatedCo2:optionalNumber(data.estimatedCo2),
+   /* 1.6.1: 상대 토끼의 착용 옷·미니 펫. 예전 클라이언트가 안 보내면 기본 토끼(빈 값)로 안전하게 그립니다. */
+   equipped:cleanEquipped(data.equipped),
+   equippedPet:cleanPetId(data.equippedPet),
    updatedAt:toMillis(data.updatedAt),
   });
  }
@@ -264,8 +282,9 @@ export function greetingsFromDocs(docs,{now=Date.now(),max=MAX_RECEIVED}={}){
  return out.slice(0,max);
 }
 
-/* 보내는 접속 문서. updatedAt은 부르는 쪽이 serverTimestamp()로 채웁니다. */
-export function presencePayload({name,intro='',planet,x=0,z=0,missionCount=null,estimatedCo2=null}){
+/* 보내는 접속 문서. updatedAt은 부르는 쪽이 serverTimestamp()로 채웁니다.
+   1.6.1: equipped{shoes,hat,cape,bag}·equippedPet 도 함께 싣습니다(보안 규칙이 허용하는 두 필드). */
+export function presencePayload({name,intro='',planet,x=0,z=0,missionCount=null,estimatedCo2=null,equipped=null,equippedPet=''}){
  const coord=n=>Math.max(-100000,Math.min(100000,Number(n)||0));
  return {
   visible:true,
@@ -277,6 +296,8 @@ export function presencePayload({name,intro='',planet,x=0,z=0,missionCount=null,
   z:coord(z),
   missionCount:estimate(missionCount),
   estimatedCo2:estimate(estimatedCo2),
+  equipped:cleanEquipped(equipped),
+  equippedPet:cleanPetId(equippedPet),
   updatedAt:null,   // 부르는 쪽이 serverTimestamp()로 채웁니다
  };
 }

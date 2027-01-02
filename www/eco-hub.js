@@ -3,11 +3,11 @@
    · 미션 패널 맨 위 '📚 오늘의 퀴즈 · 팁' 카드를 누르면 열립니다(하단 탭바는 5개 그대로).
    · 세 갈래를 탭으로 오갑니다: 🧠 오늘의 퀴즈(quiz.js) · 💡 혜택·분리배출(tips-panel.js) · 🎮 내 별(my-star-panel.js).
    · 정적 콘텐츠 모듈만 씁니다 — 새 api 함수 없음(Vercel 12함수 유지). */
-import { mountQuizPanel } from './quiz.js?v=2';
-import { mountTipsPanel } from './tips-panel.js?v=1';
-import { mountMyStarPanel } from './my-star-panel.js?v=2';
-import { getLang } from './i18n.js?v=51';
-import { getRewardStatus } from './ad-reward.js?v=7';
+import { mountQuizPanel } from './quiz.js?v=4';
+import { mountTipsPanel } from './tips-panel.js?v=3';
+import { mountMyStarPanel } from './my-star-panel.js?v=4';
+import { getLang } from './i18n.js?v=59';
+import { getRewardStatus } from './ad-reward.js?v=10';
 
 export const HUB_TABS = Object.freeze([
   { id: 'quiz', label: '🧠 오늘의 퀴즈', labelEn: "🧠 Today's quiz" },

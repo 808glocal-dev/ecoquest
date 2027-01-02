@@ -1,16 +1,16 @@
 /* 기존 Firebase 프로젝트 읽기. 서버가 검증한 인증만 기록하며 클라이언트는 포인트를 쓰지 않습니다. */
 /* 같은 별의 여행자 만나기: 공개 항목은 표시 이름·한 줄 소개·별·게임 좌표·접속 시각뿐입니다. */
-import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=6';
-import {getLang} from './i18n.js?v=51';
-import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=1';
+import {presencePayload,cleanGreeting,cleanName,toMillis,PRESENCE_PING_MS,chatIdFor,cleanChat,UNREAD_LOAD} from './travelers.js?v=9';
+import {getLang} from './i18n.js?v=59';
+import {INVITE,normalizeInviteCode,generateInviteCode,readInviteRef} from './invite.js?v=4';
 const CONFIG={apiKey:'AIzaSyAMpLdwkyXS1usudjbkI7BcyjvbY8VZzxY',authDomain:'eco-quest.kr',projectId:'ecoquest-c6380',storageBucket:'ecoquest-c6380.firebasestorage.app',messagingSenderId:'403119608388',appId:'1:403119608388:web:6ab39c611d0df9a81ea211'};
 let auth,db,F,A,ready=false,user=null,profile=null,initPromise;
 const listeners=new Set();const emit=()=>listeners.forEach(f=>f({user,profile,ready}));
 export function observeSession(fn){listeners.add(fn);fn({user,profile,ready});return()=>listeners.delete(fn)}
 /* ── 친구 초대 링크(?ref=코드) (2026-12-31) ──────────────────────────────────
    초대 링크로 들어오면 코드를 이 기기에 저장해 두었다가, 로그인(익명 포함) 뒤
-   내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 포인트 지급은 서버가 합니다
-   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +3P (1.1.0 흑자 단가)). */
+   내 회원 문서(users/{uid}.refCode)에 한 번만 남깁니다. 보상 지급은 서버가 합니다
+   (api/pposong-verify.js — 첫 미션 인증 때 초대한 사람·초대받은 친구 각각 +500P(포인트 통합) · Google/Apple 로그인 필수 · 초대한 사람 평생 최대 5명 · 2027-01-02 1.6.1)). */
 function readStoredInviteRef(){try{return normalizeInviteCode(typeof localStorage!=='undefined'?localStorage.getItem(INVITE.storageKey)||'':'')}catch(e){return ''}}
 function storeInviteRef(code){try{if(typeof localStorage==='undefined')return;if(code)localStorage.setItem(INVITE.storageKey,code);else localStorage.removeItem(INVITE.storageKey)}catch(e){}}
 function captureInviteRefFromLocation(){
@@ -73,7 +73,14 @@ export async function initializeSession(){if(initPromise)return initPromise;init
    try{await withTimeout(A.setPersistence(auth,A.browserLocalPersistence),3000,'')}catch(err){console.warn('로그인 저장 방식 설정 실패',err?.code||err)}
   }
  }else{
-  auth=A.getAuth(app);
+  /* 2.2(2027-01-02 사용자 제보 "로그인이 자꾸 풀려"): 웹(아이폰 사파리·인앱브라우저)에서도 앱처럼
+     localStorage 저장(browserLocalPersistence)을 먼저 씁니다 — IndexedDB가 비워지며 로그인이 풀리는 일을 줄이고,
+     쓸 수 없으면 indexedDB 저장으로 떨어집니다. 실패하면 기본 getAuth + setPersistence 로 한 번 더 시도합니다. */
+  try{auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence,A.indexedDBLocalPersistence]})}
+  catch(e){
+   auth=A.getAuth(app);
+   try{await withTimeout(A.setPersistence(auth,A.browserLocalPersistence),3000,'')}catch(err){console.warn('로그인 저장 방식 설정 실패',err?.code||err)}
+  }
   /* 웹 브라우저에서 구글 로그인 리디렉트로 돌아온 결과를 받습니다(앱 안에서는 쓰지 않음). */
   A.getRedirectResult(auth).catch(e=>console.warn('리디렉트 결과 확인 실패',e?.code||e));
  }
@@ -499,16 +506,34 @@ export async function submitVerifiedMission(missionId,imageBase64){if(!user){try
    별에 머무는 동안 12초마다 접속을 다시 남기고, 목록은 Firestore 실시간 구독으로 받습니다.
    목록에서 지난 접속을 걸러내는 판단은 travelers.js가 맡습니다(45초 넘으면 사라짐). */
 let timer=null,activePlanet=null,lastPresenceUpdate=0,lastPos={x:0,z:0};
-let presenceOptions={publishStats:false,intro:''},greetingUnsub=null;
+/* 1.6.1: equipped·equippedPet — 다른 유저 화면에도 내 토끼의 옷·미니 펫을 보여 주기 위한 착용 정보. */
+let presenceOptions={publishStats:false,intro:'',equipped:{},equippedPet:''},greetingUnsub=null;
+/* 보안 규칙이 equipped·equippedPet 을 허용하기 전이면(permission-denied) 예전 10필드 형식으로 다시 써서
+   여행자 보이기를 유지합니다. 한 번 막히면 그 별에 머무는 동안은 처음부터 예전 형식으로 씁니다. */
+let presenceLookSupported=true;
 function presenceDoc(){return F.doc(db,'pposongPresence',user.uid)}
-function presenceWrite(){return F.setDoc(presenceDoc(),{...presencePayload({
+function presenceBaseFields(){return {
   name:profile?.nickname||user.displayName||'여행자',
   intro:presenceOptions.intro,
   planet:activePlanet,
   x:lastPos.x,z:lastPos.z,
   missionCount:presenceOptions.publishStats?profile?.missionCount:null,
   estimatedCo2:presenceOptions.publishStats?profile?.co2:null,
- }),updatedAt:F.serverTimestamp()},{merge:false})}
+}}
+function presenceWrite(){
+ const base=presenceBaseFields();
+ if(!presenceLookSupported)return F.setDoc(presenceDoc(),{...presencePayload(base),updatedAt:F.serverTimestamp()},{merge:false});
+ return F.setDoc(presenceDoc(),{...presencePayload({...base,equipped:presenceOptions.equipped,equippedPet:presenceOptions.equippedPet}),updatedAt:F.serverTimestamp()},{merge:false})
+  .catch(e=>{
+   const code=String((e&&e.code)||'');
+   if(code.includes('permission-denied')){
+    presenceLookSupported=false;
+    console.warn('[travelers] 옷차림 필드가 아직 보안 규칙에 없어 기본 모습으로 보여요',code);
+    return F.setDoc(presenceDoc(),{...presencePayload(base),updatedAt:F.serverTimestamp()},{merge:false});
+   }
+   throw e;
+  });
+}
 /* ── 접속 문서 읽기 (2026-12-31 고침) ───────────────────────────────────────
    접속 문서는 별마다 남고, 45초가 지난 문서도 지워지지 않습니다(보안 규칙상 남의 문서는 지울 수 없음).
    별에 문서가 40개를 넘게 쌓이자, limit(40) 한 쿼리가 문서 이름 순서 앞쪽 40개만 돌려줘
@@ -538,10 +563,12 @@ export function mergePresencePages(pageDocs,selfUid=null){
  }
  return {docs,selfUpdatedAt};
 }
-export async function enterSharedPlanet(planet,onTravelers,{publishStats=false,intro=''}={}){
+export async function enterSharedPlanet(planet,onTravelers,{publishStats=false,intro='',equipped={},equippedPet=''}={}){
  if(!user||!db)throw Error('로그인이 필요해요');
  await exitSharedPlanet();
- activePlanet=planet;lastPos={x:0,z:0};presenceOptions={publishStats:!!publishStats,intro:String(intro||'')};
+ activePlanet=planet;lastPos={x:0,z:0};
+ presenceOptions={publishStats:!!publishStats,intro:String(intro||''),equipped:equipped&&typeof equipped==='object'?{...equipped}:{},equippedPet:String(equippedPet||'')};
+ presenceLookSupported=true;   /* 새 ruleset 배포 뒤에는 다시 옷차림과 함께 남겨 봅니다. */
  await presenceWrite();
  timer=setInterval(()=>{presenceWrite().catch(e=>console.warn('접속 갱신 실패',e?.code||e))},PRESENCE_PING_MS);
  const me=user.uid,pages=[];
@@ -572,6 +599,13 @@ export async function updateSharedProfile({intro,publishStats}={}){
  if(publishStats!==undefined)presenceOptions.publishStats=!!publishStats;
  if(!activePlanet||!user||!db)return false;
  try{await presenceWrite();return true}catch(e){console.warn('공개 설정 저장 실패',e?.code||e);return false}
+}
+/* 착용 옷·미니 펫이 바뀌면 별을 다시 들어가지 않고 접속 문서를 바로 갱신합니다(다른 유저 화면에 즉시 반영). */
+export async function updateSharedLook(equipped,equippedPet){
+ presenceOptions.equipped=equipped&&typeof equipped==='object'?{...equipped}:{};
+ presenceOptions.equippedPet=String(equippedPet||'');
+ if(!activePlanet||!user||!db)return false;
+ try{await presenceWrite();return true}catch(e){console.warn('옷차림 공개 저장 실패',e?.code||e);return false}
 }
 export async function updateSharedPosition(x,z){
  if(!activePlanet||!user||!db||Date.now()-lastPresenceUpdate<4500)return;

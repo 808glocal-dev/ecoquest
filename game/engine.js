@@ -1427,7 +1427,9 @@ export function cozyDecorBuild(id){
   /* 알 수 없는 id → 기본 화분 */
   main.push(P(G.cy,0,.26,0,.5,.52,.5,0xd8966a),P(G.bl,0,.8,0,.56,.6,.52,0x88c6a0));
  }
- const spec={main,glow,radius};
+ /* 2.5: 화면에서 몸통을 눌러도 고를 수 있게 윗높이(height)도 함께 남깁니다 */
+ let height=.5;for(const q of main)height=Math.max(height,q.p[1]+q.s[1]*.5);
+ const spec={main,glow,radius,height};
  COZY_DECOR_CACHE_SPEC[id]=spec;return spec;
 }
 /* 2.0: 🏡 내 집 3D 방 엔진을 만듭니다(기존 쇼룸 렌더러를 방 모드로 확장). WebGL 이 없으면 null. */
@@ -2775,6 +2777,23 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
   for(const o of this.objects)if(o.decorId===id)o.spin=q*Math.PI/2;
   return this.roomLayout[id];
  }
+ /* 2.5: 화면에서 누른 자리(엔진 픽셀)에 있는 가구 — 바닥의 작은 판정 대신 보이는 몸통(바닥~높이)을 감싸는 타원으로 집습니다.
+    키 큰 화분·스탠드도 몸통을 한 번 탭하면 바로 선택됩니다. */
+ cozyDecorAtScreen(px,py){
+  let best=null;
+  for(const id of this.roomPlaced||[]){
+   const pos=this.roomLayout[id];if(!pos)continue;
+   const spec=cozyDecorBuild(id),b=this.project([pos.x,.02,pos.z]),side=this.project([pos.x+Math.max(.35,spec.radius),.02,pos.z]),top=this.project([pos.x,(spec.height||.9)*.92,pos.z]);
+   if(!b||!side||!top)continue;
+   const rx=Math.max(30,Math.hypot(side.x-b.x,side.y-b.y)*1.2),ry=Math.max(24,b.y-top.y);
+   const dx=px-b.x,dy=py-b.y;
+   if(dx<-rx||dx>rx||dy>ry*.35||dy<-ry*1.15)continue;
+   const ex=dx/rx,ey=dy<0?dy/(ry*1.15):dy/(ry*.35);
+   const q=ex*ex+ey*ey;if(q>1)continue;
+   if(!best||q<best.q)best={id,q};
+  }
+  return best?best.id:null;
+ }
  /* 바닥 좌표(x,z)에서 집은 가구 찾기(반지름 대비 가까운 순) */
  cozyDecorAt(x,z){
   let best=null;
@@ -2848,9 +2867,11 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
    this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(this.pointers.size===2){this.cozyPinch={d0:Math.max(1,pinchDist()),dist:this.distance||this.cozyDefaultDistance||22.8};drag=null;return}
    if(this.pointers.size>2)return;
-   const g=floorAt(e);if(!g)return;
-   const id=this.cozyDecorAt(g.x,g.z);
-   if(id){const pos=this.roomLayout[id]||{x:0,z:0,rot:0};drag={id,ox:pos.x-g.x,oz:pos.z-g.z,x0:e.clientX,y0:e.clientY,moved:false};this.selectedDecor=id;this.cb.onRoomSelect?.(id);return;}
+   const g=floorAt(e),pt=np(e);
+   /* 2.5: 가구 집기는 바닥 판정(기존) + 화면에 보이는 몸통 판정(새) 둘 다 — 큰 화분·스탠드도 한 번에 탭해 고릅니다. */
+   const id=(g?this.cozyDecorAt(g.x,g.z):null)||(pt?this.cozyDecorAtScreen(pt.gx,pt.gy):null);
+   if(id){const pos=this.roomLayout[id]||{x:g?g.x:0,z:g?g.z:0,rot:0};drag={id,ox:g?pos.x-g.x:0,oz:g?pos.z-g.z:0,x0:e.clientX,y0:e.clientY,moved:false};this.selectedDecor=id;this.cb.onRoomSelect?.(id);return;}
+   if(!g)return;
    drag={floor:true,x0:e.clientX,y0:e.clientY,yaw:this.yaw,pitch:this.pitch,moved:false};
   });
   el.addEventListener('pointermove',e=>{

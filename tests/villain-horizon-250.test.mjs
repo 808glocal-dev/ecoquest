@@ -344,6 +344,15 @@ test('2.5 내 집 가구 옮기기: 가구를 탭하면 금빛 선택 링 + ✓ 
   assert.ok(css.includes('.cozy-house .cozy-decor-pick{') && css.includes('.npc-label.villain-npc-label{') && css.includes('.bubble[data-kind="villain"]{'), '2.5 스타일');
   /* 3D 링 지오메트리 등록 */
   assert.ok(engineSrc.includes('cozyRing:this.makeGeo(ringGeo())') && engineSrc.includes('function ringGeo(seg=44,inner=.8){'), '선택 링 지오메트리');
+  /* 화면에 보이는 몸통을 눌러도 선택 — 키 큰 화분(높이 1m+)도 몸통 한가운데 탭이면 집힌다 */
+  const r2 = roomEngine(1); r2.w = 450; r2.h = 800;
+  r2.setCozyLayout({ 'mat': { x: -2, z: -2, rot: 0 }, 'fabric-sofa': { x: 1, z: 1, rot: 0 } }, ['mat', 'fabric-sofa']);
+  const sp = r2.project([1, .7, 1]);
+  assert.ok(sp, '가구 몸통이 화면에 투영됨');
+  assert.equal(r2.cozyDecorAtScreen(sp.x, sp.y), 'fabric-sofa', '몸통 가운데를 누르면 그 가구');
+  assert.equal(r2.cozyDecorAtScreen(sp.x + r2.w * .4, sp.y), null, '텅 빈 화면 쪽은 없음');
+  assert.ok(engineSrc.includes('const id=(g?this.cozyDecorAt(g.x,g.z):null)||(pt?this.cozyDecorAtScreen(pt.gx,pt.gy):null);'), '바닥 판정 + 몸통 판정');
+  assert.ok(engineSrc.includes('let height=.5;for(const q of main)height=Math.max(height,q.p[1]+q.s[1]*.5);'), '가구 높이 계산');
 });
 
 /* ── 7. 한/영 번역 ─────────────────────────────────────────────────────────── */

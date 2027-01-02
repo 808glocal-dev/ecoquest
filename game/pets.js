@@ -5,8 +5,8 @@
    · 입양하면 bag.pets 에 남고, '함께 다니기'로 고른 펫은 bag.equippedPet 에 남습니다.
      engine.js 의 setPet(id) 이 3D 행성에서 토끼 옆을 쫄랑쫄랑 따라다니게 그리고, 내 별 카드에도 함께 보여요.
    · 보유 여부의 최종 기준은 서버(users/{uid}.shopOwned)이고, 이 기기 가방(bag.pets·bag.owned)에도 합쳐 둡니다. */
-import { spendPoints, popReward, fmtNum } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=58';
+import { spendPoints, popReward, fmtNum } from './ad-reward.js?v=10';
+import { getLang } from './i18n.js?v=59';
 
 export const PETS = Object.freeze([
   { id: 'pet-cloud-baby', name: '아기 구름이', nameEn: 'Little Cloud', emoji: '☁️', price: 150, color: '#cfe3f2', desc: '폭신한 구름 조각이 토끼 곁을 졸졸 따라와요', descEn: 'A fluffy bit of cloud trails right beside your bunny' },

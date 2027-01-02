@@ -109,7 +109,7 @@ test('화면 배선: 지갑 화면에 친구 초대 칸(복사·공유), 첫 미
   const main = read('../game/main.js');
   const data = read('../game/data.js');
   const invite = read('../game/invite.js');
-  assert(main.includes("from './invite.js?v=3'"), 'main.js 가 invite.js v3 를 불러야 합니다');
+  assert(main.includes("from './invite.js?v=4'"), 'main.js 가 invite.js v3 를 불러야 합니다');
   assert(main.includes('mountInviteBox(invite,'), '지갑 화면의 친구 초대 칸');
   assert(main.includes('function renderWallet()'), '지갑 화면');
   assert(main.includes('applyPendingInviteRef'), '세션이 준비되면 ?ref= 코드를 회원 문서에 남깁니다');

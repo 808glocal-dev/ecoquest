@@ -7,8 +7,8 @@
    · 정답을 처음 맞히면 deps.onSolved({quiz, firstCorrect, result}) 로 알려 '내 별' 별방울 +1 과 요정 대사를 잇습니다.
    · bag.quiz = { day, solved: { q05: '2027-01-03' }, streak } — 화면 표시·복습용일 뿐 포인트엔 영향 없음. */
 import { getTodayQuiz, quizById, quizText, kstDayString, QUIZ_CATEGORY_EN, QUIZ_REWARD } from './quizzes.js?v=1';
-import { AD_REWARD, adRewardAvailable, claimQuizAnswer, watchAdAndClaim, popReward } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=58';
+import { AD_REWARD, adRewardAvailable, claimQuizAnswer, watchAdAndClaim, popReward } from './ad-reward.js?v=10';
+import { getLang } from './i18n.js?v=59';
 
 function readQuizBag(bag) {
   const q = bag && typeof bag.quiz === 'object' && bag.quiz ? bag.quiz : {};

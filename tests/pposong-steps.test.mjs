@@ -50,7 +50,7 @@ test('클라이언트와 서버의 걸음 목표 숫자가 같다', () => {
 
 test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
   const main=read('../game/main.js');
-  assert(main.includes("from './steps-reward.js?v=7'"),'main.js 가 steps-reward.js 를 버전 쿼리와 함께 불러야 합니다');
+  assert(main.includes("from './steps-reward.js?v=8'"),'main.js 가 steps-reward.js 를 버전 쿼리와 함께 불러야 합니다');
   assert(main.includes('initHealthAutoSync'),'main.js 가 앱 진입·복귀 때 건강 앱 자동 연동을 부릅니다');
   assert(main.includes('function renderSteps()'),'renderSteps 화면');
   /* 2026-12-29 사용자 지시: ☰ 메뉴의 걸음 타일은 뺐습니다(미션 목록 안의 '🚶 걸음 적립' 타일만 남김). */
@@ -61,7 +61,7 @@ test('걸음 적립 화면·메뉴 배선이 들어 있다', () => {
   assert(main.includes('🚶 걸음 적립'),'미션 목록에 걸음 적립 타일');
   assert(main.includes('steps:()=>renderSteps()'),'menuActions·data-panel 에 steps');
   const steps=read('../game/steps-reward.js');
-  assert(steps.includes("from './ad-reward.js?v=9'"),'보상형 광고는 기존 ad-reward.js 를 그대로 씁니다');
+  assert(steps.includes("from './ad-reward.js?v=10'"),'보상형 광고는 기존 ad-reward.js 를 그대로 씁니다');
   assert(steps.includes('showRewardedAd'),'showRewardedAd 재사용');
   assert(steps.includes('DeviceMotionEvent'),'기기 모션 센서');
   assert(steps.includes("apiUrl: 'https://eco-quest.kr/api/pposong-steps'"),'걸음 API 주소');
@@ -96,6 +96,8 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     assert(/style\.css\?v=37/.test(appHtml),'심사 중 1.4.0 번들 style.css?v=37');
     /* 2027-01-02: 1.6.0 이 data.js·ad-reward.js·steps-reward.js·i18n.js 를 바꿨습니다(별빛·광고 한도 20회·로그인 유도·초대 500 별빛).
        1.4.0 번들(www/)은 그대로 보존하고, 1.6.0 네이티브 번들을 구울 때 www/ 를 새로 복사합니다. 지금은 안 바뀐 파일만 맞춰 봅니다. */
+    /* 2.3(2027-01-02): app-login·account 까지 바뀌어(모듈 버전 통일·내 정보 언어/안내) 1.4.0 번들(www/)과 다른 파일이 없습니다. */
+    if(/main\.js\?v=91/.test(webHtml)) return;
     for(const f of ['app-login.js','account.js']){
       assert.equal(read('../../apps/ecoquest-app/www/'+f), read('../game/'+f), f+' 가 웹과 앱 번들에서 달라요');
     }

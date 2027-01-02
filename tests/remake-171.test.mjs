@@ -186,10 +186,10 @@ test('1.7.1 회귀(#88180): openCozyHouse 가 craft·canCraft 를 mountCozyHouse
 /* ── 6. 버전 핀 ──────────────────────────────────────────────────────────── */
 test('버전 핀 1.7.1: main.js v87 · style.css v44 · engine.js v38 · items.js v14 · trash.js v9 · cozy-house.js v5 · wardrobe.js v4 · shop-pet-hub.js v3 · CACHE v90 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert.ok(html.includes('main.js?v=90') && html.includes('style.css?v=47'));
-  assert.ok(main.includes("from './engine.js?v=41'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=8'"));
-  assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=5'") && main.includes("from './shop-pet-hub.js?v=3'"));
-  assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=5'"));
-  assert.ok(/pposong-live-v93-\d{8}/.test(sw), 'CACHE v90');
+  assert.ok(html.includes('main.js?v=91') && html.includes('style.css?v=48'));
+  assert.ok(main.includes("from './engine.js?v=42'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=9'"));
+  assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=6'") && main.includes("from './shop-pet-hub.js?v=4'"));
+  assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=6'"));
+  assert.ok(/pposong-live-v94-\d{8}/.test(sw), 'CACHE v90');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

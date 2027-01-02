@@ -9,7 +9,7 @@
    · savedKgCo2e 는 '참고 · dMRV 준비용 추정치 · VVB 검증 전' — 공식 인증·거래 단위가 아닙니다.
      baseline(승용차 210 g CO₂e/km)은 기존 ECOQUEST_EF.car.g 와 같은 값, 대중교통 27.7 g 은 버스 공개 인용값(보수적).
    · 새 API 없음(Vercel 서버리스 12함수 유지). 이 모듈은 순수 클라이언트 모듈입니다. */
-import { getLang } from './i18n.js?v=58';
+import { getLang } from './i18n.js?v=59';
 
 export const TRIP_FACTOR_VERSION = 'kr-baseline-v0.1';
 /* 기준선·수단별 배출계수 — 단위 g CO₂e / km (1인 기준)

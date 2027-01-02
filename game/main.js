@@ -376,6 +376,8 @@ const AUTO_WALK_KEY='pposong.autoWalk';
 function readAutoWalk(){try{const v=JSON.parse(localStorage.getItem(AUTO_WALK_KEY)||'{}');return {on:!!v.on,fastUntil:Number(v.fastUntil)||0}}catch(e){return {on:false,fastUntil:0}}}
 function writeAutoWalk(v){try{localStorage.setItem(AUTO_WALK_KEY,JSON.stringify(v))}catch(e){}}
 let autoWalkState=readAutoWalk(),autoWalkUI=null;
+/* 2.3: 앱을 새로 열 때도 자동 수확은 항상 꺼진 상태로 시작합니다(나갔다 오면 꺼짐). */
+if(autoWalkState.on){autoWalkState.on=false;try{writeAutoWalk(autoWalkState)}catch(e){}}
 function autoWalkFastLeft(){return Math.max(0,autoWalkState.fastUntil-Date.now())}
 function syncAutoWalkSpeed(){try{engine?.setFastWalk?.(autoWalkState.fastUntil)}catch(e){}}
 /* 2027-01-01(1.2.0): 광고가 화면에 떠 있는 동안 자동 수확 자석 흡입·수거를 멈춥니다("광고 돌때 그렇게 하지말고").

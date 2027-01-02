@@ -82,7 +82,7 @@ test('화면 파일 버전을 올려 기존 기기에서도 새 화면이 내려
   /* 2027-01-02 (1.6.5): 다른 여행자 구름 날개 부유(#87741) + 쓰레기 20개 버그 수정(#87751/#87768) — main.js v86 */
   assert(/style\.css\?v=48/.test(html), 'style.css?v=48');
   /* 2026-12-29: 걸음 적립 — style.css v25, main.js v60 → 간편 소셜 로그인 — style.css v26, main.js v61 → 기프티콘 1P=1원 — main.js v64 */
-  assert(/main\.js\?v=91/.test(html), 'main.js?v=91');
+  assert(/main\.js\?v=92/.test(html), 'main.js?v=92');
   const css = read('../game/style.css');
   assert(css.includes('.wide{width:100%'), '로그아웃 단추를 누르기 좋은 폭(.wide)');
   /* 2026-12-19: 앱 안 로그인 화면 스타일 */

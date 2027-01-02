@@ -420,6 +420,7 @@ test('2.3 자동 수확 나가면 꺼짐: pagehide·visibilitychange(hidden) →
   for (const bad of ['watchAdAndClaim', 'showRewardedAd', 'runHarvestBoost', 'hudAd']) assert.ok(!toggle.includes(bad), 'toggleAutoWalk 안에는 광고 0회: ' + bad);
   /* 비밀 저장키 그대로 — 다시 들어와도 on=false 로 시작 */
   assert.ok(main.includes("const AUTO_WALK_KEY='pposong.autoWalk';") && main.includes('let autoWalkState=readAutoWalk()'), '저장키·복원 유지');
+  assert.ok(main.includes("if(autoWalkState.on){autoWalkState.on=false;try{writeAutoWalk(autoWalkState)}catch(e){}}"), '앱을 새로 열 때도 항상 꺼진 상태로 시작');
 });
 
 /* ── 7. 큰 상점 보유 배지 · +1 피드백 ──────────────────────────────────────── */
@@ -440,10 +441,10 @@ test('2.3 큰 상점: 재료 이름 옆 굵은 보유 배지 + 교환 시 +1 애
 });
 
 /* ── 8. 버전 핀 ────────────────────────────────────────────────────────────── */
-test('2.3 버전 핀: main.js v91 · style.css v48 · engine.js v42 · i18n.js v59 · ad-reward.js v10 · data.js v32 · eco-match.js v1 · CACHE v94', () => {
-  assert.ok(html.includes('main.js?v=91') && html.includes('style.css?v=48'), 'html 쿼리 버스트');
+test('2.3 버전 핀: main.js v91 · style.css v48 · engine.js v42 · i18n.js v59 · ad-reward.js v10 · data.js v32 · eco-match.js v1 · CACHE v95', () => {
+  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=48'), 'html 쿼리 버스트');
   assert.ok(main.includes("from './engine.js?v=42'") && main.includes("from './i18n.js?v=59'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 버전');
   assert.ok(main.includes("from './eco-match.js?v=1'") && main.includes("from './data.js?v=32'") && main.includes("from './my-star-panel.js?v=4'") && main.includes("from './shop-pet-hub.js?v=4'"), 'main 새 모듈');
-  assert.ok(/pposong-live-v94-\d{8}/.test(sw), 'CACHE v94');
+  assert.ok(/pposong-live-v95-\d{8}/.test(sw), 'CACHE v95');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

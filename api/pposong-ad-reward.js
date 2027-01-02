@@ -23,6 +23,8 @@
      이 클라이언트 신고 경로는 끈다. (SSV 는 실제 광고에서만 오고 테스트 광고는 오지 않는다.)
 */
 import admin from 'firebase-admin';
+/* 2.1(2027-01-02): 기간제 소모품 기본 기간 — 앱(game/items.js · wardrobe.js)과 같은 공통 상수 파일 하나를 읽습니다. */
+import { FUNCTIONAL_WEAR_IDS, ITEM_TERMS } from '../lib/pposong-item-terms.js';
 
 const HOUR = 60 * 60 * 1000;
 /* 광고 1회로 내주는 포인트 상한(2027-01-01 흑자 단가) — AdMob 실측 보상형 1회당 약 15~16원(1P = 1원). */
@@ -282,15 +284,35 @@ export function createAdRewardHandler(deps = {}) {
       }
       const item = SHOP[itemId];
       if (!item) return error(res, 400, '상점에 없는 아이템이에요');
+      /* 2.1(2027-01-02): 기능성 한정 아이템 5종은 7일 기간제 소모품 — users/{uid}.shopTerms 에 만료 시각(ms)을 남깁니다.
+         기간이 끝난 뒤 다시 사면 포인트를 새로 받고 만료 시각을 다시 잡습니다(그 전까지는 기존처럼 already:true · 차감 0). */
+      const termMs = FUNCTIONAL_WEAR_IDS.includes(itemId) ? ITEM_TERMS.functional.ms : 0;
+      const termDays = termMs ? Math.round(termMs / 86400000) : 0;
       const out = await db.runTransaction(async tx => {
         const usr = await tx.get(userRef);
         const balance = Number(usr.get('point') || 0);
         const owned = Array.isArray(usr.get('shopOwned')) ? usr.get('shopOwned').filter(x => typeof x === 'string') : [];
-        if (owned.includes(itemId)) return { ok: true, already: true, spent: 0, balance, shopOwned: owned };
+        const rawTerms = usr.get('shopTerms');
+        const terms = rawTerms && typeof rawTerms === 'object' && !Array.isArray(rawTerms) ? { ...rawTerms } : {};
+        const curAt = termMs ? Number(terms[itemId] || 0) : 0;
+        const expired = !!(termMs && curAt > 0 && now >= curAt);
+        if (owned.includes(itemId) && !expired) {
+          /* 예전에 산 기능성 아이템(서버에 만료 시각이 없음)은 처음 한 번 지금부터 기간을 붙여 줍니다. */
+          if (termMs && !(curAt > 0)) {
+            const at = now + termMs;
+            tx.update(userRef, { shopTerms: { ...terms, [itemId]: at } });
+            return { ok: true, already: true, spent: 0, balance, shopOwned: owned, expiresAt: at, termDays };
+          }
+          return { ok: true, already: true, spent: 0, balance, shopOwned: owned, ...(curAt > 0 ? { expiresAt: curAt, termDays } : {}) };
+        }
         if (balance < item.price) throw Object.assign(new Error(`포인트가 부족해요. ${item.name}은(는) ${item.price}P예요.`), { status: 409 });
-        tx.update(userRef, { point: balance - item.price, shopOwned: [...owned, itemId] });
+        const nextOwned = owned.includes(itemId) ? owned : [...owned, itemId];
+        const patch = { point: balance - item.price, shopOwned: nextOwned };
+        let expiresAt = 0;
+        if (termMs) { expiresAt = now + termMs; patch.shopTerms = { ...terms, [itemId]: expiresAt }; }
+        tx.update(userRef, patch);
         tx.set(db.collection('pointLedgers').doc(), { uid, amount: -item.price, source: 'shop_spend', itemId, itemName: item.name, day, createdAt: F.serverTimestamp() });
-        return { ok: true, already: false, spent: item.price, balance: balance - item.price, shopOwned: [...owned, itemId] };
+        return { ok: true, already: false, spent: item.price, balance: balance - item.price, shopOwned: nextOwned, ...(expiresAt ? { expiresAt, termDays } : {}) };
       });
       return res.status(200).json(out);
     }

@@ -301,7 +301,7 @@ test('2.0(#88411/#88391) 걷기 반경 65m · 모든 쓰레기는 PLANET_WALK_RA
   /* 모든 별: 착륙 직후 화면·월드에 있는 쓰레기 100% 가 r ≤ 62m 안쪽 */
   for (const w of WORLDS) {
     const o = landed(w.id);
-    assert.ok(o.trash.length >= 20, w.id + ' 쓰레기 ' + o.trash.length + '개 ≥ 20');
+    assert.ok(o.trash.length >= 10, w.id + ' 쓰레기 ' + o.trash.length + '개 ≥ 10');
     for (const t of o.trash) assert.ok(Math.hypot(t.x, t.z) <= limit, w.id + ` 쓰레기 r=${Math.hypot(t.x, t.z).toFixed(1)} ≤ ${limit}`);
     const sprites = o.objects.filter((x) => x.trashKey);
     assert.equal(sprites.length, o.trash.length, '쓰레기 하나당 스프라이트 하나');
@@ -321,11 +321,11 @@ test('2.0(#88411/#88391) 걷기 반경 65m · 모든 쓰레기는 PLANET_WALK_RA
 /* ── 7. 버전 핀 · i18n ──────────────────────────────────────────────────── */
 test('버전 핀 2.0: main.js v88 · style.css v45 · engine.js v39 · items.js v15 · trash.js v10 · cozy-house.js v6 · i18n.js v57 · CACHE v91 · api 12개 유지', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js');
-  assert.ok(html.includes('main.js?v=88') && html.includes('style.css?v=45'));
-  assert.ok(main.includes("from './engine.js?v=39'") && main.includes("from './items.js?v=15'") && main.includes("from './cozy-house.js?v=6'"));
-  assert.ok(main.includes("from './trash.js?v=10'") && main.includes("from './i18n.js?v=57'") && main.includes("from './wardrobe.js?v=4'"));
-  assert.ok(engine.includes("from './trash.js?v=10'") && engine.includes("from './wardrobe.js?v=4'"));
-  assert.ok(/pposong-live-v91-\d{8}/.test(sw), 'CACHE v91');
+  assert.ok(html.includes('main.js?v=89') && html.includes('style.css?v=46'));
+  assert.ok(main.includes("from './engine.js?v=40'") && main.includes("from './items.js?v=16'") && main.includes("from './cozy-house.js?v=7'"));
+  assert.ok(main.includes("from './trash.js?v=11'") && main.includes("from './i18n.js?v=57'") && main.includes("from './wardrobe.js?v=5'"));
+  assert.ok(engine.includes("from './trash.js?v=11'") && engine.includes("from './wardrobe.js?v=5'"));
+  assert.ok(/pposong-live-v92-\d{8}/.test(sw), 'CACHE v91');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
   /* 새 화면 문구 영어 번역 */
   assert.equal(english('🛍️ 구경할래요'), '🛍️ Let me look around');

@@ -3,8 +3,8 @@ import {renderAppLoginBody} from './app-login.js?v=7';
 import {initI18n,langRow,getLang} from './i18n.js?v=57';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
-import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,starActivityDone,markStarActivity} from './items.js?v=15';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=39'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,starActivityDone,markStarActivity,itemTermKind,itemExpiresAt,itemExpiresText,isItemExpired,grantItemTerm,expireItemTerms,ensureItemTerms} from './items.js?v=16';
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=40'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -12,7 +12,7 @@ import {FAERIES,faerieForMission,cleanAction,kstDate,readDex,readStars,recordCat
 import {initializeSession,observeSession,login,logout,fetchProfile,loadMyRecords,getGlobal,submitVerifiedMission,getSession,enterSharedPlanet,exitSharedPlanet,updateSharedPosition,updateSharedProfile,updateSharedLook,refreshPresence,readSharedPlanet,ensureGuestSession,isAppShell,openSitePath,sendGreeting,watchGreetings,stopGreetings,watchChat,stopChat,sendChatMessage,watchChatPreview,stopChatPreview,stopChatPreviews,socialLogin,socialAuthMessage,ensureInviteCode,applyPendingInviteRef,pendingInviteRef} from './data.js?v=30';
 import {travelersFromDocs,greetingsFromDocs,nearestTraveler,createServerClock,cleanIntro,mountTravelerPanel,mountChatDock,nextGreetingChoice,avatarColor,shortName,chatFromDocs,MAX_SHOW_NAME,MAX_INTRO,UNREAD_LOAD,BADGE_MAX,unreadMessages,badgeText,toastAllowed,soundOnFrom,readAtKey,toastText,SOUND_PREF_KEY} from './travelers.js?v=9';
 /* 별에서 쓰레기 줍기(2026-12-12): 종류·자리·기록은 game/trash.js에 모여 있습니다. */
-import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,seedTrashStock,storeTrashTotal,TRASH_MAGNET} from './trash.js?v=10';
+import {TRASH_TYPES,TRASH_TARGET,withEul,trashType,fireTrashHook,loadStore as loadTrashStore,saveStore as saveTrashStore,huntOf,withHunt,pickFromHunt,nextHunt,seedTrashStock,storeTrashTotal,TRASH_MAGNET} from './trash.js?v=11';
 /* 보상형 광고·오토 포인트(1.0.4 · 2026-12-27): 설정·광고·적립·카드 UI 는 ad-reward.js 한 곳에 있습니다. */
 import {AD_REWARD,SHOP_ITEMS,AD_LIMIT_TEXT,AD_DONE_TEXT,adRewardAvailable,isAdPlaying,onAdPlayingChange,getRewardStatus,onRewardStatus,refreshRewardStatus,watchAdAndClaim,showRewardedAd,showAppOpenAd,initAdsOnLaunch,claimAfterAd,popReward,fmtCo2G,co2FromPoints,fmtNum,fmtDuration,mountRewardPanel,mountMissionDouble,spendPoints,kstDay as rewardKstDay} from './ad-reward.js?v=9';
 /* 걷기·운동 적립 '걸음 별빛'(2026-12-29): 걸음 세기·직접 입력·목표 적립·광고 2배는 steps-reward.js 한 곳에 있습니다. */
@@ -33,9 +33,9 @@ import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=3';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=6';
+import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=7';
 /* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
-import {lookEffects} from './wardrobe.js?v=4';
+import {lookEffects,equippedOf} from './wardrobe.js?v=5';
 const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
@@ -112,6 +112,9 @@ function syncBag(){const uid=currentBagUid();if(uid!==bagUID){bagUID=uid;bag=loa
   }
   if(changed)storeBag();
  }
+ /* 2.1(2027-01-02): 기간제 소모품 — 기존 보유자(만료 시각 없음)는 첫 로드 기준 7/14/30일을 받고, 만료된 것은 착용·배치를 풉니다. */
+ const termRes=ensureItemTerms(bag);
+ if(termRes.changed)storeBag();
  if(engine){engine.setCollectedKeys(bag.collected);engine.setHomeDecor(bag.placed)}
  applyEngineLook();
 }
@@ -287,7 +290,7 @@ ensureTrashStock();
 function trashWorldId(){return engine?.world?.id||'forest'}
 function currentTrashHunt(){return huntOf(trashStoreState,trashWorldId())}
 /* 1.6.2: 자석 배낭·황금 에코백을 메면 줍깅 바구니 한도가 10 → 20개로 늘어납니다(기본 10). */
-function trashTarget(){try{return lookEffects(bag.equipped||{}).basket||TRASH_TARGET}catch(e){return TRASH_TARGET}}
+function trashTarget(){try{return lookEffects(equippedOf(bag)).basket||TRASH_TARGET}catch(e){return TRASH_TARGET}} /* 2.1: 만료된 기능성 아이템은 바구니 한도도 10으로 돌아갑니다 */
 function saveCurrentTrashHunt(hunt){trashStoreState=withHunt(trashStoreState,trashWorldId(),hunt);saveTrashStore(trashStoreState)}
 function renderTrashHud(){
  const btn=el('trashHud');if(!btn)return;
@@ -720,6 +723,7 @@ function openNpcDialog(worldId){
 }
 function placeDecorInCozyHouse(id){
  if(!Array.isArray(bag.owned)||!bag.owned.includes(id))return false;
+ if(isItemExpired(bag,id))return false;                 /* 2.1: 기간이 끝난 가구는 다시 교환·제작해야 놓을 수 있어요 */
  if(!Array.isArray(bag.placed))bag.placed=[];
  if(bag.placed.includes(id))return true;
  if(bag.placed.length>=COZY_MAX_DECOR)return false;
@@ -782,13 +786,21 @@ function renderPlanetShop(notice){
   const list=v.filter==='world'?recycleDecorOf(w.id):recycleDecorOf();
   const grid=makeElement('div','ps-grid');
   for(const item of list){
-   const owned=Array.isArray(bag.owned)&&bag.owned.includes(item.id);
-   const placed=Array.isArray(bag.placed)&&bag.placed.includes(item.id);
-   const tile=makeElement('div','ps-item'+(owned?' owned':''));
+   /* 2.1(2027-01-02): 상점 교환 가구는 14일 기간제 — 만료되면 '기간 만료 · 다시 교환'으로 보여 주고 다시 쓰레기로 교환합니다. */
+   const rawOwned=Array.isArray(bag.owned)&&bag.owned.includes(item.id);
+   const expired=rawOwned&&isItemExpired(bag,item.id);
+   const owned=rawOwned&&!expired;
+   const placed=owned&&Array.isArray(bag.placed)&&bag.placed.includes(item.id);
+   const tile=makeElement('div','ps-item'+(owned?' owned':'')+(expired?' expired':''));
    tile.append(makeElement('span','ps-item-ico',item.emoji));
    const nm=makeElement('div','ps-item-name');nm.append(makeElement('strong','',item.name));tile.append(nm);
    tile.append(makeElement('small','ps-item-desc',item.desc||''));
-   tile.append(makeElement('span','ps-cost',`🗑️ ${item.trashCost}개`));
+   const costRow=makeElement('div','ps-cost-row');
+   costRow.append(makeElement('span','ps-cost',`🗑️ ${item.trashCost}개`));
+   if(expired)costRow.append(makeElement('span','ps-term expired','⏳ 기간 만료'));
+   else if(owned){const txt0=itemExpiresText(itemExpiresAt(bag,item.id),Date.now());const soon=/시간/.test(txt0);costRow.append(makeElement('span','ps-term'+(soon?' soon':''),`⏳ ${txt0}`))}
+   else costRow.append(makeElement('span','ps-term','⏳ 14일 이용'));
+   tile.append(costRow);
    if(owned&&placed){
     const b=makeElement('button','ps-btn placed','🏡 내 집에 놓임 · 치우기');b.type='button';
     b.addEventListener('click',()=>{
@@ -804,6 +816,19 @@ function renderPlanetShop(notice){
      if(!placeDecorInCozyHouse(item.id)){renderPlanetShop('내 집 꾸밈 자리가 가득 찼어요. 내 집에서 하나를 치우고 놓아 주세요.');return}
      storeBag();try{engine?.setHomeDecor?.(bag.placed)}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}
      renderPlanetShop(`${item.name}을(를) 내 집에 놓았어요!`);
+    });
+    tile.append(b);
+   }else if(expired){
+    const b=makeElement('button','ps-btn','');b.type='button';
+    const can=canExchangeDecor(bag,item);
+    b.textContent=can?`🔄 쓰레기 ${item.trashCost}개로 다시 교환`:`🗑️ 쓰레기 ${item.trashCost}개 필요`;
+    b.disabled=!can;
+    b.addEventListener('click',()=>{
+     const r=exchangeDecor(bag,item);
+     if(!r.ok){renderPlanetShop(r.reason==='stock'?'쓰레기가 조금 더 필요해요. 별을 걸으며 모아 보세요.':'이미 가진 가구예요.');return}
+     const put=placeDecorInCozyHouse(item.id);storeBag();
+     try{engine?.setHomeDecor?.(bag.placed)}catch(e){}try{cozyCtl?.refresh?.()}catch(e){}
+     renderPlanetShop(put?`${item.name} 기간 만료 → 다시 교환 완료! 🏡 바로 내 집에 놓았어요.`:`${item.name} 기간 만료 → 다시 교환 완료! 내 집 자리가 가득 차서 가방에 담아 두었어요.`);
     });
     tile.append(b);
    }else{
@@ -823,7 +848,7 @@ function renderPlanetShop(notice){
    grid.append(tile);
   }
   body.append(grid);
-  body.append(makeElement('p','ps-note','마음에 드는 가구를 고르면 쓰레기가 차감되고, 고른 가구는 바로 내 집에 놓여요. 내 집 꾸미기에서 언제든 자리를 옮기거나 치울 수 있어요.'));
+  body.append(makeElement('p','ps-note','마음에 드는 가구를 고르면 쓰레기가 차감되고, 고른 가구는 바로 내 집에 놓여요. 가구는 교환한 날부터 14일 동안 쓸 수 있고, 기간이 끝나면 쓰레기로 다시 교환해 새로 14일을 받아요. 내 집 꾸미기에서 언제든 자리를 옮기거나 치울 수 있어요.'));
  }else{
   body.append(makeElement('p','ps-note','쓰레기 2~3개를 바꾸면 기존 제작 재료 1개가 돼요. 바꾼 재료는 🏡 내 집 > 🛠️ 꾸미기에서 꽃무늬 돗자리·바다빛 화분·나무 의자·밤하늘 조명을 만드는 데 써요.'));
   const list=makeElement('div','ps-mat-list');
@@ -2119,6 +2144,8 @@ function rewardSyncTick(force=false){
  if(force||(st.boost&&st.boost.active)||now-lastRewardSync>5*60*1000){lastRewardSync=now;refreshRewardStatus(u)}
 }
 setInterval(()=>rewardSyncTick(),60000);
+/* 2.1(2027-01-02): 기간제 소모품 — 1분마다 만료를 확인해 기능성 옷은 벗기고 가구는 내 집 배치에서 내린 뒤 화면을 새로 그립니다. */
+setInterval(()=>{const r=expireItemTerms(bag);if(!r.changed)return;storeBag();applyEngineLook();try{if(panelKind==='shoppet')renderShopPetHub(shopHubTab||'checkin')}catch(e){}try{if(el('planetShop')&&!el('planetShop').hidden)renderPlanetShop()}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rewardSyncTick(true)});
 /* 2027-01-01(1.2.0): 건강 앱 자동 연동을 켜 둔 기기면 앱 진입·포그라운드 복귀 때 오늘 걸음을 자동으로 읽어 반영합니다(steps-health.js). */
 try{initHealthAutoSync(rewardDeps)}catch(e){}

@@ -15,6 +15,9 @@
    · 보유 여부의 최종 기준은 서버(users/{uid}.shopOwned)이고, 이 기기 가방에도 합쳐 둡니다. */
 import { spendPoints, popReward, fmtNum } from './ad-reward.js?v=9';
 import { getLang } from './i18n.js?v=57';
+/* 2.1(2027-01-02): 기능성 한정 아이템 5종은 기간제(7일) 소모품 — 만료 시각·배지·착용 해제는 items.js(공통 상수 lib/pposong-item-terms.js)가 관리합니다. */
+import { ITEM_TERM_DAYS } from '../lib/pposong-item-terms.js?v=1';
+import { grantItemTerm, isItemExpired, itemExpiresAt, itemExpiresText, expireItemTerms } from './items.js?v=16';
 
 export const WEAR_SLOTS = Object.freeze([
   { id: 'shoes', label: '신발', labelEn: 'Shoes', emoji: '👟' },
@@ -93,7 +96,10 @@ export function lookEffects(equipped) {
 export function slotOf(slot) { return WEAR_SLOTS.find(s => s.id === slot) || null; }
 export function isWearOwned(bag, id) {
   if (!bag || !id || !findWear(id)) return false;
-  return (Array.isArray(bag.wardrobe) && bag.wardrobe.includes(id)) || (Array.isArray(bag.owned) && bag.owned.includes(id));
+  const owned = (Array.isArray(bag.wardrobe) && bag.wardrobe.includes(id)) || (Array.isArray(bag.owned) && bag.owned.includes(id));
+  if (!owned) return false;
+  /* 2.1: 기능성 아이템은 기간이 끝나면 착용·효과가 꺼지고 다시 받아야 합니다. */
+  return !isItemExpired(bag, id);
 }
 export function emptyEquipped() { return { shoes: '', hat: '', cape: '', bag: '' }; }
 /* 저장된 착용값을 정리 — 보유한 아이템만 남기고, 슬롯이 맞지 않으면 비웁니다. */
@@ -116,6 +122,8 @@ export function ownWear(bag, id) {
   let added = false;
   if (!bag.wardrobe.includes(id)) { bag.wardrobe.push(id); added = true; }
   if (!bag.owned.includes(id)) bag.owned.push(id);
+  /* 2.1: 기능성 아이템을 처음 받으면 지금부터 기본 기간(7일)을 줍니다. */
+  if (item.fx && !(itemExpiresAt(bag, id) > 0)) grantItemTerm(bag, id);
   return added;
 }
 /* 착용 ↔ 해제 토글 — 같은 슬롯에 이미 다른 아이템이 있으면 바꿔 입습니다. */
@@ -130,9 +138,20 @@ export function equipWear(bag, id) {
 }
 export function wearModel(bag) {
   const equipped = equippedOf(bag);
+  const now = Date.now();
+  const list = WARDROBE.map(w => {
+    const owned = isWearOwned(bag, w.id);
+    const everOwned = (Array.isArray(bag && bag.wardrobe) && bag.wardrobe.includes(w.id)) || (Array.isArray(bag && bag.owned) && bag.owned.includes(w.id));
+    const term = !!w.fx;
+    const expiresAt = term ? itemExpiresAt(bag, w.id) : 0;
+    return {
+      ...w, owned, equipped: equipped[w.slot] === w.id,
+      expired: term && !owned && everOwned,
+      expiresAt, termText: term ? itemExpiresText(expiresAt, now) : '',
+    };
+  });
   return {
-    equipped,
-    list: WARDROBE.map(w => ({ ...w, owned: isWearOwned(bag, w.id), equipped: equipped[w.slot] === w.id })),
+    equipped, list,
     ownedCount: WARDROBE.filter(w => isWearOwned(bag, w.id)).length, total: WARDROBE.length,
   };
 }
@@ -151,6 +170,12 @@ export function mountWardrobePanel(container, deps = {}) {
 
   function render() {
     if (!container.isConnected) return;
+    /* 2.1: 옷장을 열 때 기간이 끝난 기능성 아이템은 착용을 풀고(효과 끔) 다시 받기 상태로 보여 줍니다. */
+    const ex = d.bag ? expireItemTerms(d.bag) : { changed: false };
+    if (ex.changed) {
+      try { if (typeof d.storeBag === 'function') d.storeBag(); } catch (e) { /* 무시 */ }
+      try { if (typeof d.onWardrobe === 'function') d.onWardrobe(d.bag.equipped || {}); } catch (e) { /* 무시 */ }
+    }
     withScrollKeep(container, renderBody);
   }
 
@@ -249,6 +274,17 @@ export function mountWardrobePanel(container, deps = {}) {
         fxl.textContent = `✦ ${lang === 'en' ? item.fxEn : item.fxKo}`;
         body.append(fxl);
       }
+      /* 2.1: 기간제(기능성 7일) — 남은 기간 D-7 / N시간 남음 / 기간 만료 배지 */
+      if (item.fx) {
+        const termText = item.expired ? T('⏳ 기간 만료', '⏳ Expired') : (item.termText ? `⏳ ${item.termText}` : '');
+        if (termText) {
+          const tb = document.createElement('span');
+          const soon = !item.expired && (item.termText.includes('시간') || item.termText.includes('h left'));
+          tb.className = 'wear-term' + (item.expired ? ' expired' : (soon ? ' soon' : ''));
+          tb.textContent = termText;
+          body.append(tb);
+        }
+      }
       if (item.owned && item.equipped) {
         const on = document.createElement('span');
         on.className = 'wear-badge on';
@@ -262,7 +298,7 @@ export function mountWardrobePanel(container, deps = {}) {
       } else {
         const price = document.createElement('span');
         price.className = 'wear-price';
-        price.textContent = `${fmtNum(item.price)}P`;
+        price.textContent = item.expired ? T(`🔄 ${fmtNum(item.price)}P로 다시 받기 · ${ITEM_TERM_DAYS.functional}일 새로`, `🔄 Get again for ${fmtNum(item.price)}P · fresh ${ITEM_TERM_DAYS.functional} days`) : `${fmtNum(item.price)}P`;
         body.append(price);
       }
       let action;
@@ -277,7 +313,8 @@ export function mountWardrobePanel(container, deps = {}) {
         action.type = 'button';
         action.className = 'primary wear-btn';
         const short = hasUser && point < item.price;
-        action.textContent = state.busy === item.id ? T('받는 중…', 'Getting…') : (short ? T(`${fmtNum(item.price - point)}P 부족`, `${fmtNum(item.price - point)}P short`) : T(`✨ ${fmtNum(item.price)}P로 받기`, `✨ Get for ${fmtNum(item.price)}P`));
+        const priceLabel = item.expired ? T(`🔄 ${fmtNum(item.price)}P로 다시 받기`, `🔄 Get again for ${fmtNum(item.price)}P`) : T(`✨ ${fmtNum(item.price)}P로 받기`, `✨ Get for ${fmtNum(item.price)}P`);
+        action.textContent = state.busy === item.id ? T('받는 중…', 'Getting…') : (short ? T(`${fmtNum(item.price - point)}P 부족`, `${fmtNum(item.price - point)}P short`) : priceLabel);
         action.disabled = state.busy === item.id || short;
         action.addEventListener('click', () => buy(item));
       }
@@ -294,8 +331,8 @@ export function mountWardrobePanel(container, deps = {}) {
     const note = document.createElement('p');
     note.className = 'note';
     note.textContent = T(
-      '신발·옷은 포인트(1P = 1원)로 받는 앱 안 디지털 꾸미기예요. 현금·실물·환급은 없고, 입은 옷은 가방에 저장돼 3D 별의 토끼에게 바로 보여요. ✨ 기능성 아이템은 입는 순간 이동 속도·자석 반경·바구니 한도가 실제로 바뀌어요.',
-      'Shoes and outfits are in-app digital cosmetics bought with points (1P = 1 won). No cash, goods or refunds — what you wear is saved in your bag and shown on your bunny right away. Special items really change your speed, magnet radius and basket size while worn.'
+      `신발·옷은 포인트(1P = 1원)로 받는 앱 안 디지털 꾸미기예요. 현금·실물·환급은 없고, 입은 옷은 가방에 저장돼 3D 별의 토끼에게 바로 보여요. ✨ 기능성 아이템은 입는 순간 이동 속도·자석 반경·바구니 한도가 실제로 바뀌고, 받은 때부터 ${ITEM_TERM_DAYS.functional}일 동안 쓸 수 있어요 — 기간이 끝나면 착용이 풀리고 포인트로 다시 받으면 새로 시작돼요.`,
+      `Shoes and outfits are in-app digital cosmetics bought with points (1P = 1 won). No cash, goods or refunds — what you wear is saved in your bag and shown on your bunny right away. Special items really change your speed, magnet radius and basket size while worn, and last ${ITEM_TERM_DAYS.functional} days from purchase — when the term ends they come off, and getting one again starts a fresh term.`
     );
     wrap.append(note);
   }
@@ -319,17 +356,23 @@ export function mountWardrobePanel(container, deps = {}) {
     }
     state.busy = item.id; state.message = ''; render();
     try {
+      const wasExpired = isItemExpired(d.bag, item.id);
       const r = await spendPoints(u, item.id);
       if (r && r.ok) {
         ownWear(d.bag, item.id);
+        /* 2.1: 서버가 준 새 만료 시각(재구매·기존 보유자 첫 기간)을 그대로 저장합니다. */
+        if (r.expiresAt) grantItemTerm(d.bag, item.id, Date.now(), r.expiresAt);
         /* 받으면 바로 입어 봅니다(같은 슬롯의 다른 옷은 바뀌어요). */
-        const cur = equippedOf(d.bag); cur[item.slot] = item.id; d.bag.equipped = cur;
+        const cur = equippedOf(d.bag); if (cur[item.slot] === item.id || !isItemExpired(d.bag, item.id)) cur[item.slot] = item.id; d.bag.equipped = cur;
         try { if (typeof d.storeBag === 'function') d.storeBag(); } catch (e) { /* 무시 */ }
         if (typeof d.onWardrobe === 'function') { try { d.onWardrobe(d.bag.equipped); } catch (e) { /* 무시 */ } }
         if (!r.already) {
           popReward(`${item.emoji} ${name} 받았어요!`, T('바로 입었어요', 'Equipped right away'));
           if (typeof d.notify === 'function') d.notify(T(`${item.emoji} ${name}을(를) 받았어요! 토끼가 바로 입었어요.`, `Got ${name}! Your bunny is wearing it now.`));
           try { if (typeof d.fetchProfile === 'function') await d.fetchProfile(); } catch (e) { /* 무시 */ }
+        } else if (wasExpired && r.expiresAt) {
+          popReward(`${item.emoji} ${name} 기간이 새로 시작됐어요!`, T(`다시 ${ITEM_TERM_DAYS.functional}일`, `Fresh ${ITEM_TERM_DAYS.functional} days`));
+          if (typeof d.notify === 'function') d.notify(T(`${item.emoji} ${name}을(를) 다시 입었어요! 오늘부터 ${ITEM_TERM_DAYS.functional}일 동안 쓸 수 있어요.`, `${name} is on again — good for ${ITEM_TERM_DAYS.functional} more days.`));
         } else if (typeof d.notify === 'function') {
           d.notify(T('이미 가진 옷이에요. 바로 입었어요.', 'You already own this — equipped it.'));
         }

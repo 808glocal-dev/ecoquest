@@ -9,7 +9,9 @@
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
-import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial } from './items.js?v=15';
+import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial, itemTermKind, itemExpiresAt, itemExpiresText, isItemExpired, expireItemTerms } from './items.js?v=16';
+/* 2.1(2027-01-02): 기간제 가구 기본 일수 — 상점 교환 14일 · 제작 30일 (서버와 공통 상수) */
+import { ITEM_TERM_DAYS } from '../lib/pposong-item-terms.js?v=1';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
 import { getLang } from './i18n.js?v=57';
 
@@ -502,8 +504,11 @@ export function mountDecorList(container, deps = {}, opts = {}) {
   const mkBtn = d.makeButton || ((label, cb, o = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = o.className || 'pill'; b.textContent = label; b.disabled = !!o.disabled; b.addEventListener('click', cb); return b; });
   const mkP = d.makeParagraph || ((text, cls = 'note') => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; });
   const say = (msg) => { try { if (typeof d.notify === 'function') d.notify(msg); } catch (e) { /* 무시 */ } };
+  const T2 = (ko, en) => ((typeof d.getLang === 'function' ? d.getLang() : getLang()) === 'en' ? en : ko);
   function render() {
     const sp = scrollHostOf(container), top = sp ? sp.scrollTop : 0;
+    /* 2.1: 꾸미기 목록을 열 때 기간이 끝난 기능성·가구는 착용/배치에서 내리고 '기간 만료'로 보여 줍니다. */
+    try { expireItemTerms(bag); } catch (e) { /* 무시 */ }
     const wrap = mk('div', 'cozy-decor-wrap');
     const meta = mk('div', 'cozy-decor-meta');
     const mats = Object.values(COLLECT).filter((c) => !c.hidden).map((c) => `${c.emoji} ${c.name.replace(' ', ' ')} ${bag.materials?.[c.id] || 0}`).join(' · ');
@@ -518,7 +523,20 @@ export function mountDecorList(container, deps = {}, opts = {}) {
       else if (item.kind === 'shop') box.append(mk('small', '', `작은 별상점 · ${item.pointCost || 0}P`));
       else if (item.kind === 'recycle') box.append(mk('small', '', `🗑️ 별 상점 · 쓰레기 ${item.trashCost || 0}개 교환`));
       else box.append(mk('small', '', '환경미션 AI 인증 성공으로 얻는 아이템'));
-      const owned = (bag.owned || []).includes(item.id), placed = (bag.placed || []).includes(item.id);
+      const rawOwned = (bag.owned || []).includes(item.id);
+      const expired = rawOwned && isItemExpired(bag, item.id);
+      const owned = rawOwned && !expired, placed = owned && (bag.placed || []).includes(item.id);
+      /* 2.1: 기간제 가구 배지 — 보유 중이면 D-14 / D-30, 만료면 '기간 만료', 아직 없으면 'N일 이용' */
+      const termDays = ITEM_TERM_DAYS[itemTermKind(item.id)] || 0;
+      if (termDays) {
+        const termText = expired
+          ? T2('⏳ 기간 만료', '⏳ Expired')
+          : owned
+            ? `⏳ ${itemExpiresText(itemExpiresAt(bag, item.id), Date.now(), typeof d.getLang === 'function' && d.getLang() === 'en' ? 'en' : 'ko')}`
+            : T2(`⏳ ${termDays}일 이용`, `⏳ ${termDays} days`);
+        const soon = !expired && owned && /시간|h left/.test(termText);
+        box.append(mk('span', 'cozy-term' + (expired ? ' expired' : (soon ? ' soon' : '')), termText));
+      }
       if (owned) box.append(mkBtn(placed ? '↩️ 쉼터에서 치우기' : '🏡 쉼터에 놓기', () => {
         if (placed) bag.placed = bag.placed.filter((id) => id !== item.id);
         else if ((bag.placed || []).length < COZY_MAX_DECOR) bag.placed.push(item.id);
@@ -528,12 +546,12 @@ export function mountDecorList(container, deps = {}, opts = {}) {
         try { if (typeof opts.onChange === 'function') opts.onChange(); } catch (e) { /* 무시 */ }
         render();
       }, { className: 'pill' }));
-      else if (item.kind === 'explore') box.append(mkBtn('✨ 재료로 만들기', () => {
+      else if (item.kind === 'explore') box.append(mkBtn(expired ? T2('✨ 기간 만료 · 다시 만들기', '✨ Expired — craft again') : '✨ 재료로 만들기', () => {
         if (d.craft && d.craft(bag, item)) { d.storeBag?.(); say(item.name + ' 완성!'); try { opts.onChange?.(); } catch (e) {} render(); }
         else if (d.craft) { /* 재료 부족 */ }
       }, { className: 'pill', disabled: d.canCraft ? !d.canCraft(bag, item) : false }));
       else if (item.kind === 'shop') box.append(mkP(`🌟 작은 별상점에서 포인트 ${item.pointCost || 0}P로 받을 수 있어요.`, 'note'));
-      else if (item.kind === 'recycle') box.append(mkP(`🛍️ 별 상점에서 쓰레기 ${item.trashCost || 0}개로 교환할 수 있어요.`, 'note'));
+      else if (item.kind === 'recycle') box.append(mkP(expired ? T2(`⏳ 기간이 끝났어요 — 🛍️ 별 상점에서 쓰레기 ${item.trashCost || 0}개로 다시 교환할 수 있어요.`, `⏳ Term ended — trade ${item.trashCost || 0} trash at the star shop to renew.`) : `🛍️ 별 상점에서 쓰레기 ${item.trashCost || 0}개로 교환할 수 있어요.`, 'note'));
       else box.append(mkP('🔒 실천 인증을 통해 발견할 수 있어요.', 'note'));
       items.append(box);
     }
@@ -557,6 +575,8 @@ export function mountCozyHouse(host, deps = {}) {
   if (!bag.cozy || typeof bag.cozy !== 'object') bag.cozy = normCozy(null);
   else bag.cozy = Object.assign(normCozy(bag.cozy), bag.cozy, { fed: Object.assign(normCozy(null).fed, bag.cozy.fed || {}) });
   const cozy = bag.cozy;
+  /* 2.1: 내 집을 열 때 기간이 끝난 기능성 옷·가구를 먼저 정리합니다(착용 해제·배치 해제). */
+  try { expireItemTerms(bag); } catch (e) { /* 무시 */ }
   const prevFocus = (typeof document !== 'undefined' && document.activeElement) || null;
 
   const h = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls || ''; if (text != null) e.textContent = text; return e; };
@@ -655,6 +675,8 @@ export function mountCozyHouse(host, deps = {}) {
     const def = findDecor(decorSel) || { emoji: '🪑', name: decorSel };
     decorBar.hidden = false;
     decorBar.append(h('span', 'cozy-decor-name', `${def.emoji} ${def.name}`));
+    const termAt = itemExpiresAt(bag, decorSel), termTxt = termAt ? itemExpiresText(termAt, Date.now(), langNow()) : '';
+    if (termTxt) decorBar.append(h('span', 'cozy-term' + (Date.now() >= termAt ? ' expired' : ''), `⏳ ${termTxt}`));
     const rotBtn = h('button', 'cozy-chip cozy-decor-rot', T('↻ 90° 회전', '↻ Rotate 90°'));
     rotBtn.type = 'button';
     rotBtn.addEventListener('click', () => {
@@ -929,7 +951,7 @@ export function mountCozyHouse(host, deps = {}) {
   }
   return {
     close, cleanup,
-    refresh: () => { if (!closed) { if (room) { room.setLook?.(bag.equipped || {}, bag.equippedPet || ''); syncRoom(); } else preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
+    refresh: () => { if (!closed) { try { expireItemTerms(bag); } catch (e) { /* 무시 */ } if (room) { room.setLook?.(bag.equipped || {}, bag.equippedPet || ''); syncRoom(); } else preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
     /* 1.6.2: 뒤로가기(popstate)가 오면 꾸미기 시트를 먼저 닫습니다(열려 있으면 true). */
     backClose: () => { if (!sheet.hidden) { sheet.hidden = true; return true; } return false; },
     preview, room, el: { top, stage, tray, sheet, bunnyCanvas, roomCanvas, decorBar },

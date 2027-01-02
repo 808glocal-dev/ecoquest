@@ -1261,3 +1261,11 @@ body, .planet-shop { -webkit-user-select:none; user-select:none; -webkit-touch-c
 .npc-dialog .npc-actions .primary{min-height:46px;border-radius:16px;font-size:13px;font-weight:800}
 .npc-dialog .npc-actions .quiet{min-height:40px;border-radius:14px;font-size:12px;font-weight:700;background:#f3f6f1;color:#5d6b63;border:1px solid #dfe7dd}
 @keyframes npc-pop{0%{transform:translateY(14px) scale(.96);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+
+/* 2.1(2027-01-02) 기간제 소모품 배지 — 옷장 D-7 · 상점/내 집 가구 D-14·D-30 · 만료/마지막 날 강조 */
+.wear-term,.ps-term,.cozy-term{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;line-height:1.2;border-radius:999px;padding:2px 7px;background:#eef4f0;color:#2c5c4b;letter-spacing:-.01em;font-variant-numeric:tabular-nums;align-self:flex-start}
+.wear-term.soon,.ps-term.soon,.cozy-term.soon{background:#fff3d6;color:#8a5b12}
+.wear-term.expired,.ps-term.expired,.cozy-term.expired{background:#fdeaea;color:#b23b3b}
+.planet-shop .ps-cost-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.planet-shop .ps-item.expired{border-color:#f0d4d4;background:linear-gradient(180deg,#fffafa,#fff)}
+.wear-body .wear-term{justify-self:start;margin-top:2px}

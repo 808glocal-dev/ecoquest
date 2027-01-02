@@ -1,4 +1,5 @@
 /** 뽀송별 수집품: 기존 Firebase 포인트와 무관한 기기별 꾸미기 데이터. */
+import { ITEM_TERMS, ITEM_TERM_DAYS, TERM_DAY_MS, FUNCTIONAL_WEAR_IDS, termMsOf } from '../lib/pposong-item-terms.js?v=1';
 export const COLLECT={
  forest:{id:'leaf',name:'초록숨 잎사귀',emoji:'🍃',description:'숲을 걷다가 발견한 잎사귀'},
  ocean:{id:'shell',name:'물결퐁 조개',emoji:'🐚',description:'물가에서 주운 작은 조개'},
@@ -108,8 +109,83 @@ export function setCozySpot(layout,id,x,z,rot){
  const next={x:clampRoom(x),z:clampRoom(z),rot:rot===undefined?normRot(cur.rot):normRot(rot)};
  layout[id]=next;return next;
 }
-function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,/* 2.0: 🏡 3D 내 집 가구 배치 좌표·각도 */cozyLayout:normCozyLayout(r.cozyLayout),/* 2.0: 별별 특색 활동 하루 1회 기록 */activity:normActivity(r.activity)}}
-export function loadBag(uid){try{return normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{return normBag({})}}
+/* ── 2.1(2027-01-02): 기간제 소모품(내구도) — 기능성 옷 5종 7일 · 상점 교환 가구 14일 · 제작 가구 30일 ──
+   기본 기간은 lib/pposong-item-terms.js 한 곳(서버 api/pposong-ad-reward.js 와 공통)에 있습니다.
+   bag.itemExpires = { [itemId]: 만료 시각(ms) }. 기존 보유자는 첫 로드에서 지금부터 기본 기간을 받습니다. */
+export function itemTermKind(id){
+ if(FUNCTIONAL_WEAR_IDS.includes(id))return 'functional';
+ const d=findDecor(id);
+ if(!d)return '';
+ if(d.kind==='recycle')return 'shopFurniture';
+ if(d.kind==='explore')return 'craftedFurniture';
+ return '';
+}
+export function itemTermMs(id){return termMsOf(itemTermKind(id))}
+export function normItemExpires(v){
+ const out={};
+ if(!v||typeof v!=='object')return out;
+ for(const [id,at] of Object.entries(v)){const n=Number(at);if(id&&Number.isFinite(n)&&n>0)out[id]=Math.floor(n)}
+ return out;
+}
+export function itemExpiresAt(bag,id){const v=bag&&bag.itemExpires&&bag.itemExpires[id];const n=Number(v);return Number.isFinite(n)&&n>0?Math.floor(n):0}
+export function isItemExpired(bag,id,now=Date.now()){if(!itemTermMs(id))return false;const at=itemExpiresAt(bag,id);return at>0&&now>=at}
+/* 배지 문구: 하루 이상 남으면 D-7 / D-14 / D-30, 마지막 날에는 N시간 남음, 끝났으면 기간 만료. */
+export function itemExpiresText(expiresAt,now=Date.now(),lang='ko'){
+ const at=Number(expiresAt)||0;if(!at)return '';
+ const diff=at-now;
+ if(diff<=0)return lang==='en'?'Expired':'기간 만료';
+ if(diff>=TERM_DAY_MS)return `D-${Math.ceil(diff/TERM_DAY_MS)}`;
+ const hours=Math.max(1,Math.ceil(diff/(60*60*1000)));
+ return lang==='en'?`${hours}h left`:`${hours}시간 남음`;
+}
+/* 새 기간 시작(구매·교환·제작·재구매). fromServer 가 있으면 서버가 정한 만료 시각을 그대로 씁니다. */
+export function grantItemTerm(bag,id,now=Date.now(),fromServer=0){
+ if(!bag||typeof bag!=='object')return 0;
+ const ms=itemTermMs(id);if(!ms)return 0;
+ if(!bag.itemExpires||typeof bag.itemExpires!=='object')bag.itemExpires={};
+ const at=Math.floor(Number(fromServer)||now+ms);
+ bag.itemExpires[id]=at;
+ return at;
+}
+/* 만료된 것 정리 — 기능성 옷은 착용 해제, 가구는 내 집 배치(bag.placed · bag.cozyLayout)에서 내립니다.
+   보유 목록(bag.owned · bag.wardrobe)은 남겨 두어 '만료됨 · 다시 교환/다시 받기' 상태로 보여 줍니다. */
+export function expireItemTerms(bag,now=Date.now()){
+ const res={changed:false,equipped:0,released:0};
+ if(!bag||typeof bag!=='object')return res;
+ if(bag.equipped&&typeof bag.equipped==='object'){
+  for(const slot of Object.keys(bag.equipped)){
+   const id=bag.equipped[slot];if(typeof id!=='string'||!id)continue;
+   if(itemTermKind(id)==='functional'&&isItemExpired(bag,id,now)){bag.equipped[slot]='';res.equipped++;res.changed=true}
+  }
+ }
+ const releasedIds=new Set();
+ if(Array.isArray(bag.placed)){
+  const before=bag.placed.length;
+  bag.placed=bag.placed.filter(id=>{if(itemTermKind(id)&&isItemExpired(bag,id,now)){releasedIds.add(id);return false}return true});
+  if(bag.placed.length!==before)res.changed=true;
+ }
+ if(bag.cozyLayout&&typeof bag.cozyLayout==='object'){
+  for(const id of Object.keys(bag.cozyLayout)){if(itemTermKind(id)&&isItemExpired(bag,id,now)){releasedIds.add(id);delete bag.cozyLayout[id];res.changed=true}}
+ }
+ res.released=releasedIds.size;
+ return res;
+}
+/* 기존 보유자(만료 시각이 없는 아이템)에게 첫 로드 시점 기준 기본 기간을 부여하고 만료된 것을 정리합니다. */
+export function ensureItemTerms(bag,now=Date.now()){
+ const res={seeded:0,equipped:0,released:0,changed:false};
+ if(!bag||typeof bag!=='object')return res;
+ bag.itemExpires=normItemExpires(bag.itemExpires);
+ const owned=new Set([...(Array.isArray(bag.owned)?bag.owned:[]),...(Array.isArray(bag.wardrobe)?bag.wardrobe:[])]);
+ for(const id of owned){
+  if(typeof id!=='string'||!itemTermKind(id))continue;
+  if(!(Number(bag.itemExpires[id])>0)){bag.itemExpires[id]=Math.floor(now+itemTermMs(id));res.seeded++}
+ }
+ const ex=expireItemTerms(bag,now);
+ res.equipped=ex.equipped;res.released=ex.released;res.changed=res.seeded>0||ex.changed;
+ return res;
+}
+function normBag(raw){const r=raw&&typeof raw==='object'?raw:{};return {materials:r.materials||{},collected:Array.isArray(r.collected)?r.collected:[],owned:Array.isArray(r.owned)?r.owned:[],placed:Array.isArray(r.placed)?r.placed:[],awards:Array.isArray(r.awards)?r.awards:[],dex:r.dex&&typeof r.dex==='object'?r.dex:{},stars:r.stars&&typeof r.stars==='object'?r.stars:{},/* 1.3.0: 내 별 성장(star)·요정 대사(faeryLines)·퀴즈 기록(quiz) — 기존 가방에 합칩니다 */star:r.star&&typeof r.star==='object'?r.star:{},faeryLines:r.faeryLines&&typeof r.faeryLines==='object'?r.faeryLines:{},quiz:r.quiz&&typeof r.quiz==='object'?r.quiz:{},/* 1.4.0: 미니 펫·옷장·출석 */pets:normStrings(r.pets),equippedPet:typeof r.equippedPet==='string'?r.equippedPet:'',wardrobe:normStrings(r.wardrobe),equipped:normEquipped(r.equipped),checkin:normCheckin(r.checkin),/* 1.6.0: 🏡 내 집 */cozy:normCozy(r.cozy),/* 1.7.0: 🗑️ 보유 쓰레기 재고 */trashStock:normStock(r.trashStock),trashStockSeeded:r.trashStockSeeded===true,/* 2.0: 🏡 3D 내 집 가구 배치 좌표·각도 */cozyLayout:normCozyLayout(r.cozyLayout),/* 2.0: 별별 특색 활동 하루 1회 기록 */activity:normActivity(r.activity),/* 2.1: 기간제 소모품 만료 시각 */itemExpires:normItemExpires(r.itemExpires)}}
+export function loadBag(uid){let bag;try{bag=normBag(JSON.parse(localStorage.getItem(key(uid))||'{}'))}catch{bag=normBag({})}try{ensureItemTerms(bag)}catch(e){}return bag}
 /* 2.0(2027-01-02 · #88337/#88368): 별마다 특색 활동 1개 — 하루 1회 1탭 활동 기록(이 기기에만 저장).
    학교·전통시장·횡단보도 같은 공통 동네 명소를 없애고, 일곱 별의 테마에 딱 맞는 활동만 남깁니다. */
 export const STAR_ACTIVITY_IDS=Object.freeze(['forest','ocean','wind','home','food','sharing','quiet']);
@@ -120,22 +196,25 @@ export function emptyBag(){return normBag({})}
 export function saveBag(uid,bag){localStorage.setItem(key(uid),JSON.stringify(bag))}
 export function findDecor(id){return DECOR.find(x=>x.id===id)}
 export function canCraft(bag,item){return item.kind==='explore'&&Object.entries(item.cost||{}).every(([k,n])=>(bag.materials[k]||0)>=n)}
-export function craft(bag,item){if(bag.owned.includes(item.id)||!canCraft(bag,item))return false;Object.entries(item.cost).forEach(([k,n])=>bag.materials[k]-=n);bag.owned.push(item.id);return true}
+export function craft(bag,item){const now=Date.now();if(!item||item.kind!=='explore'||!canCraft(bag,item))return false;const had=Array.isArray(bag.owned)&&bag.owned.includes(item.id);if(had&&!isItemExpired(bag,item.id,now))return false;Object.entries(item.cost).forEach(([k,n])=>bag.materials[k]-=n);if(!had)bag.owned.push(item.id);grantItemTerm(bag,item.id,now);return true}
 export function collect(bag,key,world){if(bag.collected.includes(key)||!COLLECT[world])return false;bag.collected.push(key);const item=COLLECT[world];bag.materials[item.id]=(bag.materials[item.id]||0)+1;return item}
 export function awardVerified(bag,missionId){if(bag.awards.includes(missionId))return null;bag.awards.push(missionId);const item=DECOR.filter(x=>x.kind==='mission')[bag.awards.length%2];if(!bag.owned.includes(item.id))bag.owned.push(item.id);return item}
 /* ── 1.7.0: 별 상점 쓰레기 교환 ─────────────────────────────────────────── */
 export function recycleDecorOf(world=null){return DECOR.filter(x=>x.kind==='recycle'&&(!world||x.world===world))}
-export function canExchangeDecor(bag,itemOrId){const item=typeof itemOrId==='string'?findDecor(itemOrId):itemOrId;if(!item||item.kind!=='recycle')return false;if(!bag||!Array.isArray(bag.owned))return false;if(bag.owned.includes(item.id))return false;return stockCount(bag.trashStock)>=(Number(item.trashCost)||0)}
-export function exchangeDecor(bag,itemOrId){
+export function canExchangeDecor(bag,itemOrId,now=Date.now()){const item=typeof itemOrId==='string'?findDecor(itemOrId):itemOrId;if(!item||item.kind!=='recycle')return false;if(!bag||!Array.isArray(bag.owned))return false;if(bag.owned.includes(item.id)&&!isItemExpired(bag,item.id,now))return false;return stockCount(bag.trashStock)>=(Number(item.trashCost)||0)}
+/* 2.1: 기간이 끝난 가구(만료)는 쓰레기로 다시 교환해 새 만료 시각(14일)으로 되살립니다. */
+export function exchangeDecor(bag,itemOrId,now=Date.now()){
  const item=typeof itemOrId==='string'?findDecor(itemOrId):itemOrId;
  if(!item||item.kind!=='recycle')return {ok:false,reason:'unknown'};
  if(!bag||typeof bag!=='object'||!Array.isArray(bag.owned))return {ok:false,reason:'bag'};
- if(bag.owned.includes(item.id))return {ok:false,reason:'owned',item};
+ const had=bag.owned.includes(item.id);
+ if(had&&!isItemExpired(bag,item.id,now))return {ok:false,reason:'owned',item};
  const cost=Math.max(0,Math.floor(Number(item.trashCost)||0));
  if(stockCount(bag.trashStock)<cost)return {ok:false,reason:'stock',item,cost};
  bag.trashStock=stockCount(bag.trashStock)-cost;
- bag.owned.push(item.id);
- return {ok:true,item,cost,stock:bag.trashStock};
+ if(!had)bag.owned.push(item.id);
+ const expiresAt=grantItemTerm(bag,item.id,now);
+ return {ok:true,item,cost,stock:bag.trashStock,expiresAt};
 }
 export function findMaterialExchange(id){return MATERIAL_EXCHANGE.find(x=>x.id===id)||null}
 export function canExchangeMaterial(bag,materialId){const m=findMaterialExchange(materialId);if(!m||!bag)return false;return stockCount(bag.trashStock)>=m.trashCost}

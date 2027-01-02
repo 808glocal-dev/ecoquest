@@ -15,9 +15,10 @@ export const TRASH_STORE_KEY='pposong_trash_v1';
 export const TRASH_TARGET=10;      /* 한 바퀴에 주울 개수(10/10 완주 보상 루프 유지) */
 export const TRASH_TARGET_MAX=20;  /* 1.6.2: 자석 배낭·황금 에코백을 메면 한 바퀴 한도가 20개로 늘어납니다(기본 10 은 그대로) */
 export const TRASH_CHUNK=48;       /* engine.js의 지형 구역 크기와 같아야 합니다 */
-/* 2027-01-02(1.6.0) 사용자 지시 "쓰레기 양 더 많게 만들어줘" — 한 구역에 놓이는 양을 3→6(가까운 곳)·2→3(먼 곳)으로 늘려
-   별을 걸으면 쓰레기가 푸짐하게 보이게 합니다(가운데 3×3 구역 기준 27 → 54개). 10/10 완주 보상과 바퀴 규칙은 그대로입니다. */
-export const TRASH_SPAWN=Object.freeze({near:6,far:3});
+/* 2027-01-02(2.1) 사용자 지시 "쓰레기 너무 많고" — 1.6.0에서 6/3으로 늘렸던 한 구역 양을 2/2로 줄여, 착륙 직후 보이는 쓰레기가
+   약 절반(26 → 10개, 한 바퀴 목표 10개와 맞춤)이 되게 합니다(5×5 구역 102 → 50개). 구역당 최소 2개는 남겨 종류 7가지가 모두 나오고,
+   10/10·20/20 완주 보상과 바퀴 규칙은 그대로입니다. */
+export const TRASH_SPAWN=Object.freeze({near:2,far:2});
 /* 2.0(2027-01-02 · #88391 "야 별끝자락이면 어케쓰래기 주워"): 별을 걸을 수 있는 끝자락(PLANET_WALK_RADIUS)보다
    3m 안쪽에만 쓰레기를 놓습니다. 엔진은 PLANET_WALK_RADIUS - TRASH_WALK_MARGIN 을 maxRadius로 넘기고,
    그 밖 좌표는 아예 만들지 않아 '눈에는 보이는데 손이 안 닿는 쓰레기'가 생기지 않습니다. */
@@ -170,7 +171,7 @@ const hash2=(a,b,salt=0)=>{const n=Math.sin(a*127.1+b*311.7+salt*74.7)*43758.545
 const mod=(n,m)=>((n%m)+m)%m;
 
 /* 한 구역(chunk)에 떨어지는 쓰레기. 같은 별·구역·바퀴면 언제나 같은 자리·같은 종류입니다.
-   2027-01-02(1.6.0): near(가운데 3×3 구역)에는 TRASH_SPAWN.near(6)개, 그 밖에는 TRASH_SPAWN.far(3)개가 놓입니다(전 3/2개).
+   2027-01-02(2.1): near(가운데 3×3 구역)에는 TRASH_SPAWN.near(2)개, 그 밖에는 TRASH_SPAWN.far(2)개가 놓입니다(1.6.0은 6/3개).
    2.0(#88391): maxRadius(>0)를 넘기면 시작점에서 그 거리 밖의 좌표는 놓지 않습니다(걸어서 닿을 수 있는 곳만). */
 export function trashForChunk(worldId,cx,cz,{round=0,chunk=TRASH_CHUNK,near=false,maxRadius=0}={}){
   const count=near?TRASH_SPAWN.near:TRASH_SPAWN.far,baseX=cx*chunk,baseZ=cz*chunk,out=[];

@@ -562,9 +562,9 @@ function terrainGeo(cx,cz,w){
 import {MISSIONS} from './missions.js?v=8';
 import {faerieForMission} from './faeries.js';
 /* 별에 떨어져 있는 쓰레기(주워 가는 놀이) — 종류·자리는 game/trash.js 한 곳에서 정의합니다. */
-import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint,trashSpriteCanvas,TRASH_SPRITE_SIZE,TRASH_WALK_MARGIN} from './trash.js?v=10';
+import {trashForChunk,trashType,TRASH_MAGNET,magnetDuration,magnetPoint,trashSpriteCanvas,TRASH_SPRITE_SIZE,TRASH_WALK_MARGIN} from './trash.js?v=11';
 /* 1.6.2(2027-01-02): 레어·한정 기능성 5종 — 착용한 옷의 실제 효과(이동 속도·부유·자석·바구니·잔상·아우라·줍기 이펙트)를 옷장 한 곳에서 읽습니다. */
-import {lookEffects} from './wardrobe.js?v=4';
+import {lookEffects} from './wardrobe.js?v=5';
 /* 2026-12-28 — 2027-01-02(1.6.0)에는 일곱 별을 모두 열었지만,
    2.0(2027-01-02 · #88488 사용자 결정 "초록숨별만 일단 오픈하고 다른 별들은 잠궈 / 초록숨별 우선 정비하자")으로
    지금은 초록숨별(forest)만 열고 나머지 6개 별은 '🚧 준비 중 · 곧 열려요'로 잠급니다.

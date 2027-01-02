@@ -306,8 +306,8 @@ test('🪐 2.0(#88488): 초록숨별만 오픈 · 나머지 6개 별은 준비 �
   assert(main.includes("if(world&&!OPEN_WORLD_IDS.includes(world.id)){notify(`🚧 ${world.name}은 준비 중이에요 · 곧 열려요`);return}"), '잠긴 별 착륙 차단');
 });
 
-test('쓰레기 스폰 증량: TRASH_SPAWN near 6 · far 3(전 3/2) → 가운데 3×3 구역 54개(전 27개), 10/10 완주 루프 유지', () => {
-  assert.deepEqual({ ...TRASH_SPAWN }, { near: 6, far: 3 });
+test('2.1 쓰레기 스폰 축소: TRASH_SPAWN near 2 · far 2(1.6.0은 6/3) → 가운데 3×3 구역 18개 · 5×5 50개, 10/10 완주 루프 유지', () => {
+  assert.deepEqual({ ...TRASH_SPAWN }, { near: 2, far: 2 });
   assert.equal(TRASH_TARGET, 10, '10/10 완주 보상 루프 유지');
   let near = 0, total = 0;
   for (let cx = -2; cx <= 2; cx++) for (let cz = -2; cz <= 2; cz++) {
@@ -315,8 +315,8 @@ test('쓰레기 스폰 증량: TRASH_SPAWN near 6 · far 3(전 3/2) → 가운�
     const list = trashForChunk('forest', cx, cz, { round: 0, near: isNear });
     total += list.length; if (isNear) near += list.length;
   }
-  assert.equal(near, 54, '가운데 3×3 구역 54개(1.5.0까지는 27개)');
-  assert.equal(total, 102, '5×5 구역 102개(전 59개)');
+  assert.equal(near, 18, '가운데 3×3 구역 18개(1.6.0은 54개)');
+  assert.equal(total, 50, '5×5 구역 50개(1.6.0은 102개)');
   /* 착륙 지점 바로 위 비움 반경 10 → 6 */
   const engineSrc = read('../game/engine.js');
   assert(engineSrc.includes('if(Math.hypot(t.x,t.z)<6)continue;'), '착륙 지점 바로 위만 비움');
@@ -432,16 +432,16 @@ test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=88'));
-  assert(html.includes('style.css?v=45'));
-  assert(main.includes("from './engine.js?v=39'"));
-  assert(main.includes("from './items.js?v=15'"));
+  assert(html.includes('main.js?v=89'));
+  assert(html.includes('style.css?v=46'));
+  assert(main.includes("from './engine.js?v=40'"));
+  assert(main.includes("from './items.js?v=16'"));
   assert(main.includes("from './i18n.js?v=57'"));
   assert(main.includes("from './invite.js?v=3'"));
-  assert(main.includes("from './trash.js?v=10'"));
+  assert(main.includes("from './trash.js?v=11'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=6'"));
-  assert(/pposong-live-v91-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=7'"));
+  assert(/pposong-live-v92-\d{8}/.test(sw));
 });
 
 test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {

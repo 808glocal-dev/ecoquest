@@ -61,10 +61,10 @@ test('쓰레기 종류는 실제 생활 물건이고, 도형·색으로 서로 �
 test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', () => {
  const a=trashForChunk('forest',0,0,{near:true}),b=trashForChunk('forest',0,0,{near:true});
  assert.deepEqual(a,b,'같은 입력이면 같은 결과');
- assert.equal(a.length,TRASH_SPAWN.near,'가까운 구역은 여섯 개(1.6.0 증량: 전 셋)');
- assert.equal(TRASH_SPAWN.near,6,'1.6.0(2027-01-02) 가까운 구역 3 → 6개');
- assert.equal(TRASH_SPAWN.far,3,'1.6.0 먼 구역 2 → 3개');
- assert.equal(trashForChunk('forest',5,3,{near:false}).length,TRASH_SPAWN.far,'먼 구역은 세 개(전 둘)');
+ assert.equal(a.length,TRASH_SPAWN.near,'가까운 구역은 두 개(2.1 축소: 1.6.0은 여섯)');
+ assert.equal(TRASH_SPAWN.near,2,'2.1(2027-01-02) 가까운 구역 6 → 2개');
+ assert.equal(TRASH_SPAWN.far,2,'2.1(2027-01-02) 먼 구역 3 → 2개');
+ assert.equal(trashForChunk('forest',5,3,{near:false}).length,TRASH_SPAWN.far,'먼 구역은 두 개');
  for(const t of a){
   assert.equal(t.chunkKey,'0,0');
   assert(t.x>=0&&t.x<TRASH_CHUNK,'x는 구역 안');
@@ -81,7 +81,7 @@ test('같은 별·구역·바퀴면 쓰레기 자리와 종류가 늘 같다', (
  assert.equal(new Set([...a,...far].map(t=>t.key)).size,TRASH_SPAWN.near*2,'열쇠 중복 없음');
 });
 
-test('1.6.0 쓰레기 증량: 별을 걸으면 보이는 가운데 3×3 구역에 54개(전 27개) · 5×5 구역에 102개(전 59개)', () => {
+test('2.1 쓰레기 축소: 가운데 3×3 구역 18개 · 5×5 구역 50개(1.6.0은 54·102개) — 목표 10·20개와 균형', () => {
  let nearZone=0,total=0;const keys=new Set();
  for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++){
   const near=Math.abs(cx)<=1&&Math.abs(cz)<=1;
@@ -89,8 +89,8 @@ test('1.6.0 쓰레기 증량: 별을 걸으면 보이는 가운데 3×3 구역�
   total+=list.length;if(near)nearZone+=list.length;
   for(const t of list){assert(!keys.has(t.key),'열쇠 중복 없음 '+t.key);keys.add(t.key)}
  }
- assert.equal(nearZone,54,'가운데 3×3 구역 9×6=54 (1.5.0까지는 9×3=27)');
- assert.equal(total,102,'5×5 전체 54+16×3=102 (전 27+16×2=59)');
+ assert.equal(nearZone,18,'가운데 3×3 구역 9×2=18 (1.6.0은 9×6=54)');
+ assert.equal(total,50,'5×5 전체 18+16×2=50 (1.6.0은 54+16×3=102)');
  assert(TRASH_TARGET===10,'한 바퀴 10/10 완주 보상 루프는 그대로');
 });
 
@@ -216,7 +216,7 @@ test('어느 별에 착륙해도 오브젝트 수가 상한 안에 있다', () =
  for(const w of WORLDS){
   const eng=landed(w.id);
   assert(eng.objects.length<=budget,`${w.name||w.id} 오브젝트 ${eng.objects.length}개 (상한 ${budget})`);
-  assert(eng.trash.length>=20,`${w.name||w.id} 쓰레기 ${eng.trash.length}개 — 눈에 띄게 여러 개`);
+  assert(eng.trash.length>=10,`${w.name||w.id} 쓰레기 ${eng.trash.length}개 — 가득 차지 않게 여러 개`);
  }
 });
 

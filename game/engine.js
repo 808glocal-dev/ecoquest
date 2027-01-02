@@ -1376,7 +1376,7 @@ export function createCozyRoom(canvas,opts={}){
 }
 
 export class WorldEngine {
- constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.cozyRoom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.hourOverride=null;this.timePal=null;this._hour=null;this.lampBoost=1;this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.spots=[];this._spriteTex=null;this.pp=null;this.ploc=null;this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.init();}
+ constructor(canvas,callbacks={},opts={}){this.canvas=canvas;this.cb=callbacks;this.opts=opts||{};this.showroom=false;this.cozyRoom=false;this.camHeight=4.2;this.motes=[];this.moteCenter=[1e9,1e9];this.homeT=0;this.homeReactT=9;this.homeHop=0;this._trailAt=0;this._auraAt=0;this.look={speedMul:1,fly:false,magnetMul:1,basket:10,trail:'',aura:'',pickFx:'',hasFx:false};this.ctx=null;this.gl=null;this.objects=[];this.stations=[];this.planets=[];this.mode='orbit';this.selected=0;this.yaw=.35;this.pitch=.25;this.distance=39;this.avatar={x:0,z:1,angle:0,sit:false};this.destination=null;this.down=null;this.inputs=new Set();this.now=0;this.frame=0;this.suspended=false;this.world=WORLDS[0];this.hourOverride=null;this.timePal=null;this._hour=null;this.lampBoost=1;this.fps=0;this.last=0;this.pointerCaptured=false;this.walkVelocity=[0,0];this.cameraFocus=null;this.heal=0;this.visitors=[];this.fallbackPlanets=[];this.chunks=new Map();this.chunkCenter='';this.nearStation=null;this.collectedKeys=new Set();this.homeDecor=[];this.trash=[];this.trashPicked=new Set();this.trashRound=0;this.fastWalkUntil=0;this.autoHarvest=false;this.adPaused=false;this.magnetBurstUntil=0;this.suction=new Map();this.horizonGeo=null;this.waterGeo=null;this.horizonObj=null;this.waterObj=null;this.avatarShadow=null;this.defaultGloss={};this.spots=[];this._spriteTex=null;this.pp=null;this.ploc=null;this.sunDir=norm([.35,.62,.5]);this.sunCol=[1,.98,.92];this.skyAmb=[.42,.48,.6];this.gndAmb=[.2,.22,.3];this.fogDensity=0;/* 1.4.0(2027-01-02): 옷장·미니 펫 — 토끼 부품과 같은 방식으로 따라다닙니다 */this.wardrobeParts=[];this.petParts=[];this.pet=null;this.equippedWardrobe={shoes:'',hat:'',cape:'',bag:''};this.equippedPet='';this.renderPaused=false;this.docHidden=false;this.idleFps=30;this.idleAfterMs=1200;this._looping=false;this._lastActiveAt=0;this._lastDrawT=0;this._visHandler=null;this._pageHide=null;this._pageShow=null;this.init();this.watchVisibility();}
  link(gl,vs,fs){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -1386,7 +1386,7 @@ export class WorldEngine {
  init(){
   const transparent=!!this.opts.transparent;
   const gl=this.canvas.getContext('webgl',{antialias:true,alpha:transparent,premultipliedAlpha:false,preserveDrawingBuffer:false})||this.canvas.getContext('experimental-webgl',{alpha:transparent});
-  if(!gl){if(this.opts.showroom||this.opts.cozyRoom){this.showroomFailed=true;if(this.opts.cozyRoom)this.cozyRoomFailed=true;this.suspended=true;return}this.ctx=this.canvas.getContext('2d');this.cb.onStatus?.('이 기기는 WebGL을 사용할 수 없어 단순 화면으로 보여요');this.bind();this.setOrbit();this.loop();return;}
+  if(!gl){if(this.opts.showroom||this.opts.cozyRoom){this.showroomFailed=true;if(this.opts.cozyRoom)this.cozyRoomFailed=true;this.suspended=true;return}this.ctx=this.canvas.getContext('2d');this.cb.onStatus?.('이 기기는 WebGL을 사용할 수 없어 단순 화면으로 보여요');this.bind();this.setOrbit();this.startLoop();return;}
   this.gl=gl;
   /* 물체 셰이더: 하늘·땅 반사 앰비언트 + 감싼 디퓨즈 + 스페큘러 + 림라이트 + 안개 + 지형 입자감 */
   const vs=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uP,uV,uM;uniform mat3 uN;varying vec3 vN;varying vec3 vW;varying vec3 vC;varying float vD;void main(){vec4 wp=uM*vec4(aP,1.0);vW=wp.xyz;vN=uN*aN;vC=aC;vec4 vp=uV*wp;vD=length(vp.xyz);gl_Position=uP*vp;}`;
@@ -1490,10 +1490,10 @@ void main(){vec4 t=texture2D(uTex,vUv);if(t.a<0.08)discard;float fd=vD*uDensity;
   this.defaultGloss={sphere:.16,box:.1,cone:.12,cylinder:.12,cup:.1,rbox:.16,rock:.06,blob:.06,canopy:.07,fir:.07,trunk:.05,post:.1,pedestal:.12,dome:.18,pear:.22,limb:.2,bloom:.14,roof:.14,gem:.55,coral:.16,cloud:.04,disc:0,terrain:0,horizon:0,water:.9,firTree:.07,blossom:.06,bench:.22,windmill:.14,cottageA:.1,cottageB:.1,tuft:.08,wildflower:.1,meadow:.1};
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
   /* 2.0(2027-01-02): 🏡 3D 내 집 방 모드 — 같은 렌더러 안에서 원목 방·가구·아담한 토끼 */
-  if(this.opts.cozyRoom){this.setupCozyRoom();this.bindCozyRoom();this.loop();return}
+  if(this.opts.cozyRoom){this.setupCozyRoom();this.bindCozyRoom();this.startLoop();return}
   /* 1.6.2(2027-01-02): 🏡 내 집 미리보기 — 투명 배경·토끼만 그리는 쇼룸 모드 */
-  if(this.opts.showroom){this.setupShowroom();this.loop();return}
-  this.bind();this.setOrbit();this.loop();
+  if(this.opts.showroom){this.setupShowroom();this.startLoop();return}
+  this.bind();this.setOrbit();this.startLoop();
  }
  makeGeo(g){
   const gl=this.gl,ret={};
@@ -3035,7 +3035,7 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
     this.earthObj.pos[2]=a.z-110;}
   this.cb.onPosition?.(a);
  }
- resize(){const {width,height}=this.canvas.getBoundingClientRect(),scale=Math.min(window.devicePixelRatio||1,2);this.w=Math.max(1,Math.round(width*scale));this.h=Math.max(1,Math.round(height*scale));if(this.canvas.width!==this.w||this.canvas.height!==this.h){this.canvas.width=this.w;this.canvas.height=this.h}if(this.gl)this.gl.viewport(0,0,this.w,this.h)}
+ resize(){const {width,height}=this.canvas.getBoundingClientRect(),scale=Math.min(window.devicePixelRatio||1,1.5);this.w=Math.max(1,Math.round(width*scale));this.h=Math.max(1,Math.round(height*scale));if(this.canvas.width!==this.w||this.canvas.height!==this.h){this.canvas.width=this.w;this.canvas.height=this.h}if(this.gl)this.gl.viewport(0,0,this.w,this.h)}
  drawSky(c,proj,space){
   const gl=this.gl,sp=this.sp;if(!sp)return;
   const fwd=norm(sub(c.aim,c.eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
@@ -3184,6 +3184,43 @@ cozyOrbit(dyaw,dpitch){this.yaw=(this.yaw||Math.PI/4)+dyaw;this.pitch=clamp((thi
     }else{c.fillStyle=color;c.fillRect(sx-o.size[0]*scale*.42,sy-o.size[1]*scale*.5,Math.max(1,o.size[0]*scale*.84),Math.max(1,o.size[1]*scale))}}
   c.fillStyle='#ffffffad';c.font=`600 ${Math.max(12,Math.round(w*.012))}px system-ui`;c.textAlign='left';c.fillText('가볍게 걷다가 마음에 드는 장소에 머물러 보세요',Math.max(15,w*.03),h*.93);
  }
- loop(){const fn=t=>{if(this.suspended)return;let dt=Math.min(.05,Math.max(.002,((t||0)-(this.last||t))/1000));this.last=t;this.update(dt);this.render();this.frame=requestAnimationFrame(fn)};this.frame=requestAnimationFrame(fn)}
- destroy(){cancelAnimationFrame(this.frame);this.suspended=true;this.clearChunks()}
+ /* 2.4(2027-01-02) 배터리·발열 다이어트: 전면 모달이 열리면 setRenderPaused(true) 로 루프를 멈추고,
+    탭·앱이 숨겨지면(visibilitychange hidden·pagehide) requestAnimationFrame 루프 자체를 멈춥니다.
+    가만히 서 있으면 30fps 상한으로 스로틀하고, 이동·드래그 중에는 60fps 로 그립니다. */
+ watchVisibility(){
+  if(typeof document==='undefined'||!document.addEventListener)return;
+  if(this._visHandler)return;
+  this._visHandler=()=>{if(document.visibilityState==='hidden'){this.docHidden=true;this.stopLoop()}else{this.docHidden=false;this.startLoop()}};
+  document.addEventListener('visibilitychange',this._visHandler);
+  if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
+   this._pageHide=()=>{this.docHidden=true;this.stopLoop()};
+   this._pageShow=()=>{if(document.visibilityState!=='hidden'){this.docHidden=false;this.startLoop()}};
+   window.addEventListener('pagehide',this._pageHide);window.addEventListener('pageshow',this._pageShow);
+  }
+ }
+ unwatchVisibility(){
+  try{if(this._visHandler&&typeof document!=='undefined')document.removeEventListener('visibilitychange',this._visHandler)}catch(e){}
+  try{if(this._pageHide&&typeof window!=='undefined'){window.removeEventListener('pagehide',this._pageHide);window.removeEventListener('pageshow',this._pageShow)}}catch(e){}
+  this._visHandler=null;this._pageHide=null;this._pageShow=null;
+ }
+ setRenderPaused(on){const v=!!on;if(this.renderPaused===v)return v;this.renderPaused=v;if(v)this.stopLoop();else this.startLoop();return v}
+ isRenderPaused(){return !!this.renderPaused}
+ stopLoop(){this._looping=false;if(this.frame){try{cancelAnimationFrame(this.frame)}catch(e){}this.frame=0}}
+ startLoop(){if(this._looping||this.suspended||this.renderPaused||this.docHidden)return;this._looping=true;this.last=0;this._lastDrawT=0;this.loop()}
+ isIdleInput(){if(this.inputs&&this.inputs.size)return false;if(this.down||this._hold)return false;if(this.pointers&&this.pointers.size)return false;if(this.destination)return false;const v=this.walkVelocity||[0,0];if(Math.hypot(v[0]||0,v[1]||0)>.03)return false;return true}
+ loop(){
+  if(this.suspended||this.renderPaused||this.docHidden)return;
+  const fn=t=>{
+   if(this.suspended){this._looping=false;return}
+   if(this.renderPaused||this.docHidden){this._looping=false;this.frame=0;return}
+   const still=this.isIdleInput();
+   if(!still)this._lastActiveAt=t;
+   const idle=still&&(!this._lastActiveAt||t-(this._lastActiveAt||0)>(this.idleAfterMs||1200));
+   if(idle){const gap=1000/(this.idleFps||30);if(this._lastDrawT&&t-this._lastDrawT<gap-2){this.frame=requestAnimationFrame(fn);return}}
+   this._lastDrawT=t;
+   let dt=Math.min(.05,Math.max(.002,((t||0)-(this.last||t))/1000));this.last=t;this.update(dt);this.render();this.frame=requestAnimationFrame(fn)
+  };
+  this.frame=requestAnimationFrame(fn);
+ }
+ destroy(){this._looping=false;if(this.frame){try{cancelAnimationFrame(this.frame)}catch(e){}this.frame=0}this.suspended=true;this.unwatchVisibility();this.clearChunks()}
 }

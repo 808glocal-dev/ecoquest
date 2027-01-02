@@ -392,7 +392,7 @@ test('2.3 로그인 모듈 버전 통일: 모든 data.js?v= importer 가 같은 
   assert.equal(vers.size, 1, 'data.js 버전이 하나로 통일: ' + JSON.stringify([...vers]));
   assert.ok(vers.has('32'), 'data.js?v=32');
   assert.ok(main.includes("from './data.js?v=32'") && read('../game/app-login.js').includes("from './data.js?v=32'"), 'main · app-login 같은 data.js 버전');
-  for (const [name, v] of [['i18n.js', 59], ['ad-reward.js', 10], ['app-login.js', 8], ['my-star-panel.js', 4], ['shop-pet-hub.js', 4], ['eco-hub.js', 4], ['pets.js', 4], ['wardrobe.js', 6], ['cozy-house.js', 9], ['invite.js', 4], ['checkin.js', 4], ['quiz.js', 4], ['tips-panel.js', 3], ['steps-reward.js', 8], ['trip-dmrv.js', 3], ['carbon-cert.js', 4], ['engine.js', 42], ['account.js', 8]]) {
+  for (const [name, v] of [['i18n.js', 59], ['ad-reward.js', 10], ['app-login.js', 8], ['my-star-panel.js', 4], ['shop-pet-hub.js', 5], ['eco-hub.js', 4], ['pets.js', 4], ['wardrobe.js', 6], ['cozy-house.js', 10], ['invite.js', 4], ['checkin.js', 4], ['quiz.js', 4], ['tips-panel.js', 3], ['steps-reward.js', 8], ['trip-dmrv.js', 3], ['carbon-cert.js', 4], ['engine.js', 43], ['account.js', 8]]) {
     const used = files.filter((f) => new RegExp("from '\\./" + name.replace('.', '\\.') + "\\?v=" + v + "'").test(read('../game/' + f)));
     assert.ok(used.length >= 1, name + ' v' + v + ' importer 존재');
     for (const f of files) {
@@ -442,9 +442,9 @@ test('2.3 큰 상점: 재료 이름 옆 굵은 보유 배지 + 교환 시 +1 애
 
 /* ── 8. 버전 핀 ────────────────────────────────────────────────────────────── */
 test('2.3 버전 핀: main.js v91 · style.css v49 · engine.js v42 · i18n.js v59 · ad-reward.js v10 · data.js v32 · eco-match.js v1 · CACHE v95', () => {
-  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=49'), 'html 쿼리 버스트');
-  assert.ok(main.includes("from './engine.js?v=42'") && main.includes("from './i18n.js?v=59'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 버전');
-  assert.ok(main.includes("from './eco-match.js?v=1'") && main.includes("from './data.js?v=32'") && main.includes("from './my-star-panel.js?v=4'") && main.includes("from './shop-pet-hub.js?v=4'"), 'main 새 모듈');
-  assert.ok(/pposong-live-v95-\d{8}/.test(sw), 'CACHE v95');
+  assert.ok(html.includes('main.js?v=93') && html.includes('style.css?v=49'), 'html 쿼리 버스트');
+  assert.ok(main.includes("from './engine.js?v=43'") && main.includes("from './i18n.js?v=59'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 버전');
+  assert.ok(main.includes("from './eco-match.js?v=2'") && main.includes("from './data.js?v=32'") && main.includes("from './my-star-panel.js?v=4'") && main.includes("from './shop-pet-hub.js?v=5'"), 'main 새 모듈');
+  assert.ok(/pposong-live-v96-\d{8}/.test(sw), 'CACHE v95');
   assert.equal(fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => f.endsWith('.js')).length, 12, 'api 12개 유지');
 });

@@ -97,7 +97,7 @@ test('앱 번들(www)이 웹 게임 파일과 같다', () => {
     /* 2027-01-02: 1.6.0 이 data.js·ad-reward.js·steps-reward.js·i18n.js 를 바꿨습니다(별빛·광고 한도 20회·로그인 유도·초대 500 별빛).
        1.4.0 번들(www/)은 그대로 보존하고, 1.6.0 네이티브 번들을 구울 때 www/ 를 새로 복사합니다. 지금은 안 바뀐 파일만 맞춰 봅니다. */
     /* 2.3(2027-01-02): app-login·account 까지 바뀌어(모듈 버전 통일·내 정보 언어/안내) 1.4.0 번들(www/)과 다른 파일이 없습니다. */
-    if(/main\.js\?v=92/.test(webHtml)) return;
+    if(/main\.js\?v=9[23]/.test(webHtml)) return;
     for(const f of ['app-login.js','account.js']){
       assert.equal(read('../../apps/ecoquest-app/www/'+f), read('../game/'+f), f+' 가 웹과 앱 번들에서 달라요');
     }

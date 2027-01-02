@@ -865,11 +865,24 @@ export function mountCozyHouse(host, deps = {}) {
       bubble.style.top = Math.max(8, s.y - 5).toFixed(1) + '%';
     } catch (e) { /* 무시 */ }
   }
+  /* 2.4(2027-01-02) 배터리 다이어트: 창이 숨겨지면(visibilitychange hidden) 말풍선 추적 루프와
+     3D 방 렌더 루프(engine.js·devicePixelRatio 1.5 상한)를 멈추고, 창이 닫히면 cleanup 에서 완전히 정지합니다. */
   function bubbleTick() {
     if (closed) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { bubbleRaf = 0; return; }
     placeCozyBubble();
     bubbleRaf = requestAnimationFrame(bubbleTick);
   }
+  function onCozyVisibility() {
+    if (closed) return;
+    const hid = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    try { if (hid) room?.engine?.stopLoop?.(); else room?.engine?.startLoop?.(); } catch (e) { /* 무시 */ }
+    try {
+      if (hid) { if (bubbleRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(bubbleRaf); bubbleRaf = 0; }
+      else if (room && !bubbleRaf && typeof requestAnimationFrame === 'function') bubbleRaf = requestAnimationFrame(bubbleTick);
+    } catch (e) { /* 무시 */ }
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', onCozyVisibility);
   if (room && typeof requestAnimationFrame === 'function') bubbleRaf = requestAnimationFrame(bubbleTick);
   function showBubble(text) {
     if (!text || closed) return;
@@ -992,7 +1005,9 @@ export function mountCozyHouse(host, deps = {}) {
   function cleanup() {
     closed = true;
     clearTimeout(bubbleTimer); clearInterval(lineTimer); clearInterval(tickTimer);
+    try { if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('visibilitychange', onCozyVisibility); } catch (e) { /* 무시 */ }
     try { if (bubbleRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(bubbleRaf); } catch (e) { /* 무시 */ }
+    bubbleRaf = 0;
     try { room?.destroy?.(); } catch (e) { /* 무시 */ }
     room = null;
     try { preview?.destroy?.(); } catch (e) { /* 무시 */ }

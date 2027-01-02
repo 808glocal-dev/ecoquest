@@ -56,6 +56,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- 2027-01-02: 지갑 '📍 통행 기록 (dMRV)'(1.5.0) — 사용자가 위치 동의 후 '시작'을 누를 때만 WebView geolocation을 요청한다.
+         원본 좌표는 기기 메모리에서 요약 후 폐기하고 저장·전송하지 않는다(백그라운드 추적 없음). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <!-- Android 11+ 패키지 가시성: 미션 사진 인증이 시스템 카메라 앱을 찾을 수 있게 한다.
          (이 선언이 없으면 targetSdk 30+ 에서 resolveActivity()가 null을 돌려주어

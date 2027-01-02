@@ -1172,6 +1172,25 @@ const EXACT={
  '기간 만료':'Expired',
  '✓ 보유':'✓ Owned',
  '+1':'+1',
+ /* 2.5(2027-01-03): 😈 쓰레기 버리는 빌런 '휙휙' · 숲속 친구 같이 산책 · 내 집 가구 탭 이동 */
+ '😈 휙휙':'😈 Swoosh',
+ '휙휙':'Swoosh',
+ '너구리':'Raccoon',
+ '헤헤~ 몰래 휙!':'Hehe~ sneak-swoosh!',
+ '앗! 딱 걸렸어! 다시는 안 버릴게!':"Ah! You caught me! I won't litter again!",
+ '히히~ 또 잡을 순 없지! 😜':"Hehe~ you can't catch me twice in a row! 😜",
+ '🛑 그만 걷기':'🛑 Stop walking',
+ '같이 걷자! 깡충깡충~':"Let's walk together! Hop, hop~",
+ '발맞춰 숲길 산책 중이야 🌿':'Walking the forest path in step 🌿',
+ '토끼 뒤를 쫄랑쫄랑 따라가는 중~':'Toddling right behind the bunny~',
+ '부엉! 같이 천천히 걸어 보자.':"Ooh-hoo! Let's walk together, slowly.",
+ '부엉부엉! 발맞춰 걷는 중이야.':"Hoo-hoo! We're walking in step.",
+ '내 자리로 돌아가기 전까지는 같이 있을게!':"I'll stay with you until I go back to my spot!",
+ '🐾 지금 같이 산책 중! 그만 걷으려면 아래 그만 걷기를 눌러요.':'🐾 Walking together now! Tap Stop walking below to end the walk.',
+ '좋아! 같이 걸을게~ 🐾':"Okay! Let's walk together~ 🐾",
+ '앗, 그만 걷는 거야? 내 자리로 돌아갈게~':"Oh, stopping the walk? I'll head back to my spot~",
+ '✓ 선택됨 · 바닥 탭 → 이동':'✓ Selected · tap floor to move',
+ '가구를 골랐어요! 바닥의 다른 곳을 한 번 탭하면 그 자리로 옮겨져요.':'Furniture selected! Tap another spot on the floor once to move it there.',
  ...MISSION_KEYWORDS,
  ...NAMES,
 };
@@ -1458,6 +1477,12 @@ const PATTERNS=[
  ['^🎉 분리수거 팡 클리어! ♻️ 재활용 재료 \\+(\\d+)개$', '🎉 Recycling Pop cleared! ♻️ Recycled material +{1}'],
  /* 안내 문단처럼 앞에 '✦ '이 붙은 글 */
  ['^✦ (.+)$', (a)=>`✦ ${tr(a)}`],
+ /* 2.5(2027-01-03): 빌런 휙휙 · 같이 산책 알림 문구 */
+ ['^😈 (.+?)를 잡았어요! 보유 쓰레기 \\+1 \\((\\d+)개\\) · 20초 뒤에 또 잡을 수 있어요$', (a,b)=>`Caught ${tr(a)}! Trash in stock +1 (${b}) · You can catch it again in 20s`],
+ ['^😈 (.+?): (.+)$', (a,b)=>`😈 ${tr(a)}: ${tr(b)}`],
+ ['^(.+?): 좋아! 같이 걸을게~ 토끼 뒤를 쫄랑쫄랑 따라갈게 🐾$', (a)=>`${a}: Okay! Let's walk together~ I'll toddle right behind you 🐾`],
+ ['^(.+?): 같이 걸어줘서 고마워! 이제 내 자리로 돌아갈게~$', (a)=>`${a}: Thanks for walking with me! I'll head back to my spot now~`],
+ ['^(.+?): 지금은 같이 못 걸어가…$', (a)=>`${a}: Can't walk together right now…`],
 ];
 
 /* ── 실행부 ─────────────────────────────────────────────────────────────── */

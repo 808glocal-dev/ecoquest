@@ -7,7 +7,7 @@
 import { mountCheckinPanel } from './checkin.js?v=4';
 import { mountPetsPanel } from './pets.js?v=4';
 import { mountWardrobePanel } from './wardrobe.js?v=6';
-import { getLang } from './i18n.js?v=59';
+import { getLang } from './i18n.js?v=60';
 import { playTap } from './sound.js?v=2';
 
 export const SHOP_HUB_TABS = Object.freeze([

@@ -1,10 +1,10 @@
 import {renderAccountBody} from './account.js?v=8';
 import {renderAppLoginBody} from './app-login.js?v=8';
-import {initI18n,langRow,getLang} from './i18n.js?v=59';
+import {initI18n,langRow,getLang} from './i18n.js?v=60';
 initI18n();
 import {showEcoGames,loadEcoProgress} from './play.js?v=7';
 import {COLLECT,DECOR,loadBag,saveBag,findDecor,canCraft,craft,collect,awardVerified,trashStockOf,addTrashStock,recycleDecorOf,canExchangeDecor,exchangeDecor,MATERIAL_EXCHANGE,exchangeMaterial,starActivityDone,markStarActivity,itemTermKind,itemExpiresAt,itemExpiresText,isItemExpired,grantItemTerm,expireItemTerms,ensureItemTerms} from './items.js?v=17';
-import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=43'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
+import {WorldEngine,WORLDS,OPEN_WORLD_IDS,createRabbitPreview,createCozyRoom,STAR_ACTIVITIES,SHOP_NPCS,PLANET_SHOPS,WORLD_LOCK_TEXT} from './engine.js?v=44'; /* 1.1.0 A안: 우주 하늘 데이라이트 색 */
 import {MISSIONS,LOCKED_MISSION_COUNT} from './missions.js?v=8';
 import {openCameraCapture,cameraSupported} from './camera.js?v=8';
 import {planMissionTap,shouldRefreshPanelOnArrival} from './mission-flow.js?v=1';
@@ -35,7 +35,7 @@ import {mountGiftExchange} from './gifticon.js?v=4';
 /* 친구 초대 링크(2026-12-31 → 2027-01-02 1.6.1 포인트 통합 +500P · 최대 5명): 초대 코드·링크 만들기와 공유·복사 칸은 invite.js 한 곳에 있습니다. */
 import {INVITE,mountInviteBox} from './invite.js?v=4';
 /* 1.6.0(2027-01-02): 🏡 내 집(아늑한 토끼집) — 방 배경·꾸밈 슬롯 6곳·밥/차/간식 6종·랜덤 대사. 새 api 없음. */
-import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=10';
+import {mountCozyHouse,mountDecorList,COZY_FOOD,COZY_MAX_DECOR} from './cozy-house.js?v=11';
 /* 1.6.2(2027-01-02): 기능성 아이템 5종 효과 — 줍깅 바구니 한도(10 → 20개)를 main.js 가 읽습니다. */
 import {lookEffects,equippedOf} from './wardrobe.js?v=6';
 /* 2.1(2027-01-02): 기간제 소모품 기본 일수 — 서버·앱 공통 상수(lib/pposong-item-terms.js)를 여기서도 읽습니다. */
@@ -46,6 +46,8 @@ const el=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/
 /* 3D 이름표 층은 WorldEngine 생성(초기 onMode→stopTravelers→syncVisitorLabels) 전에 있어야 합니다. */
 const labelLayer=el('visitorLabels'),labelNodes=new Map();
 const npcLabelLayer=el('npcLabels');let npcLabelNode=null;const forestNpcLabelNodes=new Map();
+/* 2.5: 😈 휙휙(쓰레기 버리는 빌런) 이름표 노드 */
+let villainLabelNode=null;
 /* 토끼 머리 위 말풍선 층도 엔진 생성 전(초기 정리에서 clearBubbles)에 준비해 둡니다. */
 const bubbleLayer=el('bubbleLayer'),bubbles=new Map();
 let bag=loadBag(null),bagUID=null;
@@ -675,7 +677,7 @@ function updateStarChip(mode,world){
  chip.setAttribute('aria-label',label);chip.title=label;
 }
 function modeChanged(mode,world){closeVisitorMenu();worldMode=mode;updateStarChip(mode,world);if(mode!=='orbit'&&orbitLabelNodes?.size){for(const n of orbitLabelNodes.values())n.style.display='none'}if(mode==='orbit')syncOrbitLabels();el('world').classList.toggle('landed',mode==='land');el('location').textContent=mode==='land'?`${world.name} · ${world.detail}`:mode==='approach'?`${world.name} · 접근 중`:'말없이 떠다니는 우주';el('approach').hidden=mode!=='approach';el('orbitBtn').hidden=mode!=='land';if(el('landBar'))el('landBar').hidden=mode!=='land';el('sitBtn').hidden=true;if(el('boostBtn'))el('boostBtn').hidden=mode!=='land';el('nearBtn').hidden=true;el('touchPad').style.display=mode==='land'?'grid':'none';nearStation=null;pendingWalk=null;el('leftTips').textContent=mode==='land'?`${world.detail} · 어디까지든 천천히 걸어가요.\nWASD·방향키 산책 · 바닥 클릭 이동 · 드래그 회전`: '마우스 드래그 · 우주 둘러보기  |  휠 · 확대/축소  |  행성 클릭 · 접근';if(mode==='approach'){el('planetName').textContent=world.name;el('planetInfo').textContent=world.detail}if(mode==='land'){syncBag();resetTravelerList();startTravelers();if(panelKind==='friends')renderFriends()}else{stopTravelers()}trashModeChanged(mode)}
-let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onNpcTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onForestNpcGreet:(said)=>forestNpcBubble(said),onForestNpcTap:(said)=>openForestNpcDialog(said),onSpotTap:(id)=>openStarActivity(id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
+let engine;try{engine=new WorldEngine(el('game'),{onMode:modeChanged,onStatus:status,onNearby:handleNearby,onVisitorTap:handleVisitorTap,onSit(s){el('sitBtn').hidden=s||true;if(nearStation&&nearStation.kind==='bench')el('nearBtn').textContent=s?'🌱 일어나기':'🪑 벤치에 앉기'},onTrashPicked:handleTrashPicked,onShopTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onNpcTap:(wid)=>openNpcDialog(wid||engine?.world?.id),onForestNpcGreet:(said)=>forestNpcBubble(said),onForestNpcTap:(said)=>openForestNpcDialog(said),onVillainSay:(said)=>villainBubble(said),onVillainTap:(caught)=>handleVillainTap(caught),onSpotTap:(id)=>openStarActivity(id),onPosition(p){if(share)updateSharedPosition(p.x,p.z)}})}catch(e){console.error(e);notify('3D 시작 오류: '+e.message)}
 /* 화면 자동 점검용 통로: 점검 스크립트가 3D 엔진 상태를 읽을 때만 씁니다(서버·화면 동작과 무관). */
 if(typeof window!=='undefined'&&window.__pposongTest)window.__pposongTest.engine=engine;
 /* ── 2.4(2027-01-02) 배터리·발열 다이어트 ──────────────────────────────────
@@ -771,10 +773,25 @@ function forestNpcBubble(said){
  if(!said||!said.id)return;
  showBubble('forestnpc:'+said.id,said.line,{kind:'greet',ms:3400});
 }
+/* 2.5(2027-01-03 사용자 지시 "같이 산책하기 구동되게"): [같이 걸을게] 로 부른 친구가 실제로 토끼 뒤를 따라옵니다.
+   산책 중에 다시 탭하면 대화창에 [🛑 그만 걷기] 가 뜨고, 누르면 제자리(장작터·쉼터)로 돌아갑니다. */
+function forestNpcWalkStart(said){
+ const go=engine?.forestNpcFollow?.(said.id);
+ if(!go){notify(`${said.emoji} ${said.name}: 지금은 같이 못 걸어가…`);return}
+ showBubble('forestnpc:'+said.id,'좋아! 같이 걸을게~ 🐾',{kind:'greet',ms:3200});
+ notify(`${said.emoji} ${said.name}: 좋아! 같이 걸을게~ 토끼 뒤를 쫄랑쫄랑 따라갈게 🐾`);
+}
+function forestNpcWalkStop(said){
+ const stopped=engine?.forestNpcStop?.(said.id);
+ if(!stopped){notify(`${said.emoji} ${said.name}: 같이 걷고 있지 않아`);return}
+ showBubble('forestnpc:'+said.id,'앗, 그만 걷는 거야? 내 자리로 돌아갈게~',{kind:'greet',ms:3400});
+ notify(`${said.emoji} ${said.name}: 같이 걸어줘서 고마워! 이제 내 자리로 돌아갈게~`);
+}
 function openForestNpcDialog(said){
  const host=el('npcDialog');if(!host||!said)return;
  forestNpcBubble(said);
- /* 2.3(IMG_6214 모찌 감성): 큰 동물 아바타 + 흰 말풍선 + 큰 컬러 알약 버튼 하나 + 작은 '같이 걸을게' */
+ const walking=!!(engine?.forestNpcWalking?.()===said.id);
+ /* 2.3(IMG_6214 모찌 감성): 큰 동물 아바타 + 흰 말풍선 + 큰 컬러 알약 버튼 하나 + 작은 보조 버튼 */
  const card=makeElement('div','npc-card forest-npc-card');
  card.dataset.npc=said.id;
  const stage=makeElement('div','npc-stage');
@@ -785,13 +802,36 @@ function openForestNpcDialog(said){
  who.append(makeElement('strong','npc-name',said.name),makeElement('small','npc-species',`초록숨별 숲속 친구 · ${said.species}`));
  bubble.append(who);
  bubble.append(makeElement('p','npc-say',`“${said.line}”`));
+ if(walking)bubble.append(makeElement('p','npc-walk-note','🐾 지금 같이 산책 중! 그만 걷으려면 아래 그만 걷기를 눌러요.'));
  card.append(bubble);
  const actions=makeElement('div','npc-actions');
- actions.append(makeButton('👋 또 인사하기',()=>{const again=engine?.forestNpcSay?.(said.id);if(again)openForestNpcDialog(again)},{className:'primary'}));
- actions.append(makeButton('같이 걸을게',()=>{closeNpcDialog();notify(`${said.emoji} ${said.name}: 좋아! 숲에서 또 만나자!`)} ,{className:'quiet'}));
+ if(walking){
+  actions.append(makeButton('🛑 그만 걷기',()=>{closeNpcDialog();forestNpcWalkStop(said)},{className:'primary'}));
+  actions.append(makeButton('👋 또 인사하기',()=>{const again=engine?.forestNpcSay?.(said.id);if(again)openForestNpcDialog(again)},{className:'quiet'}));
+ }else{
+  actions.append(makeButton('같이 걸을게',()=>{closeNpcDialog();forestNpcWalkStart(said)},{className:'primary'}));
+  actions.append(makeButton('👋 또 인사하기',()=>{const again=engine?.forestNpcSay?.(said.id);if(again)openForestNpcDialog(again)},{className:'quiet'}));
+ }
  card.append(actions);
  host.replaceChildren(card);host.hidden=false;document.documentElement.classList.add('npc-dialog-open');
  playGreet();syncEnginePause();
+}
+/* 2.5: 😈 휙휙(쓰레기 버리는 빌런) — 투기 말풍선 · 탭했을 때의 반응 */
+function villainBubble(said){
+ if(!said||!said.text)return;
+ showBubble('villain',said.text,{kind:'villain',ms:2800});
+}
+function handleVillainTap(caught){
+ if(!caught)return;
+ showBubble('villain',caught.text,{kind:'villain',ms:3600});
+ if(!caught.reward){notify(`${caught.emoji||'😈'} ${caught.name||'휙휙'}: ${caught.text}`);return}
+ /* 보너스 재료는 이 기기의 보유 쓰레기(bag.trashStock)에만 +1 — 서버 point 는 건드리지 않습니다. */
+ addTrashStock(bag,1);storeBag();
+ playCoin();
+ pulseTrashPickup({emoji:'♻️'});
+ try{if(el('planetShop')&&!el('planetShop').hidden)renderPlanetShop()}catch(e){}
+ renderTrashHud();
+ notify(`😈 ${caught.name||'휙휙'}를 잡았어요! 보유 쓰레기 +1 (${trashStockOf(bag)}개) · 20초 뒤에 또 잡을 수 있어요`);
 }
 function placeDecorInCozyHouse(id){
  if(!Array.isArray(bag.owned)||!bag.owned.includes(id))return false;
@@ -1595,8 +1635,8 @@ function placeVisitorLabels(){
 }
 function placeNpcLabel(){
  if(!npcLabelLayer)return;
- const npc=engine?.planetNpc,fnpcs=engine?.forestNpcs||[];
- if(worldMode!=='land'||!engine||(!npc&&!fnpcs.length)){if(npcLabelNode)npcLabelNode.style.display='none';for(const node of forestNpcLabelNodes.values())node.style.display='none';npcLabelLayer.hidden=true;return}
+ const npc=engine?.planetNpc,fnpcs=engine?.forestNpcs||[],villain=engine?.villain||null;
+ if(worldMode!=='land'||!engine||(!npc&&!fnpcs.length&&!villain)){if(npcLabelNode)npcLabelNode.style.display='none';for(const node of forestNpcLabelNodes.values())node.style.display='none';if(villainLabelNode)villainLabelNode.style.display='none';npcLabelLayer.hidden=true;return}
  npcLabelLayer.hidden=false;
  const ratioX=(engine.canvas?.clientWidth||1)/(engine.w||1),ratioY=(engine.canvas?.clientHeight||1)/(engine.h||1);
  if(npc){
@@ -1606,6 +1646,14 @@ function placeNpcLabel(){
   if(!point||point.w<=.6){npcLabelNode.style.display='none'}
   else{npcLabelNode.style.display='flex';npcLabelNode.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`}
  }
+ /* 2.5: 😈 휙휙 빌런 이름표 — 멀리서도 한눈에 구분되게 머리 위에 붙입니다. */
+ if(villain){
+  if(!villainLabelNode){villainLabelNode=document.createElement('div');villainLabelNode.className='npc-label villain-npc-label';npcLabelLayer.append(villainLabelNode)}
+  villainLabelNode.textContent=`${villain.emoji} ${villain.name}`;
+  const point=engine.project(villain.anchor);
+  if(!point||point.w<=.6){villainLabelNode.style.display='none'}
+  else{villainLabelNode.style.display='flex';villainLabelNode.style.transform=`translate(-50%,-100%) translate(${(point.x*ratioX).toFixed(1)}px,${(point.y*ratioY).toFixed(1)}px)`}
+ }else if(villainLabelNode)villainLabelNode.style.display='none';
  /* 2.2: 숲속 친구 NPC 이름표(🦊 버찌 · 🦉 부엉)도 머리 위에 붙입니다. */
  for(const n of fnpcs){
   let node=forestNpcLabelNodes.get(n.id);
@@ -1657,6 +1705,8 @@ function bubbleAnchor(key){
  if(key==='me'){const a=engine.avatar;return [a.x,engine.ground(a.x,a.z)+2.26,a.z]}
  /* 2.2: 숲속 친구 NPC 머리 위 인사 말풍선 */
  if(typeof key==='string'&&key.startsWith('forestnpc:')){const id=key.slice(10),n=(engine.forestNpcs||[]).find(v=>v.id===id);return n?[n.x,(n.anchor?n.anchor[1]:n.y+1.9)+.62,n.z]:null}
+ /* 2.5: 😈 휙휙 빌런 머리 위 말풍선 */
+ if(key==='villain'){const v=engine.villain;return v?[v.x,(v.anchor?v.anchor[1]:v.y+1.72)+.34,v.z]:null}
  const anchor=(engine.visitorAnchors||[]).find(a=>a.uid===key);
  return anchor?[anchor.x,anchor.y+.58,anchor.z]:null;
 }

@@ -374,11 +374,11 @@ test('2.5 i18n: 빌런 이름·대사 · 같이 산책 · 내 집 선택 배지 
 });
 
 /* ── 8. 버전 핀·보존 ───────────────────────────────────────────────────────── */
-test('2.5 버전 핀: main.js v94 · style.css v50 · engine.js v44 · i18n.js v60 · cozy-house.js v11 · CACHE v98', () => {
-  assert.ok(html.includes('main.js?v=94') && html.includes('style.css?v=50'), 'game/index.html 쿼리 버스트');
-  assert.ok(main.includes("from './engine.js?v=44'") && main.includes("from './i18n.js?v=60'") && main.includes("from './cozy-house.js?v=11'"), 'main 모듈 버전');
+test('2.5 버전 핀: main.js v95 · style.css v50 · engine.js v45 · i18n.js v60 · cozy-house.js v11 · CACHE v99', () => {
+  assert.ok(html.includes('main.js?v=95') && html.includes('style.css?v=50'), 'game/index.html 쿼리 버스트');
+  assert.ok(main.includes("from './engine.js?v=45'") && main.includes("from './i18n.js?v=60'") && main.includes("from './cozy-house.js?v=11'"), 'main 모듈 버전');
   assert.ok(!main.includes("from './i18n.js?v=59'") && !main.includes("from './engine.js?v=43'"), '옛 버전 import 없음');
-  assert.ok(/pposong-live-v98-\d{8}-\d{8}/.test(sw), 'CACHE v98');
+  assert.ok(/pposong-live-v99-\d{8}-\d{8}/.test(sw), 'CACHE v99');
   assert.ok(sw.includes('뽀송별 2.5'), '서비스워커 변경 기록');
   assert.ok(serviceWorkerCoversGame(), '서비스워커 캐시 규칙 유지');
   /* 2.4 보존: sound.js?v=2 · DPR 1.5 · 모달 pause · hidden stop · 30fps */

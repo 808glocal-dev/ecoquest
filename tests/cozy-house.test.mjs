@@ -433,7 +433,7 @@ test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
   assert(html.includes('main.js?v=92'));
-  assert(html.includes('style.css?v=48'));
+  assert(html.includes('style.css?v=49'));
   assert(main.includes("from './engine.js?v=42'"));
   assert(main.includes("from './items.js?v=17'"));
   assert(main.includes("from './i18n.js?v=59'"));

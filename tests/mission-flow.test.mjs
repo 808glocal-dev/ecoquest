@@ -132,5 +132,5 @@ test('캐시 갱신 버전이 이어서 올라갔다', () => {
   /* 2027-01-02 (1.6.0): 🏡 내 집(아늑한 토끼집) + 전 별 오픈 + 쓰레기 증량 + 로그인 유도 + 초대 500 별빛 + 광고 한도 20회 — main.js v80, style.css v39, engine.js v32, items.js v13, trash.js v5, ad-reward.js v8, i18n.js v52, invite.js v2, cozy-house.js v1, CACHE v83 */
   assert(main.includes("from './cozy-house.js?v=9'"),'main.js cozy-house.js v5');
   assert(main.includes("from './invite.js?v=4'"),'main.js invite.js v2');
-  assert(game.includes('style.css?v=48'),'game/index.html style.css v44');
+  assert(game.includes('style.css?v=49'),'game/index.html style.css v44');
 });

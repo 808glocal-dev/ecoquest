@@ -441,8 +441,8 @@ test('2.3 큰 상점: 재료 이름 옆 굵은 보유 배지 + 교환 시 +1 애
 });
 
 /* ── 8. 버전 핀 ────────────────────────────────────────────────────────────── */
-test('2.3 버전 핀: main.js v91 · style.css v48 · engine.js v42 · i18n.js v59 · ad-reward.js v10 · data.js v32 · eco-match.js v1 · CACHE v95', () => {
-  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=48'), 'html 쿼리 버스트');
+test('2.3 버전 핀: main.js v91 · style.css v49 · engine.js v42 · i18n.js v59 · ad-reward.js v10 · data.js v32 · eco-match.js v1 · CACHE v95', () => {
+  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=49'), 'html 쿼리 버스트');
   assert.ok(main.includes("from './engine.js?v=42'") && main.includes("from './i18n.js?v=59'") && main.includes("from './ad-reward.js?v=10'"), 'main 모듈 버전');
   assert.ok(main.includes("from './eco-match.js?v=1'") && main.includes("from './data.js?v=32'") && main.includes("from './my-star-panel.js?v=4'") && main.includes("from './shop-pet-hub.js?v=4'"), 'main 새 모듈');
   assert.ok(/pposong-live-v95-\d{8}/.test(sw), 'CACHE v95');

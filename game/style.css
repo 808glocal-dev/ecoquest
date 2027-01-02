@@ -1374,7 +1374,7 @@ body, .planet-shop { -webkit-user-select:none; user-select:none; -webkit-touch-c
 #panel .gift-list .item{font-weight:800}
 
 /* ── ♻️ 분리수거 팡! (eco-match.js) ─────────────────────────────────────────── */
-.eco-match{position:absolute;inset:0;z-index:60;display:flex;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#d9f0f8 0%,#a7cfc8 48%,#6f4a35 48%,#5d3c2a 100%);color:#3a2a1a}
+.eco-match{position:absolute;inset:0;z-index:60;display:flex;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,74,62,.42),rgba(16,28,22,.78));-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#3a2a1a}
 .eco-match[hidden]{display:none!important}
 html.eco-match-open body{overflow:hidden}
 html.eco-match-open #topbar,html.eco-match-open #side,html.eco-match-open #landBar,html.eco-match-open #actions,html.eco-match-open #touchPad,html.eco-match-open #leftTips,html.eco-match-open #todayBanner,html.eco-match-open #panel,html.eco-match-open .visitor-menu{display:none!important}
@@ -1410,7 +1410,7 @@ html.eco-match-open #topbar,html.eco-match-open #side,html.eco-match-open #landB
 .em-slot.filled{background:rgba(255,246,225,.92);border-color:#fff;box-shadow:inset 0 -3px 0 rgba(180,140,90,.25)}
 .em-slot.pair{border-color:#ffd166;box-shadow:0 0 0 2px rgba(255,209,102,.65),0 0 14px rgba(255,209,102,.65)}
 .em-slot canvas{width:34px;height:34px;display:block}
-.em-table{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 6px;align-content:start;justify-items:center;padding:6px 10px 8px;scrollbar-width:thin}
+.em-table{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;align-content:safe center;justify-items:center;padding:6px 10px 8px;scrollbar-width:thin}
 .em-plate{position:relative;width:100%;max-width:118px;aspect-ratio:1/1;min-height:80px;padding:0;border:0;background:transparent;border-radius:50%;touch-action:manipulation}
 .em-plate .em-dish{position:absolute;inset:5%;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fffdf7 0%,#f7efe2 48%,#eadcc6 78%,#dac8ad 100%);box-shadow:0 4px 0 #c2ab8c,0 7px 12px rgba(50,25,8,.3),inset 0 0 0 5px rgba(255,255,255,.85),inset 0 0 0 6px rgba(190,165,130,.35);transition:transform .15s ease}
 .em-plate:not(.empty):active .em-dish{transform:scale(.96)}
@@ -1460,12 +1460,14 @@ html.eco-match-open #topbar,html.eco-match-open #side,html.eco-match-open #landB
 @keyframes em-hint-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
 @keyframes em-hint-bounce{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.1)}}
 @media(min-width:720px){
-  .eco-match{align-items:center;background:linear-gradient(180deg,#b9e2f0 0%,#d7edcf 44%,#8a5c3d 44%,#6b4630 100%)}
-  .em-shell{height:min(100%,820px);border-radius:26px;box-shadow:0 24px 60px rgba(20,35,25,.4);overflow:hidden}
+  .eco-match{align-items:center;background:rgba(14,26,20,.52);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:18px 0}
+  .em-shell{height:min(100%,820px);border-radius:26px;box-shadow:0 24px 60px rgba(10,20,14,.5);overflow:hidden}
   .em-shell::before{border-radius:26px 26px 0 0}
 }
 @media(prefers-reduced-motion:reduce){.em-p,.em-pop,.em-combo,.em-slot.near,.em-item.em-hint,.em-plate.hinted .em-dish,.npc-dialog .npc-badge,.planet-shop .ps-have-badge.up,.planet-shop .ps-have-plus{animation:none!important}}
 
+/* 2.3: NPC 대화창·큰 상점 모달이 열려 있는 동안엔 뒤쪽 HUD(상단·하단 바·조작 칩)를 숨겨 대화에 집중 */
+html.npc-dialog-open #side,html.npc-dialog-open #topbar,html.npc-dialog-open #landBar,html.npc-dialog-open #actions,html.npc-dialog-open #touchPad,html.npc-dialog-open #todayBanner,html.planet-shop-open #side,html.planet-shop-open #topbar,html.planet-shop-open #landBar,html.planet-shop-open #actions,html.planet-shop-open #touchPad,html.planet-shop-open #todayBanner{display:none!important}
 /* 2.3: 흰 알약 바(4개) 위로 조작 칩·오늘의 미션 배너를 올립니다 */
 #actions{bottom:calc(86px + env(safe-area-inset-bottom))!important}
 .today-banner{bottom:calc(86px + var(--actions-h,40px) + 10px + env(safe-area-inset-bottom))!important}

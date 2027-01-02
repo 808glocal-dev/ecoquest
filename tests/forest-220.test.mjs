@@ -407,7 +407,7 @@ test('2.2 웹 로그인 유지: 웹(사파리·인앱브라우저)도 browserLoc
 /* ── 10. 번역 · 버전 핀 ──────────────────────────────────────────────────── */
 test('2.2 버전 핀: main.js v90 · style.css v47 · engine.js v41 · items.js v17 · cozy-house.js v8 · data.js v31 · i18n.js v58 · CACHE v93', () => {
   const html = read('../game/index.html'), main = read('../game/main.js'), sw = read('../service-worker.js'), engine = read('../game/engine.js'), cozy = read('../game/cozy-house.js'), wardrobe = read('../game/wardrobe.js');
-  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=48'));
+  assert.ok(html.includes('main.js?v=92') && html.includes('style.css?v=49'));
   assert.ok(main.includes("from './engine.js?v=42'") && main.includes("from './items.js?v=17'") && main.includes("from './cozy-house.js?v=9'"));
   assert.ok(main.includes("from './data.js?v=32'") && main.includes("from './i18n.js?v=59'") && main.includes("from './trash.js?v=11'") && main.includes("from './wardrobe.js?v=6'"));
   assert.ok(cozy.includes("from './items.js?v=17'") && wardrobe.includes("from './items.js?v=17'"), 'items.js v17 참조 갱신');

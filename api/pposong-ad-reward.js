@@ -102,6 +102,12 @@ const COZY_FOOD = {
   'food-bento': { name: '당근 도시락', price: 5 },
   'food-dango': { name: '별사탕 경단', price: 6 },
 };
+/* 2.2(2027-01-02 사용자 지시 "집도 너무 작아 늘릴수잇게해"): 🏠 내 집 넓히기 2·3단계.
+   shopOwned 에 넣지 않고 users/{uid}.houseLevel 에 단계(2·3)를 기록합니다. game/cozy-house.js HOUSE_LEVELS 와 같은 값. */
+const HOUSE_LEVELS = {
+  'house-lv2': { level: 2, name: '넓은 집', price: 300 },
+  'house-lv3': { level: 3, name: '큰 집', price: 800 },
+};
 const SHOP = {
   'shop-mat': { name: '별빛 돗자리', price: 30 },
   'shop-lamp': { name: '달빛 조명', price: 50 },
@@ -279,6 +285,23 @@ export function createAdRewardHandler(deps = {}) {
           tx.update(userRef, { point: balance - food.price });
           tx.set(db.collection('pointLedgers').doc(), { uid, amount: -food.price, currency: 'point', source: 'cozy_food', itemId, itemName: food.name, day, createdAt: F.serverTimestamp() });
           return { ok: true, already: false, spent: food.price, currency: 'point', balance: balance - food.price, food: { id: itemId, name: food.name } };
+        });
+        return res.status(200).json(out);
+      }
+      /* 2.2: 🏠 내 집 넓히기 — 300P/800P 를 서버 트랜잭션으로 차감하고 users/{uid}.houseLevel 을 올립니다.
+         이미 그 단계 이상이면 차감 없이 already:true(다른 기기에서 다시 눌러도 두 번 차감되지 않음). */
+      const house = HOUSE_LEVELS[itemId];
+      if (house) {
+        const out = await db.runTransaction(async tx => {
+          const usr = await tx.get(userRef);
+          const balance = Number(usr.get('point') || 0);
+          const cur = Math.max(1, Math.floor(Number(usr.get('houseLevel') || 1)));
+          if (cur >= house.level) return { ok: true, already: true, spent: 0, balance, houseLevel: cur, house: { id: itemId, name: house.name, level: house.level, price: house.price } };
+          if (house.level > cur + 1) throw Object.assign(new Error('집은 한 단계씩 넓힐 수 있어요.'), { status: 409 });
+          if (balance < house.price) throw Object.assign(new Error(`포인트가 부족해요. ${house.name}은(는) ${house.price}P예요.`), { status: 409 });
+          tx.update(userRef, { point: balance - house.price, houseLevel: house.level });
+          tx.set(db.collection('pointLedgers').doc(), { uid, amount: -house.price, currency: 'point', source: 'house_expand', itemId, itemName: house.name, day, createdAt: F.serverTimestamp() });
+          return { ok: true, already: false, spent: house.price, currency: 'point', balance: balance - house.price, houseLevel: house.level, house: { id: itemId, name: house.name, level: house.level, price: house.price } };
         });
         return res.status(200).json(out);
       }

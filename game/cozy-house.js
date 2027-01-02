@@ -9,11 +9,11 @@
      서버 차감은 기존 api/pposong-ad-reward.js spend:true 의 COZY_FOOD 분기 — 새 API 없음.
    · 상태(포만감·기분·하트·먹인 횟수)는 이 기기의 bag.cozy(pposong-items-v4)에만 저장합니다.
    · 대사: 시간대별 혼잣말 12개(아침·낮·밤 4개씩, KO+EN) + 먹이 반응 12개 + 배고픔/배부름 보조 대사. */
-import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial, itemTermKind, itemExpiresAt, itemExpiresText, isItemExpired, expireItemTerms } from './items.js?v=16';
+import { COLLECT, DECOR, findDecor, normCozy, normCozyLayout, setCozySpot, trashStockOf, recycleDecorOf, canExchangeDecor, exchangeDecor, MATERIAL_EXCHANGE, exchangeMaterial, itemTermKind, itemExpiresAt, itemExpiresText, isItemExpired, expireItemTerms, normHouseLevel, useCozyRoomLevel } from './items.js?v=17';
 /* 2.1(2027-01-02): 기간제 가구 기본 일수 — 상점 교환 14일 · 제작 30일 (서버와 공통 상수) */
 import { ITEM_TERM_DAYS } from '../lib/pposong-item-terms.js?v=1';
 import { spendPoints, watchAdAndClaim, adRewardAvailable, kstDay, popReward, fmtNum, getRewardStatus } from './ad-reward.js?v=9';
-import { getLang } from './i18n.js?v=57';
+import { getLang } from './i18n.js?v=58';
 
 /* ── 밥 · 차 · 간식 6종 ───────────────────────────────────────────────────
    pay: 'free'(물 · 로컬만) / 'point'(내 포인트 P 서버 차감) / 'ad'(기존 광고 보상 재사용 + 로컬 지급).
@@ -54,6 +54,17 @@ export const COZY_MAX_DECOR = COZY_SLOTS.length;
    bag.cozyLayout = { [itemId]: { x, z, rot } } (rot 0~3 = 90°씩 회전) 로 기기에 저장합니다.
    기본 자리 12곳은 방 외곽을 따라 숲의 방처럼 여유롭게 펼쳐 둡니다(중앙은 토끼가 걸어 다닐 빈 공간). */
 export const COZY_ROOM = Object.freeze({ size: 10, half: 5, min: -4.3, max: 4.3, bunny: Object.freeze({ x: .9, z: 2.2 }) });
+/* 2.2(2027-01-02 사용자 지시 "집도 너무 작아 늘릴수잇게해"): 🏠 내 집 넓히기 3단계.
+   1단계 아늑한 집 10×10(무료·기본) · 2단계 넓은 집 14×14(300P) · 3단계 큰 집 18×18(800P).
+   bag.houseLevel(기본 1)에 저장하고, 포인트 차감은 서버 api/pposong-ad-reward.js 의 house-lv2/house-lv3 트랜잭션이 합니다. */
+export const HOUSE_LEVELS = Object.freeze([
+  { level: 1, size: 10, price: 0, id: '', name: '아늑한 집', nameEn: 'Cozy house' },
+  { level: 2, size: 14, price: 300, id: 'house-lv2', name: '넓은 집', nameEn: 'Wide house' },
+  { level: 3, size: 18, price: 800, id: 'house-lv3', name: '큰 집', nameEn: 'Big house' },
+]);
+export function houseLevelOf(bag) { return normHouseLevel(bag && bag.houseLevel); }
+export function houseLevelInfo(level) { return HOUSE_LEVELS[normHouseLevel(level) - 1]; }
+export function nextHouseLevel(level) { const lv = normHouseLevel(level); return lv < 3 ? HOUSE_LEVELS[lv] : null; }
 export const COZY_DEFAULT_SPOTS = Object.freeze([
   { x: -3.4, z: -3.8, rot: 0 }, { x: -1.2, z: -3.9, rot: 0 }, { x: 1.1, z: -3.8, rot: 0 }, { x: 3.4, z: -3.7, rot: 0 },
   { x: -3.6, z: -1.9, rot: 1 }, { x: 3.6, z: -1.8, rot: 1 }, { x: -3.5, z: .9, rot: 1 },
@@ -569,6 +580,10 @@ export function mountCozyHouse(host, deps = {}) {
   if (!host) return { close() { } };
   const d = deps || {};
   const bag = d.bag || (d.bag = {});
+  /* 2.2: 넓힌 집 단계(기본 1) — 가방에 저장하고 배치 경계도 그 단계에 맞춥니다. */
+  let houseLevel = houseLevelOf(bag);
+  if (bag.houseLevel !== houseLevel) bag.houseLevel = houseLevel;
+  useCozyRoomLevel(houseLevel);
   const T = (ko, en) => ((typeof d.getLang === 'function' ? d.getLang() : getLang()) === 'en' ? en : ko);
   const say = (msg) => { try { if (typeof d.notify === 'function') d.notify(msg); } catch (e) { /* 무시 */ } };
   const langNow = () => (typeof d.getLang === 'function' ? d.getLang() : getLang());
@@ -595,7 +610,10 @@ export function mountCozyHouse(host, deps = {}) {
   starsChip.type = 'button';
   const decoBtn = h('button', 'cozy-chip cozy-deco', T('🛠️ 꾸미기', '🛠️ Decorate'));
   decoBtn.type = 'button';
-  top.append(backBtn, ttl, starsChip, decoBtn);
+  /* 2.2: 🏠 넓히기 — 상단 버튼 하나로 포인트를 내고 집을 14×14(300P)·18×18(800P)로 넓힙니다. */
+  const expandBtn = h('button', 'cozy-chip cozy-expand', T('🏠 넓히기', '🏠 Expand'));
+  expandBtn.type = 'button';
+  top.append(backBtn, ttl, starsChip, expandBtn, decoBtn);
 
   /* ── 무대(9:16) ── */
   const stageWrap = h('div', 'cozy-stage-wrap');
@@ -718,7 +736,7 @@ export function mountCozyHouse(host, deps = {}) {
     if (typeof d.createCozyRoom === 'function') {
       room = d.createCozyRoom(roomCanvas, {
         color: typeof d.myColor === 'function' ? d.myColor() : null, equipped: bag.equipped || {}, pet: bag.equippedPet || '',
-        layout, placed: bag.placed || [],
+        layout, placed: bag.placed || [], houseLevel,
         onSelect: (id) => { if (id) selectDecor(id); else hideDecorBar(); },
         onMove: (id, x, z) => { setCozySpot(layout, id, x, z); bag.cozyLayout = layout; },
         onDrop: (id) => { setCozySpot(layout, id, layout[id]?.x, layout[id]?.z); bag.cozyLayout = layout; try { d.storeBag?.(); } catch (e) { /* 무시 */ } },
@@ -752,7 +770,43 @@ export function mountCozyHouse(host, deps = {}) {
     return Math.max(0, Number(rs && rs.balance) || 0);
   }
   function paintStars() { starsChip.textContent = `🪙 ${fmtNum(pointBalance())}P`; starsChip.title = T('내 포인트 — 토끼집 음식·꾸미기에 쓰는 포인트(1P=1원 · 기프티콘 교환 가능)', 'Points — for cozy house food and decor (1P = ₩1, also good for gift cards)'); }
-  function paintWorld() { const w = d.engine && d.engine.world ? d.engine.world.name : ''; sub.textContent = `${w || T('작은 별', 'a little star')} · ${T('아늑한 토끼집', 'a cozy rabbit house')} · 🗑️ ${trashStockOf(bag)}개`; }
+  function paintWorld() { const w = d.engine && d.engine.world ? d.engine.world.name : '', info = houseLevelInfo(houseLevel); sub.textContent = `${w || T('작은 별', 'a little star')} · ${T(info.name, info.nameEn)} ${info.size}×${info.size} · 🗑️ ${trashStockOf(bag)}개`; }
+  function paintExpand() {
+    const nx = nextHouseLevel(houseLevel);
+    if (!nx) { expandBtn.textContent = T('🏠 가장 큰 집', '🏠 Largest'); expandBtn.disabled = true; expandBtn.title = T('이미 가장 큰 집이에요', 'This is already the biggest house'); return; }
+    expandBtn.disabled = false;
+    expandBtn.textContent = T(`🏠 넓히기 ${nx.price}P`, `🏠 Expand ${nx.price}P`);
+    expandBtn.title = T(`${nx.name} ${nx.size}×${nx.size}로 넓혀요 (${nx.price}P)`, `Expand to ${nx.nameEn} ${nx.size}×${nx.size} (${nx.price}P)`);
+  }
+  async function expandHouse() {
+    if (busy || closed) return;
+    const nx = nextHouseLevel(houseLevel);
+    if (!nx) { say(T('이미 가장 큰 집이에요! 🏡', 'This is already the biggest house! 🏡')); return; }
+    const gate = d.requireSignIn;
+    let s = {}; try { s = (d.getSession ? d.getSession() : null) || {}; } catch (e) { s = {}; }
+    if (typeof gate === 'function' && (!s.user || s.user.isAnonymous)) { await gate('points'); return; }
+    if (pointBalance() < nx.price) { say(T(`포인트가 부족해요. ${nx.name}은(는) ${nx.price}P예요.`, `Not enough points. The ${nx.nameEn} costs ${nx.price}P.`)); return; }
+    if (busy) return;
+    busy = true; renderTray();
+    try {
+      const u = s.user && !s.user.isAnonymous ? s.user : null;
+      if (!u) { say(T('Google / Apple 로그인 후 포인트로 넓힐 수 있어요.', 'Sign in with Google or Apple to expand with points.')); return; }
+      const r = await spendPoints(u, nx.id);
+      if (!r || !r.ok) throw new Error((r && r.error) || T('집을 넓히지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Could not expand the house. Please try again in a moment.'));
+      try { if (typeof d.fetchProfile === 'function') await d.fetchProfile(); } catch (e) { /* 무시 */ }
+      /* 서버가 돌려준 단계(이미 넓힌 집이면 already)로 가방·방 크기·경계를 맞춥니다. 가구 위치·회전은 그대로. */
+      houseLevel = normHouseLevel(Number(r.houseLevel) || nx.level);
+      bag.houseLevel = houseLevel; useCozyRoomLevel(houseLevel);
+      try { if (typeof d.storeBag === 'function') d.storeBag(); } catch (e) { /* 무시 */ }
+      try { room?.setHouseLevel?.(houseLevel); } catch (e) { /* 무시 */ }
+      paintExpand(); paintWorld(); redrawSlots();
+      const info = houseLevelInfo(houseLevel);
+      const msg = T(`🏠 집을 ${info.size}×${info.size} ${info.name}(으)로 넓혔어요! (${nx.price}P)`, `🏠 Your house is now the ${info.nameEn} ${info.size}×${info.size}! (${nx.price}P)`);
+      say(msg); showBubble(msg);
+    } catch (e) {
+      say((e && e.message) || T('잠시 뒤 다시 시도해 주세요.', 'Please try again in a moment.'));
+    } finally { busy = false; if (!closed) renderTray(); }
+  }
   function redrawGauges() {
     const f = Math.max(0, Math.min(100, Number(cozy.fullness) || 0)), m = Math.max(0, Math.min(100, Number(cozy.mood) || 0));
     fullBar.style.width = f + '%'; fullNum.textContent = String(f);
@@ -903,6 +957,7 @@ export function mountCozyHouse(host, deps = {}) {
 
   /* ── 이벤트 ── */
   backBtn.addEventListener('click', () => close());
+  expandBtn.addEventListener('click', () => { expandHouse(); });
   bunny.addEventListener('click', () => { react3d('talk'); nextLine(); });
   bunny.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextLine(); } });
   starsChip.addEventListener('click', () => say(T('🪙 포인트(1P=1원)는 미션·광고·출석·친구 초대(+500P, 최대 5명)로 모아요. 기프티콘 교환과 내 집 음식·꾸미기, 펫·옷장에 쓸 수 있어요.', '🪙 Points (1P = ₩1) come from missions, ads, check-ins and friend invites (+500P, up to 5 friends). Use them for gift cards, cozy house food and decor, pets and wardrobe.')));
@@ -928,7 +983,7 @@ export function mountCozyHouse(host, deps = {}) {
   decayCozy(cozy, Date.now()); resetCozyDay(cozy, kstDay());
   const today = kstDay();
   if (cozy.lastVisitDay !== today) { cozy.lastVisitDay = today; cozy.visits = (Number(cozy.visits) || 0) + 1; try { d.storeBag?.(); } catch (e) { /* 무시 */ } }
-  paintWorld(); redrawGauges(); redrawSlots(); renderTray();
+  paintExpand(); paintWorld(); redrawGauges(); redrawSlots(); renderTray();
   try { backBtn.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   setTimeout(() => { if (!closed) nextLine(); }, 350);
   lineTimer = setInterval(() => { if (!closed && document.visibilityState !== 'hidden') nextLine(); }, 25000);
@@ -951,7 +1006,7 @@ export function mountCozyHouse(host, deps = {}) {
   }
   return {
     close, cleanup,
-    refresh: () => { if (!closed) { try { expireItemTerms(bag); } catch (e) { /* 무시 */ } if (room) { room.setLook?.(bag.equipped || {}, bag.equippedPet || ''); syncRoom(); } else preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
+    refresh: () => { if (!closed) { try { expireItemTerms(bag); } catch (e) { /* 무시 */ } const hl = houseLevelOf(bag); if (hl !== houseLevel) { houseLevel = hl; useCozyRoomLevel(houseLevel); try { room?.setHouseLevel?.(houseLevel); } catch (e) { /* 무시 */ } } if (room) { room.setLook?.(bag.equipped || {}, bag.equippedPet || ''); syncRoom(); } else preview?.setLook?.(bag.equipped || {}, bag.equippedPet || ''); paintExpand(); paintWorld(); redrawSlots(); redrawGauges(); renderTray(); } },
     /* 1.6.2: 뒤로가기(popstate)가 오면 꾸미기 시트를 먼저 닫습니다(열려 있으면 true). */
     backClose: () => { if (!sheet.hidden) { sheet.hidden = true; return true; } return false; },
     preview, room, el: { top, stage, tray, sheet, bunnyCanvas, roomCanvas, decorBar },

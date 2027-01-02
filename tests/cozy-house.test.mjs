@@ -432,16 +432,16 @@ test('버전 핀: main.js v87 · style.css v44 · engine.js v38 · items.js v14 
   const html = read('../game/index.html');
   const main = read('../game/main.js');
   const sw = read('../service-worker.js');
-  assert(html.includes('main.js?v=89'));
-  assert(html.includes('style.css?v=46'));
-  assert(main.includes("from './engine.js?v=40'"));
-  assert(main.includes("from './items.js?v=16'"));
-  assert(main.includes("from './i18n.js?v=57'"));
+  assert(html.includes('main.js?v=90'));
+  assert(html.includes('style.css?v=47'));
+  assert(main.includes("from './engine.js?v=41'"));
+  assert(main.includes("from './items.js?v=17'"));
+  assert(main.includes("from './i18n.js?v=58'"));
   assert(main.includes("from './invite.js?v=3'"));
   assert(main.includes("from './trash.js?v=11'"));
   assert(main.includes("from './ad-reward.js?v=9'"));
-  assert(main.includes("from './cozy-house.js?v=7'"));
-  assert(/pposong-live-v92-\d{8}/.test(sw));
+  assert(main.includes("from './cozy-house.js?v=8'"));
+  assert(/pposong-live-v93-\d{8}/.test(sw));
 });
 
 test('걷기 속도 1.7.0(#87967): 기본 5.0 m/s(Shift 6.5) · 터치 한 걸음 2.6 · 구름 날개 ×1.6·번개 망토 ×2.0 배율 유지 · 180ms 꾹 누르면 손가락 따라 계속 이동', () => {

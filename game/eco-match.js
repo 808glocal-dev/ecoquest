@@ -15,6 +15,7 @@
      tests/eco-match-230.test.mjs 에서 그대로 확인합니다. */
 import { AD_REWARD, adRewardAvailable, watchAdAndClaim, popReward, getRewardStatus } from './ad-reward.js?v=10';
 import { addTrashStock, trashStockOf } from './items.js?v=17';
+import { playMatch, playClear, playCoin } from './sound.js?v=1';
 
 export const ECO_MATCH = Object.freeze({
   traySize: 5,            // 임시 바구니(트레이) 5칸
@@ -489,6 +490,8 @@ export function mountEcoMatch(host, deps = {}) {
     hintPlate = ''; hintIndex = -1;
     clearTimeout(hintTimer);
     if (ev.match) currentTip = tipFor(ev.kind);
+    /* 2.4 사운드 팩: 3매치 '팡!' 과 콤보 상승음 · 클리어 멜로디 */
+    if (ev.match) playMatch(ev.combo);
     if (ev.status === 'clear') finishClear();
     else if (ev.status === 'fail') { overlay = 'fail'; if (typeof d.notify === 'function') d.notify('🧺 바구니가 가득 찼어요! 다시 해볼까요?'); }
     render();
@@ -511,6 +514,7 @@ export function mountEcoMatch(host, deps = {}) {
     }
     clearInfo = { level: state.level, reward, granted: out.material, stock, score: state.score, maxCombo: state.maxCombo };
     overlay = 'clear';
+    playClear();
     if (typeof d.notify === 'function') {
       if (out.material > 0) d.notify(`🎉 분리수거 팡 클리어! ♻️ 재활용 재료 +${out.material}개`);
       else d.notify('🎉 분리수거 팡 클리어! 오늘의 재료 보상은 다 받았어요');
@@ -561,6 +565,7 @@ export function mountEcoMatch(host, deps = {}) {
     busy = false;
     if (res && res.ok) {
       const got = Number((res.result || {}).granted) || ECO_MATCH.pointsPerAd;
+      playCoin();
       try { popReward(`+${got}P! ♻️`, '분리수거 팡 클리어 보상'); } catch (e) { /* 무시 */ }
     }
     if (!closed) render();
@@ -587,6 +592,7 @@ export function mountEcoMatch(host, deps = {}) {
       }
       overlay = '';
       const got = Number((res.result || {}).granted) || AD_REWARD.pointsPerAd;
+      playCoin();
       try { popReward(`+${got}P! 📺`, '바구니 1칸 비우기'); } catch (e) { /* 무시 */ }
       if (typeof d.notify === 'function') d.notify('🧺 바구니 1칸을 비웠어요! 이어서 정리해요');
     }

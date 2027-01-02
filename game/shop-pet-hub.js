@@ -8,6 +8,7 @@ import { mountCheckinPanel } from './checkin.js?v=4';
 import { mountPetsPanel } from './pets.js?v=4';
 import { mountWardrobePanel } from './wardrobe.js?v=6';
 import { getLang } from './i18n.js?v=59';
+import { playTap } from './sound.js?v=1';
 
 export const SHOP_HUB_TABS = Object.freeze([
   { id: 'checkin', label: '📅 출석체크', labelEn: '📅 Check-in' },
@@ -36,6 +37,7 @@ export function mountShopPetHub(container, deps = {}) {
       b.setAttribute('aria-selected', tab === t.id ? 'true' : 'false');
       b.textContent = lang === 'en' ? t.labelEn : t.label;
       b.addEventListener('click', () => {
+        playTap();   /* 2.4 사운드 팩: 탭 전환 '톡' */
         tab = t.id;
         if (typeof d.openTab === 'function') d.openTab(tab);
         else draw();
